@@ -226,11 +226,32 @@ body {
 		border-color: var(--danger);
 	}
 
-	@media (max-width: 767px) {
+	@media (max-width: 767px), (pointer: coarse) {
 		.btn,
 		.touch-target {
 			min-height: 44px;
+			min-width: 44px;
 		}
+
+		.field-select,
+		.field-input,
+		[role='tab'] {
+			min-height: 44px;
+		}
+
+		input[type='range'] {
+			min-height: 44px;
+			padding-top: 12px;
+			padding-bottom: 12px;
+		}
+	}
+
+	.search-snippet mark {
+		background-color: var(--accent-soft);
+		color: var(--accent);
+		padding: 0 0.15em;
+		border-radius: 2px;
+		font-weight: 600;
 	}
 
 	/* Swiss Form Controls */

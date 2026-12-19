@@ -208,7 +208,7 @@
 			<div class="flex items-center gap-1">
 				<button
 					type="button"
-					class="touch-target inline-flex h-10 w-10 items-center justify-center rounded-[2px] text-[var(--fg-secondary)]"
+					class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] text-[var(--fg-secondary)]"
 					aria-label="Suchen"
 					onclick={() => uiStore.openCommand()}
 				>
@@ -216,7 +216,7 @@
 				</button>
 				<button
 					type="button"
-					class="touch-target inline-flex h-10 w-10 items-center justify-center rounded-[2px] text-[var(--fg-secondary)]"
+					class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] text-[var(--fg-secondary)]"
 					aria-label="Menü öffnen"
 					onclick={() => (uiStore.mobileMenuOpen = !uiStore.mobileMenuOpen)}
 				>

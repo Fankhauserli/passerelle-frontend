@@ -1,6 +1,6 @@
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
-import { Preferences } from '@capacitor/preferences';
+import { KeychainAccess, SecureStorage } from '@aparajita/capacitor-secure-storage';
 import {
 	APP_REDIRECT_URI,
 	getOidcIssuer,
@@ -29,14 +29,37 @@ let onAuthChangedCallback: (() => void) | null = null;
 let refreshInFlight: Promise<string | null> | null = null;
 
 /**
- * Native-only token storage backed by @capacitor/preferences.
+ * Native-only encrypted storage backed by OS Keychain (iOS) / Keystore (Android).
  * Web BFF NEVER calls this and keeps zero tokens in browser storage.
  */
-async function loadTokens(): Promise<NativeTokens | null> {
+async function secureGet(key: string): Promise<string | null> {
 	if (!isNativePlatform()) return null;
 	try {
-		const { value } = await Preferences.get({ key: TOKEN_STORAGE_KEY });
-		if (!value) return null;
+		const raw = await SecureStorage.get(key, false, false);
+		return typeof raw === 'string' ? raw : null;
+	} catch {
+		return null;
+	}
+}
+
+async function secureSet(key: string, value: string): Promise<void> {
+	if (!isNativePlatform()) return;
+	await SecureStorage.set(key, value, false, false, KeychainAccess.whenUnlockedThisDeviceOnly);
+}
+
+async function secureRemove(key: string): Promise<void> {
+	if (!isNativePlatform()) return;
+	try {
+		await SecureStorage.remove(key, false);
+	} catch {
+		// Key may not exist
+	}
+}
+
+async function loadTokens(): Promise<NativeTokens | null> {
+	const value = await secureGet(TOKEN_STORAGE_KEY);
+	if (!value) return null;
+	try {
 		const parsed = JSON.parse(value) as NativeTokens;
 		if (!parsed?.access_token) return null;
 		return parsed;
@@ -46,14 +69,13 @@ async function loadTokens(): Promise<NativeTokens | null> {
 }
 
 async function saveTokens(tokens: NativeTokens): Promise<void> {
-	if (!isNativePlatform()) return;
-	await Preferences.set({ key: TOKEN_STORAGE_KEY, value: JSON.stringify(tokens) });
+	await secureSet(TOKEN_STORAGE_KEY, JSON.stringify(tokens));
 }
 
 export async function clearNativeTokens(): Promise<void> {
 	if (!isNativePlatform()) return;
-	await Preferences.remove({ key: TOKEN_STORAGE_KEY });
-	await Preferences.remove({ key: PKCE_STATE_KEY });
+	await secureRemove(TOKEN_STORAGE_KEY);
+	await secureRemove(PKCE_STATE_KEY);
 }
 
 async function exchangeCodeForTokens(code: string, codeVerifier: string): Promise<NativeTokens> {
@@ -153,7 +175,7 @@ export async function startNativeOidcLogin(): Promise<void> {
 	const { codeVerifier, codeChallenge, state } = await generatePkcePair();
 
 	const pending: PendingPkce = { codeVerifier, state };
-	await Preferences.set({ key: PKCE_STATE_KEY, value: JSON.stringify(pending) });
+	await secureSet(PKCE_STATE_KEY, JSON.stringify(pending));
 
 	const scopes = ['openid', 'profile', 'email', 'offline_access'];
 	if (projectId) {
@@ -203,8 +225,8 @@ export async function registerNativeAuthListener(onAuthChanged: () => void): Pro
 			const returnedState = parsed.searchParams.get('state');
 			if (!code || !returnedState) return;
 
-			const { value } = await Preferences.get({ key: PKCE_STATE_KEY });
-			await Preferences.remove({ key: PKCE_STATE_KEY });
+			const value = await secureGet(PKCE_STATE_KEY);
+			await secureRemove(PKCE_STATE_KEY);
 			if (!value) return;
 
 			const pending = JSON.parse(value) as PendingPkce;

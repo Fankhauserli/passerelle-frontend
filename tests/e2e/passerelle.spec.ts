@@ -369,6 +369,26 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 				}
 			});
 		}
+		if (url.pathname === '/api/search') {
+			return route.fulfill({
+				json: {
+					query: 'Kettenregel',
+					total: 1,
+					engine: 'opensearch',
+					results: [
+						{
+							kind: 'chapter',
+							slug: '03_Differentialrechnung_und_Kurvendiskussion',
+							title: '03 Differentialrechnung und Kurvendiskussion',
+							subject_slug: 'mathematik',
+							snippet:
+								'Die <mark>Kettenregel</mark> <script>window.__xssSearch=1</script>für zusammengesetzte Funktionen.',
+							rank: 1.0
+						}
+					]
+				}
+			});
+		}
 		if (url.pathname.startsWith('/api/media/')) {
 			return route.fulfill({ status: 404 });
 		}
@@ -478,6 +498,15 @@ test('dashboard, Learning Studio (4 tabs, KaTeX), /faecher, /labore, CSRF & XSS 
 		Boolean((window as unknown as { __xss?: number }).__xss)
 	);
 	expect(xssTriggered).toBe(false);
+
+	// 6. Search OpenSearch engine badge & safe <mark> snippet rendering
+	await page.goto('/suche?q=Kettenregel');
+	await expect(page.getByText('OpenSearch · Fuzzy')).toBeVisible();
+	await expect(page.locator('.search-snippet mark').first()).toHaveText('Kettenregel');
+	const xssSearch = await page.evaluate(() =>
+		Boolean((window as unknown as { __xssSearch?: number }).__xssSearch)
+	);
+	expect(xssSearch).toBe(false);
 
 	expect(consoleErrors).toEqual([]);
 });

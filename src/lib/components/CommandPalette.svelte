@@ -5,9 +5,11 @@
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import type { SearchResult } from '$lib/types';
 	import SubjectMark from './SubjectMark.svelte';
+	import { sanitizeSearchSnippet } from '$lib/markdown/snippet';
 
 	let query = $state('');
 	let results = $state<SearchResult[]>([]);
+	let engine = $state<string | null>(null);
 	let loading = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -51,8 +53,10 @@
 			try {
 				const res = await api.search({ q: val.trim(), limit: 12 });
 				results = res.results;
+				engine = res.engine ?? null;
 			} catch {
 				results = [];
+				engine = null;
 			} finally {
 				loading = false;
 			}
@@ -151,20 +155,29 @@
 									<span class="font-data text-[10px] text-[var(--fg-muted)]">{r.kind}</span>
 								</div>
 								{#if r.snippet}
-									<p class="mt-0.5 line-clamp-1 text-xs text-[var(--fg-secondary)]">
-										{r.snippet.replace(/<\/?mark>/g, '')}
+									<p class="search-snippet mt-0.5 line-clamp-1 text-xs text-[var(--fg-secondary)]">
+										{@html sanitizeSearchSnippet(r.snippet)}
 									</p>
 								{/if}
 							</div>
 						</button>
 					{/each}
-					<button
-						type="button"
-						class="mt-1 w-full border-t border-[var(--border)] px-2.5 pt-2.5 pb-1 text-left text-xs font-medium text-[var(--accent)] hover:underline"
-						onclick={() => navigate(`/suche?q=${encodeURIComponent(query.trim())}`)}
+					<div
+						class="mt-1 flex items-center justify-between gap-2 border-t border-[var(--border)] px-2.5 pt-2.5 pb-1"
 					>
-						Alle Ergebnisse für «{query}» anzeigen
-					</button>
+						<button
+							type="button"
+							class="text-left text-xs font-medium text-[var(--accent)] hover:underline"
+							onclick={() => navigate(`/suche?q=${encodeURIComponent(query.trim())}`)}
+						>
+							Alle Ergebnisse für «{query}» anzeigen
+						</button>
+						{#if engine}
+							<span class="font-data text-[10px] text-[var(--fg-muted)]">
+								{engine === 'opensearch' ? 'OpenSearch' : 'PostgreSQL'}
+							</span>
+						{/if}
+					</div>
 				{/if}
 			</div>
 		</div>

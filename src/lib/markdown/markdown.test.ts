@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tokenizeMath } from './math-tokenizer';
 import { extractCallouts, resolveWikilinkHref, transformObsidianInline } from './obsidian';
 import { renderAcademicMarkdown } from './renderer';
+import { sanitizeSearchSnippet } from './snippet';
 
 describe('Pre-Markdown Math Tokenizer', () => {
 	it('protects display math with underscores and double backslashes', () => {
@@ -90,5 +91,15 @@ describe('Full Academic Markdown Renderer', () => {
 		const src = '$\\href{javascript:alert(1)}{click}$';
 		const res = renderAcademicMarkdown(src);
 		expect(res.html).not.toContain('href="javascript:');
+	});
+
+	it('sanitizes search highlight snippets allowing only bare <mark> tags', () => {
+		const raw =
+			'Die <mark>Kettenregel</mark> gilt <script>alert(1)</script><img src=x onerror=alert(2)>!';
+		const safe = sanitizeSearchSnippet(raw);
+		expect(safe).toContain('<mark>Kettenregel</mark>');
+		expect(safe).not.toContain('<script');
+		expect(safe).not.toContain('<img');
+		expect(safe).not.toContain('onerror');
 	});
 });

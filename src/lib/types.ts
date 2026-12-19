@@ -357,6 +357,7 @@ export interface SearchResult {
 export interface SearchResponse {
 	query: string;
 	total: number;
+	engine?: 'opensearch' | 'postgres' | string;
 	results: SearchResult[];
 }
 

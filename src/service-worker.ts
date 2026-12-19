@@ -7,8 +7,17 @@ import { build, files, version } from '$service-worker';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `passerelle-static-${version}`;
-const API_CACHE = `passerelle-api-v1`;
+const MEDIA_CACHE = `passerelle-media-v1`;
 const ASSETS = [...build, ...files];
+
+/**
+ * Security rule: NEVER cache user-scoped API endpoints or auth flows in SW CacheStorage.
+ * Personal endpoints (`/api/me`, `/api/dashboard`, `/api/study/*`, attempts, progress)
+ * must always hit the network so logout/account switching never leaks another user's data.
+ */
+function isCacheablePublicDiagram(pathname: string): boolean {
+	return pathname.startsWith('/api/media/diagrams/');
+}
 
 sw.addEventListener('install', (event) => {
 	event.waitUntil(
@@ -25,7 +34,9 @@ sw.addEventListener('activate', (event) => {
 			.keys()
 			.then((keys) =>
 				Promise.all(
-					keys.filter((key) => key !== CACHE && key !== API_CACHE).map((key) => caches.delete(key))
+					keys
+						.filter((key) => key !== CACHE && key !== MEDIA_CACHE)
+						.map((key) => caches.delete(key))
 				)
 			)
 			.then(() => sw.clients.claim())
@@ -39,13 +50,13 @@ sw.addEventListener('fetch', (event) => {
 	const url = new URL(req.url);
 	if (url.origin !== sw.location.origin) return;
 
-	// Never cache auth endpoints or streaming audio byte-ranges blindly
+	// Never intercept auth endpoints or HTTP Range streaming requests
 	if (url.pathname.startsWith('/auth') || req.headers.has('range')) return;
 
-	// Cache diagrams privately with cache-first
-	if (url.pathname.startsWith('/api/media/diagrams/')) {
+	// Cache non-personal study diagrams privately (cleared on logout)
+	if (isCacheablePublicDiagram(url.pathname)) {
 		event.respondWith(
-			caches.open(API_CACHE).then(async (cache) => {
+			caches.open(MEDIA_CACHE).then(async (cache) => {
 				const cached = await cache.match(req);
 				if (cached) return cached;
 				const res = await fetch(req);
@@ -56,30 +67,8 @@ sw.addEventListener('fetch', (event) => {
 		return;
 	}
 
-	// Network-first for API JSON read endpoints so offline browsing still works
-	if (url.pathname.startsWith('/api/')) {
-		event.respondWith(
-			fetch(req)
-				.then((res) => {
-					if (res.ok) {
-						const copy = res.clone();
-						void caches.open(API_CACHE).then((cache) => cache.put(req, copy));
-					}
-					return res;
-				})
-				.catch(async () => {
-					const cached = await caches.match(req);
-					return (
-						cached ??
-						new Response(JSON.stringify({ error: { code: 'OFFLINE', message: 'Offline' } }), {
-							status: 503,
-							headers: { 'Content-Type': 'application/json' }
-						})
-					);
-				})
-		);
-		return;
-	}
+	// Never cache any other /api/* response (especially /api/me, /api/dashboard, /api/study/*)
+	if (url.pathname.startsWith('/api/')) return;
 
 	// Static assets cache-first
 	if (ASSETS.includes(url.pathname)) {

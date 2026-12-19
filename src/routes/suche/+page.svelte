@@ -8,12 +8,14 @@
 	import type { SearchResult } from '$lib/types';
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import { sanitizeSearchSnippet } from '$lib/markdown/snippet';
 
 	let query = $state(page.url.searchParams.get('q') || '');
 	let typeFilter = $state(page.url.searchParams.get('type') || '');
 	let subjectFilter = $state(page.url.searchParams.get('subject') || '');
 	let results = $state<SearchResult[]>([]);
 	let total = $state(0);
+	let engine = $state<string | null>(null);
 	let loading = $state(false);
 	let searched = $state(false);
 
@@ -46,9 +48,11 @@
 			});
 			results = res.results;
 			total = res.total;
+			engine = res.engine ?? null;
 		} catch {
 			results = [];
 			total = 0;
+			engine = null;
 		} finally {
 			loading = false;
 		}
@@ -134,7 +138,16 @@
 				description={`Für «${query}» wurden keine passenden Unterlagen gefunden.`}
 			/>
 		{:else}
-			<p class="font-data mb-3 text-xs text-[var(--fg-muted)]">{total} Treffer</p>
+			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+				<p class="font-data text-xs text-[var(--fg-muted)]">{total} Treffer</p>
+				{#if engine}
+					<span
+						class="font-data rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--fg-secondary)]"
+					>
+						{engine === 'opensearch' ? 'OpenSearch · Fuzzy' : 'PostgreSQL · FTS'}
+					</span>
+				{/if}
+			</div>
 			<ul class="divide-y divide-[var(--border)] border-t border-b border-[var(--border-strong)]">
 				{#each results as r (`${r.kind}-${r.slug}`)}
 					<li>
@@ -149,8 +162,8 @@
 								</span>
 							</div>
 							{#if r.snippet}
-								<p class="mt-1 line-clamp-2 text-sm text-[var(--fg-secondary)]">
-									{r.snippet.replace(/<\/?mark>/g, '')}
+								<p class="search-snippet mt-1 line-clamp-2 text-sm text-[var(--fg-secondary)]">
+									{@html sanitizeSearchSnippet(r.snippet)}
 								</p>
 							{/if}
 						</a>

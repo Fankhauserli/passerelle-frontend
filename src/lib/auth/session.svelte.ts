@@ -1,5 +1,6 @@
 import { api } from '$lib/api/endpoints';
 import { ApiError } from '$lib/api/client';
+import { clearOfflineCache } from '$lib/api/offline';
 import {
 	clearNativeTokens,
 	registerNativeAuthListener,
@@ -61,6 +62,7 @@ class SessionStore {
 	}
 
 	async logout(): Promise<void> {
+		await clearOfflineCache();
 		if (isNativePlatform()) {
 			await clearNativeTokens();
 			this.user = null;

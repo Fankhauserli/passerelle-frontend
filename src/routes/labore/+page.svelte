@@ -171,7 +171,7 @@
 				{#each [{ k: 'all' as const, label: 'Alle (12)' }, { k: '3d' as const, label: '3D-Modelle' }, { k: '2d' as const, label: '2D-Simulationen' }] as opt (opt.k)}
 					<button
 						type="button"
-						class={`px-3 py-1.5 text-xs font-medium ${
+						class={`touch-target px-3 py-1.5 text-xs font-medium ${
 							kindFilter === opt.k
 								? 'bg-[var(--accent)] text-[var(--accent-fg)]'
 								: 'bg-[var(--surface)] text-[var(--fg-secondary)] hover:text-[var(--fg)]'

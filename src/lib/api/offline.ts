@@ -19,15 +19,26 @@ function openDb(): Promise<IDBDatabase | null> {
 	});
 }
 
+/**
+ * Stores only non-personal chapter study content offline (strips user notes, progress,
+ * and objective check states so cached records never contain private learner data).
+ * Also cleared unconditionally on logout.
+ */
 export async function cacheChapterOffline(chapter: ChapterDetail): Promise<void> {
 	const db = await openDb();
 	if (!db) return;
+	const sanitized: ChapterDetail = {
+		...chapter,
+		note: { body_markdown: '', updated_at: null },
+		progress: { status: 'offen', scroll_pct: 0, last_opened_at: null, completed_at: null },
+		objectives: chapter.objectives.map((o) => ({ ...o, checked: false }))
+	};
 	return new Promise((resolve) => {
 		const tx = db.transaction(STORE_CHAPTERS, 'readwrite');
 		tx.objectStore(STORE_CHAPTERS).put({
 			slug: chapter.slug,
 			cached_at: Date.now(),
-			data: chapter
+			data: sanitized
 		});
 		tx.oncomplete = () => resolve();
 		tx.onerror = () => resolve();

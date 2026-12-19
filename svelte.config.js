@@ -19,6 +19,22 @@ const config = {
 				}),
 		serviceWorker: {
 			register: false
+		},
+		csp: {
+			mode: isNode ? 'auto' : 'hash',
+			directives: {
+				'default-src': ['self'],
+				'script-src': ['self'],
+				'style-src': ['self', 'unsafe-inline'],
+				'font-src': ['self'],
+				'img-src': ['self', 'data:', 'blob:'],
+				'media-src': ['self', 'blob:'],
+				'connect-src': ['self', 'https://auth.voyagera.ch', 'https://passerelle.voyagera.ch'],
+				'base-uri': ['self'],
+				'form-action': ['self', 'https://auth.voyagera.ch'],
+				'object-src': ['none'],
+				...(isNode ? { 'frame-ancestors': ['none'] } : {})
+			}
 		}
 	},
 	compilerOptions: {
