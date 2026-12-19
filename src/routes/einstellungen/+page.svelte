@@ -5,6 +5,8 @@
 	import { clearOfflineCache, getOfflineCacheStats } from '$lib/api/offline';
 	import { api } from '$lib/api/endpoints';
 	import { uiStore } from '$lib/stores/ui.svelte';
+	import { gamificationStore } from '$lib/stores/gamification.svelte';
+	import GuidedOnboardingModal from '$lib/components/GuidedOnboardingModal.svelte';
 	import type { ThemePreference } from '$lib/types';
 
 	let cachedChapters = $state(0);
@@ -67,6 +69,21 @@
 		</div>
 	</section>
 
+	<!-- Lernrhythmus / Guided Coach Setup -->
+	<section class="border-b border-[var(--border)] py-6">
+		<h2 class="font-editorial text-lg font-semibold text-[var(--fg)]">Lernrhythmus & Ziel</h2>
+		<p class="mt-1 text-sm text-[var(--fg-secondary)]">
+			Passe Wochenstunden und Fokus für deinen täglichen geführten Lernplan an.
+		</p>
+		<button
+			type="button"
+			class="btn btn-secondary mt-4"
+			onclick={() => (gamificationStore.onboardingOpen = true)}
+		>
+			Lernrhythmus anpassen
+		</button>
+	</section>
+
 	<!-- Offline Cache -->
 	<section class="border-b border-[var(--border)] py-6">
 		<h2 class="font-editorial text-lg font-semibold text-[var(--fg)]">Offline-Speicher</h2>
@@ -113,3 +130,5 @@
 		</button>
 	</section>
 </div>
+
+<GuidedOnboardingModal />

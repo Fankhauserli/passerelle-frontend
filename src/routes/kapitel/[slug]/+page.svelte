@@ -16,6 +16,7 @@
 		Maximize2,
 		Minimize2,
 		Pause,
+		PenTool,
 		Play,
 		Plus,
 		RotateCcw,
@@ -35,7 +36,19 @@
 		isSectionEmpty
 	} from '$lib/domain/format';
 	import { getSubjectMeta, STATUS_LABELS } from '$lib/domain/subjects';
+	import { parseSectionBlocks } from '$lib/markdown/blocks';
 	import { parseStructuredChapter } from '$lib/markdown/studio-parser';
+	import {
+		DISCIPLINE_META,
+		disciplineForSubject,
+		type ContentBlock,
+		type Discipline
+	} from '$lib/blocks/types';
+	import BlockRenderer from '$lib/blocks/BlockRenderer.svelte';
+	import InlineLabTeaser from '$lib/blocks/InlineLabTeaser.svelte';
+	import FocusTimer from '$lib/components/FocusTimer.svelte';
+	import PencilCanvas from '$lib/components/PencilCanvas.svelte';
+	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import type {
 		ChapterDetail,
 		ChapterObjective,
@@ -51,7 +64,7 @@
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import LabEmbed from '$lib/components/LabEmbed.svelte';
 	import { playerStore } from '$lib/stores/player.svelte';
-	import { uiStore } from '$lib/stores/ui.svelte';
+	import { uiStore, type ReadingFontSize } from '$lib/stores/ui.svelte';
 
 	type StudioTab = 'modul' | 'labor' | 'ueben' | 'ziele';
 
@@ -70,6 +83,10 @@
 	let cardFlipped = $state(false);
 	let selectedLabId = $state('');
 	let brokenFigures = $state<Record<string, boolean>>({});
+	let readProgressPct = $state(0);
+	let lastPoppedStatus = $state<ChapterStatus | null>(null);
+	let lastPoppedObjId = $state<string | null>(null);
+	let sketchDrawerOpen = $state(false);
 
 	// Quick Fehlerprotokoll add state
 	let quickErrorEx = $state<StructuredExercise | null>(null);
@@ -81,6 +98,12 @@
 	const slug = $derived(page.params.slug || '');
 	const subjectMeta = $derived(getSubjectMeta(chapter?.subject_slug));
 	const studio = $derived(chapter ? parseStructuredChapter(chapter) : null);
+
+	const discipline = $derived<Discipline>(
+		studio?.discipline ?? disciplineForSubject(chapter?.subject_slug)
+	);
+	const disciplineMeta = $derived(DISCIPLINE_META[discipline]);
+	const accentVar = $derived(subjectMeta?.colorVar ?? 'var(--accent)');
 
 	const cleanedTitle = $derived(
 		chapter ? cleanChapterTitle(chapter.title, chapter.slug) : { number: null, title: '' }
@@ -96,8 +119,54 @@
 		(studio?.sections ?? []).filter((s) => !isSectionEmpty(s.body_md, s.callouts?.length ?? 0))
 	);
 
-	const visibleFigures = $derived(
-		(studio?.featured_figures ?? []).filter((f) => !brokenFigures[f.filename]).slice(0, 2)
+	// Parse each section into typed rich visual HTML blocks (using backend blocks[] when available)
+	const parsedSections = $derived.by(() => {
+		let offset = 0;
+		const usedFilenames: string[] = [];
+		const out: Array<{
+			id: string;
+			heading: string;
+			blocks: ContentBlock[];
+		}> = [];
+		for (const sec of nonEmptySections) {
+			const res = parseSectionBlocks(sec, offset);
+			offset += res.figuresUsed;
+			for (const b of res.blocks) {
+				if (b.type === 'figure_plate' && !usedFilenames.includes(b.filename)) {
+					usedFilenames.push(b.filename);
+				}
+			}
+			out.push({ id: sec.id, heading: sec.heading, blocks: res.blocks });
+		}
+		return { sections: out, usedFilenames };
+	});
+
+	// Naturalist Atlas hero specimen plate (for natural discipline when a diagram exists)
+	const heroSpecimen = $derived.by(() => {
+		if (discipline !== 'natural') return null;
+		const candidate = (studio?.featured_figures ?? []).find((f) => !brokenFigures[f.filename]);
+		return candidate ?? null;
+	});
+
+	// Remaining figures not already displayed inline or in the naturalist hero
+	const extraFigures = $derived(
+		(studio?.featured_figures ?? [])
+			.filter(
+				(f) =>
+					!brokenFigures[f.filename] &&
+					!parsedSections.usedFilenames.includes(f.filename) &&
+					f.filename !== heroSpecimen?.filename
+			)
+			.slice(0, 2)
+	);
+
+	// Where to inject the inline 3D/2D lab teaser mid-chapter
+	const labTeaserAfterIndex = $derived(
+		studio && studio.lab_ids.length > 0 && parsedSections.sections.length > 0
+			? parsedSections.sections.length >= 2
+				? 0
+				: 0
+			: -1
 	);
 
 	const solvedCount = $derived(Object.keys(ratedExercises).length);
@@ -187,6 +256,71 @@
 		void load(slug);
 	});
 
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		const onScroll = () => {
+			const max = document.documentElement.scrollHeight - window.innerHeight;
+			readProgressPct = max > 20 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+		};
+		window.addEventListener('scroll', onScroll, { passive: true });
+		onScroll();
+		return () => window.removeEventListener('scroll', onScroll);
+	});
+
+	// Guided 5-Step "Lernpfad" helper
+	const lernpfadSteps = $derived.by(() => {
+		const hasLab = (studio?.lab_ids.length ?? 0) > 0;
+		const items: Array<{ key: string; label: string; tab: StudioTab }> = [
+			{ key: 'einstieg', label: '1. Einstieg', tab: 'modul' },
+			{ key: 'konzept', label: '2. Konzept', tab: 'modul' },
+			...(hasLab ? [{ key: 'labor', label: '3. 3D-Labor', tab: 'labor' as StudioTab }] : []),
+			{ key: 'ueben', label: hasLab ? '4. Üben' : '3. Üben', tab: 'ueben' },
+			{
+				key: 'ziele',
+				label: hasLab ? '5. Meistern' : '4. Meistern',
+				tab: 'ziele'
+			}
+		];
+		return items;
+	});
+
+	const nextGuidedAction = $derived.by((): { label: string; run: () => void } | null => {
+		if (!studio) return null;
+		const hasLab = studio.lab_ids.length > 0;
+		if (activeTab === 'modul') {
+			return hasLab
+				? { label: 'Weiter zum 3D-Labor', run: () => (activeTab = 'labor') }
+				: { label: 'Weiter zu Üben & Recall', run: () => (activeTab = 'ueben') };
+		}
+		if (activeTab === 'labor') {
+			return { label: 'Weiter zu Üben & Recall', run: () => (activeTab = 'ueben') };
+		}
+		if (activeTab === 'ueben') {
+			return { label: 'Weiter zu Zielen & Meistern', run: () => (activeTab = 'ziele') };
+		}
+		if (chapter && chapter.progress.status !== 'gemeistert') {
+			return {
+				label: 'Kapitel als gemeistert markieren',
+				run: () => void updateStatus('gemeistert')
+			};
+		}
+		if (chapter?.next_chapter) {
+			const nextSlug = chapter.next_chapter.slug;
+			return {
+				label: 'Nächstes Kapitel starten',
+				run: () => void goto(`/kapitel/${encodeURIComponent(nextSlug)}`)
+			};
+		}
+		return null;
+	});
+
+	function launchLab(id: string) {
+		selectedLabId = id;
+		activeTab = 'labor';
+		void gamificationStore.recordEvent('lab', id, '3D-Labor erkundet');
+		if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+	}
+
 	function handleKeys(e: KeyboardEvent) {
 		const target = e.target as HTMLElement | null;
 		if (
@@ -226,9 +360,17 @@
 		if (!chapter || chapter.progress.status === next) return;
 		const prev = chapter.progress.status;
 		chapter = { ...chapter, progress: { ...chapter.progress, status: next } };
+		lastPoppedStatus = next;
+		setTimeout(() => {
+			if (lastPoppedStatus === next) lastPoppedStatus = null;
+		}, 240);
 		try {
 			await api.setProgress(chapter.slug, { status: next });
-			uiStore.toast(`Status: ${STATUS_LABELS[next]}`, 'success');
+			if (next === 'gemeistert') {
+				void gamificationStore.recordEvent('chapter_mastered', chapter.slug, 'Kapitel gemeistert!');
+			} else {
+				uiStore.toast(`Status: ${STATUS_LABELS[next]}`, 'success');
+			}
 		} catch {
 			chapter = { ...chapter, progress: { ...chapter.progress, status: prev } };
 			uiStore.toast('Status konnte nicht gespeichert werden.', 'error');
@@ -242,8 +384,15 @@
 			...chapter,
 			objectives: chapter.objectives.map((o) => (o.id === obj.id ? { ...o, checked: next } : o))
 		};
+		lastPoppedObjId = obj.id;
+		setTimeout(() => {
+			if (lastPoppedObjId === obj.id) lastPoppedObjId = null;
+		}, 240);
 		try {
 			await api.setObjectiveChecked(obj.id, next);
+			if (next) {
+				void gamificationStore.recordEvent('lernziel', obj.id, 'Lernziel abgehakt');
+			}
 		} catch {
 			chapter = {
 				...chapter,
@@ -324,8 +473,21 @@
 
 <svelte:window onkeydown={handleKeys} />
 
+<!-- Razor-thin Top Reading Progress Bar -->
+{#if chapter && !loading}
+	<div
+		class="pointer-events-none fixed top-0 right-0 left-0 z-40 h-[2px] bg-transparent"
+		aria-hidden="true"
+	>
+		<div
+			class="h-full transition-[width] duration-75"
+			style={`width: ${readProgressPct.toFixed(1)}%; background-color: ${accentVar};`}
+		></div>
+	</div>
+{/if}
+
 <div
-	class={`mx-auto px-4 py-5 md:px-8 md:py-8 ${
+	class={`mx-auto px-4 py-5 md:px-8 md:py-8 reading-scale-${uiStore.fontSize} ${disciplineMeta.accentClass} ${
 		uiStore.focusMode ? 'max-w-[780px]' : 'max-w-[1160px]'
 	}`}
 >
@@ -338,8 +500,8 @@
 	{:else if errorMsg}
 		<ErrorState message={errorMsg} onRetry={() => load(slug)} />
 	{:else if chapter && studio}
-		<!-- Top Breadcrumb + Zen/Focus Mode Toggle -->
-		<div class="mb-3 flex items-center justify-between gap-3">
+		<!-- Top Breadcrumb + Reading Comfort Controls (Timer, S/M/L, Focus Mode) -->
+		<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 			<nav
 				class="flex min-w-0 items-center gap-1.5 text-xs text-[var(--fg-muted)]"
 				aria-label="Breadcrumb"
@@ -354,18 +516,62 @@
 				{/if}
 			</nav>
 
-			<button
-				type="button"
-				class="hidden items-center gap-1.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)] md:inline-flex"
-				onclick={() => uiStore.toggleFocusMode()}
-				title="Lesemodus umschalten (Taste F)"
-			>
-				{#if uiStore.focusMode}
-					<Minimize2 size={13} strokeWidth={1.7} /> Fokus beenden
-				{:else}
-					<Maximize2 size={13} strokeWidth={1.7} /> Fokusmodus
-				{/if}
-			</button>
+			<div class="flex items-center gap-1.5">
+				<div class="hidden md:block">
+					<FocusTimer align="right" />
+				</div>
+
+				<!-- Font Size S / M / L -->
+				<div
+					class="inline-flex h-8 items-center border border-[var(--border)] bg-[var(--surface)] p-0.5"
+					role="group"
+					aria-label="Schriftgrösse"
+				>
+					{#each ['s', 'm', 'l'] as const as sz (sz)}
+						<button
+							type="button"
+							class={`font-data h-full min-w-[26px] rounded-[1px] px-1.5 text-[11px] font-semibold uppercase transition-colors ${
+								uiStore.fontSize === sz
+									? 'bg-[var(--fg)] text-[var(--bg)]'
+									: 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
+							}`}
+							onclick={() => uiStore.setFontSize(sz as ReadingFontSize)}
+							aria-pressed={uiStore.fontSize === sz}
+							title={`Schriftgrösse ${sz.toUpperCase()}`}
+						>
+							{sz}
+						</button>
+					{/each}
+				</div>
+
+				<button
+					type="button"
+					class={`inline-flex h-8 items-center gap-1.5 rounded-[2px] border px-2.5 text-xs font-medium transition-colors ${
+						sketchDrawerOpen
+							? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+							: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)]'
+					}`}
+					onclick={() => (sketchDrawerOpen = !sketchDrawerOpen)}
+					aria-expanded={sketchDrawerOpen}
+					title="Apple Pencil / Skizzenblock öffnen"
+				>
+					<PenTool size={13} strokeWidth={1.7} />
+					<span class="hidden sm:inline">Skizzenblock</span>
+				</button>
+
+				<button
+					type="button"
+					class="hidden h-8 items-center gap-1.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)] md:inline-flex"
+					onclick={() => uiStore.toggleFocusMode()}
+					title="Lesemodus umschalten (Taste F)"
+				>
+					{#if uiStore.focusMode}
+						<Minimize2 size={13} strokeWidth={1.7} /> Fokus beenden
+					{:else}
+						<Maximize2 size={13} strokeWidth={1.7} /> Fokusmodus
+					{/if}
+				</button>
+			</div>
 		</div>
 
 		{#if offlineBadge}
@@ -376,23 +582,154 @@
 			</div>
 		{/if}
 
-		<!-- Chapter Header -->
+		<!-- Guided 5-Step Lernpfad Stepper -->
+		<nav
+			class="mb-3 flex flex-wrap items-center gap-1.5 text-[11px]"
+			aria-label="Geführter Lernpfad"
+		>
+			<span class="font-data mr-1 font-semibold tracking-wider text-[var(--fg-muted)] uppercase">
+				Lernpfad
+			</span>
+			{#each lernpfadSteps as step (step.key)}
+				{@const active =
+					(step.key === 'einstieg' && activeTab === 'modul' && readProgressPct < 15) ||
+					(step.key === 'konzept' && activeTab === 'modul' && readProgressPct >= 15) ||
+					(step.key !== 'einstieg' && step.key !== 'konzept' && activeTab === step.tab)}
+				<button
+					type="button"
+					class={`font-data rounded-[2px] border px-2 py-0.5 transition-colors ${
+						active
+							? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
+							: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--accent)]'
+					}`}
+					onclick={() => (activeTab = step.tab)}
+				>
+					{step.label}
+				</button>
+			{/each}
+		</nav>
+
+		<!-- Toggleable Apple Pencil / Skizzenblock Drawer -->
+		{#if sketchDrawerOpen}
+			<div class="mb-5">
+				<PencilCanvas
+					scope="chapter"
+					itemKey={chapter.slug}
+					title={`Skizzenblock · ${cleanedTitle.title}`}
+					height={340}
+				/>
+			</div>
+		{/if}
+
+		<!-- Discipline-Specific Editorial Header -->
 		<header
-			class="border-t-2 border-b border-[var(--border-strong)] pt-4"
-			style={`border-top-color: ${subjectMeta?.colorVar ?? 'var(--accent)'};`}
+			class={`border-t-2 border-b border-[var(--border-strong)] ${
+				discipline === 'exact'
+					? 'blueprint-hero px-4 pt-5 sm:px-6'
+					: discipline === 'natural'
+						? 'atlas-plate-hero px-4 pt-5 sm:px-6'
+						: discipline === 'humanities'
+							? 'chronicle-hero px-4 pt-5 sm:px-6'
+							: 'salon-hero px-4 pt-7 sm:px-8'
+			}`}
+			style={`border-top-color: ${accentVar};`}
 		>
 			<div class="flex flex-col gap-3">
-				<div>
-					<p class="font-data text-xs font-medium text-[var(--fg-muted)]">{eyebrowText}</p>
-					<h1
-						class="font-editorial mt-1 text-2xl leading-tight font-medium tracking-tight text-[var(--fg)] sm:text-3xl"
-					>
-						{cleanedTitle.title}
-					</h1>
-				</div>
+				{#if discipline === 'natural' && heroSpecimen}
+					{@const specimenUrl = `${getApiBaseUrl()}/api/media/diagrams/${encodeURIComponent(heroSpecimen.filename)}`}
+					{@const isPhoto =
+						/^foto[_-]/i.test(heroSpecimen.filename) || /\.jpe?g$/i.test(heroSpecimen.filename)}
+					<div class="grid gap-5 pb-3 md:grid-cols-[1.15fr_0.85fr] md:items-center">
+						<div>
+							<p
+								class="font-data text-[11px] font-semibold tracking-wider uppercase"
+								style={`color: ${accentVar};`}
+							>
+								{disciplineMeta.edition} · {eyebrowText}
+							</p>
+							<h1
+								class="font-editorial mt-1.5 text-2xl leading-tight font-medium tracking-tight text-[var(--fg)] sm:text-4xl"
+							>
+								{cleanedTitle.title}
+							</h1>
+							<p class="font-data mt-2 text-[11px] text-[var(--fg-muted)]">
+								{disciplineMeta.motto}
+							</p>
+						</div>
+						<button
+							type="button"
+							class={`group relative block overflow-hidden border border-[var(--border-strong)] ${isPhoto ? 'bg-[var(--surface-sunken)]' : 'editorial-plate-frame p-2.5'}`}
+							onclick={() =>
+								uiStore.openLightbox({ src: specimenUrl, title: heroSpecimen.caption })}
+						>
+							<img
+								src={specimenUrl}
+								alt={heroSpecimen.caption}
+								class={`aspect-[16/10] w-full object-contain ${isPhoto ? '' : 'editorial-plate-img'}`}
+								onerror={() => {
+									brokenFigures = { ...brokenFigures, [heroSpecimen.filename]: true };
+								}}
+							/>
+							<span
+								class="font-data mt-1.5 block truncate text-left text-[10px] text-[var(--fg-muted)]"
+							>
+								Tafel I · {heroSpecimen.caption}
+							</span>
+						</button>
+					</div>
+				{:else if discipline === 'languages'}
+					<div class="mx-auto max-w-2xl pb-3">
+						<p
+							class="font-data text-[11px] font-semibold tracking-[0.14em] uppercase"
+							style={`color: ${accentVar};`}
+						>
+							{disciplineMeta.edition} · {eyebrowText}
+						</p>
+						<h1
+							class="font-editorial mt-2 text-3xl leading-[1.15] font-normal tracking-tight text-[var(--fg)] italic sm:text-4xl"
+						>
+							{cleanedTitle.title}
+						</h1>
+						<div class="mx-auto mt-3 flex items-center justify-center gap-3" aria-hidden="true">
+							<span class="h-[1px] w-10 bg-[var(--border-strong)]"></span>
+							<span class="h-1.5 w-1.5 rotate-45" style={`background-color: ${accentVar};`}></span>
+							<span class="h-[1px] w-10 bg-[var(--border-strong)]"></span>
+						</div>
+						<p class="font-data mt-2 text-[11px] text-[var(--fg-muted)]">
+							{disciplineMeta.motto}
+						</p>
+					</div>
+				{:else}
+					<div class="flex flex-wrap items-start justify-between gap-3">
+						<div>
+							<p
+								class="font-data text-[11px] font-semibold tracking-wider uppercase"
+								style={`color: ${accentVar};`}
+							>
+								{disciplineMeta.edition} · {eyebrowText}
+							</p>
+							<h1
+								class={`mt-1.5 text-2xl leading-tight tracking-tight text-[var(--fg)] sm:text-4xl ${
+									discipline === 'exact' ? 'font-sans font-semibold' : 'font-editorial font-medium'
+								}`}
+							>
+								{cleanedTitle.title}
+							</h1>
+						</div>
+						<span
+							class="font-data hidden shrink-0 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)]/80 px-2.5 py-1 text-[10px] tracking-wider text-[var(--fg-muted)] uppercase sm:inline-block"
+						>
+							{disciplineMeta.motto}
+						</span>
+					</div>
+				{/if}
 
 				<!-- Meta Pills + Tactile 4-State Status Control -->
-				<div class="flex flex-col gap-3 pb-1 lg:flex-row lg:items-center lg:justify-between">
+				<div
+					class={`flex flex-col gap-3 pb-1 lg:flex-row lg:items-center ${
+						discipline === 'languages' ? 'lg:justify-center' : 'lg:justify-between'
+					}`}
+				>
 					<div class="flex flex-wrap items-center gap-2">
 						{#if chapter.bm_gap}
 							<StatusBadge gap={chapter.bm_gap} />
@@ -429,6 +766,8 @@
 								role="radio"
 								aria-checked={active}
 								class={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[2px] px-2 text-xs font-medium whitespace-nowrap transition-colors sm:min-h-[30px] sm:px-2.5 ${
+									lastPoppedStatus === pill.key ? 'feedback-pop' : ''
+								} ${
 									active
 										? pill.key === 'gemeistert'
 											? 'bg-[var(--success)] text-[#FAF8F3]'
@@ -565,39 +904,54 @@
 						</div>
 					{/if}
 
-					<!-- Structured Textbook Concept Modules (First real section right above the fold!) -->
-					<div class="space-y-8">
-						{#each nonEmptySections as sec, idx (sec.id)}
+					<!-- Rich Visual HTML Block Modules (alternating plates, grids, timelines, formulas, quotes, step examples) -->
+					<div class="space-y-9">
+						{#each parsedSections.sections as sec, idx (sec.id)}
 							<section
 								id={sec.id}
-								class={`scroll-mt-6 ${idx > 0 ? 'border-t border-[var(--border)] pt-7' : ''}`}
+								class={`scroll-mt-6 ${idx > 0 ? 'border-t border-[var(--border)] pt-7' : ''} ${
+									discipline === 'humanities' && idx === 0 ? 'chronicle-lead' : ''
+								}`}
 							>
-								<h2 class="font-editorial mb-4 text-2xl font-semibold text-[var(--fg)]">
+								<h2 class="section-heading mb-4 text-2xl text-[var(--fg)]">
+									{#if discipline === 'exact'}
+										<span
+											class="font-data mr-2 text-sm font-medium opacity-70"
+											style={`color: ${accentVar};`}
+										>
+											§{idx + 1}
+										</span>
+									{/if}
 									{sec.heading}
 								</h2>
-								<MarkdownView markdown={sec.body_md} />
+								<BlockRenderer blocks={sec.blocks} {accentVar} />
 							</section>
+
+							{#if idx === labTeaserAfterIndex && studio.lab_ids.length > 0}
+								<InlineLabTeaser labId={studio.lab_ids[0]} onLaunch={launchLab} />
+							{/if}
 						{/each}
 					</div>
 
-					<!-- Numbered Visual Figure Plates (98_Skizzen) -->
-					{#if visibleFigures.length > 0}
+					<!-- Extra Visual Figure Plates not already shown inline or as hero specimen -->
+					{#if extraFigures.length > 0}
 						<section class="grid gap-4 border-t border-[var(--border)] pt-6 sm:grid-cols-2">
-							{#each visibleFigures as fig, fIdx (fig.filename)}
+							{#each extraFigures as fig, fIdx (fig.filename)}
 								{@const figUrl = `${getApiBaseUrl()}/api/media/diagrams/${encodeURIComponent(fig.filename)}`}
+								{@const isPhoto = /^foto[_-]/i.test(fig.filename) || /\.jpe?g$/i.test(fig.filename)}
 								<figure
 									class="overflow-hidden border border-[var(--border)] bg-[var(--surface-elevated)]"
 								>
 									<button
 										type="button"
-										class="block w-full cursor-zoom-in bg-[var(--surface-sunken)]"
+										class={`block w-full cursor-zoom-in ${isPhoto ? 'bg-[var(--surface-sunken)]' : 'editorial-plate-frame p-2.5'}`}
 										onclick={() => uiStore.openLightbox({ src: figUrl, title: fig.caption })}
 									>
 										<img
 											src={figUrl}
 											alt={fig.caption}
 											loading="lazy"
-											class="aspect-[16/10] w-full object-contain"
+											class={`aspect-[16/10] w-full object-contain ${isPhoto ? '' : 'editorial-plate-img'}`}
 											onerror={() => {
 												brokenFigures = { ...brokenFigures, [fig.filename]: true };
 											}}
@@ -607,7 +961,9 @@
 										class="flex items-center justify-between gap-2 border-t border-[var(--border)] px-3 py-2 text-xs text-[var(--fg-secondary)]"
 									>
 										<span class="truncate">
-											<strong class="font-data text-[var(--fg)]">Abb. {fIdx + 1}</strong>
+											<strong class="font-data text-[var(--fg)]">
+												Abb. {parsedSections.usedFilenames.length + fIdx + 1}
+											</strong>
 											{fig.caption}
 										</span>
 										<span class="shrink-0 text-[var(--accent)]">Zoom</span>
@@ -775,7 +1131,10 @@
 													? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)]'
 													: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:text-[var(--fg)]'
 											}`}
-											onclick={() => (ratedExercises = { ...ratedExercises, [ex.id]: 'sicher' })}
+											onclick={() => {
+												ratedExercises = { ...ratedExercises, [ex.id]: 'sicher' };
+												void gamificationStore.recordEvent('exercise', ex.id, 'Aufgabe gelöst');
+											}}
 										>
 											Sicher
 										</button>
@@ -963,7 +1322,11 @@
 						>
 							{#each chapter.objectives as obj (obj.id)}
 								<li>
-									<label class="flex min-h-[44px] cursor-pointer items-start gap-2.5 py-3 text-sm">
+									<label
+										class={`flex min-h-[44px] cursor-pointer items-start gap-2.5 py-3 text-sm ${
+											lastPoppedObjId === obj.id ? 'feedback-pop' : ''
+										}`}
+									>
 										<input
 											type="checkbox"
 											checked={obj.checked}
@@ -1023,6 +1386,28 @@
 						</span>
 					</div>
 				</section>
+			</div>
+		{/if}
+
+		<!-- Guided Next Step Action Strip -->
+		{#if nextGuidedAction}
+			<div
+				class="mt-8 flex flex-wrap items-center justify-between gap-3 border border-l-[4px] border-[var(--accent)]/40 border-l-[var(--accent)] bg-[var(--surface-elevated)] px-4 py-3"
+			>
+				<span class="font-data text-xs text-[var(--fg-secondary)]">
+					Nächster geführter Schritt in diesem Kapitel
+				</span>
+				<button
+					type="button"
+					class="btn btn-primary text-xs"
+					onclick={() => {
+						nextGuidedAction.run();
+						if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+					}}
+				>
+					{nextGuidedAction.label}
+					<ChevronRight size={14} strokeWidth={2} />
+				</button>
 			</div>
 		{/if}
 

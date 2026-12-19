@@ -10,11 +10,15 @@
 	let {
 		markdown,
 		collapseSolutions = false,
-		isProbetest = false
+		isProbetest = false,
+		compact = false,
+		inline = false
 	}: {
 		markdown: string;
 		collapseSolutions?: boolean;
 		isProbetest?: boolean;
+		compact?: boolean;
+		inline?: boolean;
 	} = $props();
 
 	let rootEl = $state<HTMLElement | null>(null);
@@ -24,7 +28,8 @@
 		renderAcademicMarkdown(markdown || '', {
 			mediaBaseUrl: getApiBaseUrl(),
 			collapseSolutions,
-			isProbetest
+			isProbetest,
+			inline
 		})
 	);
 
@@ -39,6 +44,20 @@
 		void renderMermaidBlocks(el, blocks, theme).then((map) => {
 			mermaidSvgs = map;
 		});
+	});
+
+	$effect(() => {
+		const el = rootEl;
+		if (!el) return;
+		const onImgError = (ev: Event) => {
+			const target = ev.target as HTMLElement | null;
+			if (!target || target.tagName !== 'IMG') return;
+			const fig = target.closest('figure');
+			if (fig) fig.style.display = 'none';
+			else target.style.display = 'none';
+		};
+		el.addEventListener('error', onImgError, true);
+		return () => el.removeEventListener('error', onImgError, true);
 	});
 
 	function handleClick(e: MouseEvent) {
@@ -117,8 +136,20 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<article bind:this={rootEl} class="editorial-prose" onclick={handleClick}>
-	{@html rendered.html}
-</article>
+{#if inline}
+	<!-- svelte-ignore a11y_click_events_have_key_events -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<span bind:this={rootEl} class="editorial-inline" onclick={handleClick}>
+		{@html rendered.html}
+	</span>
+{:else}
+	<!-- svelte-ignore a11y_click_events_have_key_events -->
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<article
+		bind:this={rootEl}
+		class={`editorial-prose ${compact ? 'editorial-prose-compact' : ''}`}
+		onclick={handleClick}
+	>
+		{@html rendered.html}
+	</article>
+{/if}

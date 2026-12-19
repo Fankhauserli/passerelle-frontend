@@ -29,6 +29,9 @@
 	import AudioPlayerBar from '$lib/components/AudioPlayerBar.svelte';
 	import CommandPalette from '$lib/components/CommandPalette.svelte';
 	import LightboxModal from '$lib/components/LightboxModal.svelte';
+	import FocusTimer from '$lib/components/FocusTimer.svelte';
+	import GamificationStrip from '$lib/components/GamificationStrip.svelte';
+	import { gamificationStore } from '$lib/stores/gamification.svelte';
 
 	let { children } = $props();
 
@@ -78,6 +81,7 @@
 
 	$effect(() => {
 		themeStore.init();
+		uiStore.initPreferences();
 		void registerServiceWorker();
 		void sessionStore.init();
 	});
@@ -178,7 +182,12 @@
 				</div>
 			</nav>
 
-			<div class="border-t border-[var(--border)] px-3 py-3">
+			<div class="space-y-2 border-t border-[var(--border)] px-3 py-3">
+				{#if gamificationStore.guided}
+					<div class="px-1">
+						<GamificationStrip state={gamificationStore.guided.gamification} compact />
+					</div>
+				{/if}
 				<div class="flex items-center justify-between gap-2">
 					<a
 						href="/einstellungen"
@@ -217,6 +226,7 @@
 				<span class="font-editorial text-base font-semibold text-[var(--fg)]">Passerelle 2027</span>
 			</a>
 			<div class="flex items-center gap-1">
+				<FocusTimer compact align="right" />
 				<button
 					type="button"
 					class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] text-[var(--fg-secondary)]"

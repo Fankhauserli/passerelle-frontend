@@ -8,6 +8,7 @@
 		Check,
 		Image as ImageIcon,
 		Layers,
+		PenTool,
 		Plus,
 		Trash2
 	} from '@lucide/svelte';
@@ -28,16 +29,19 @@
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import PencilCanvas from '$lib/components/PencilCanvas.svelte';
+	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
-	type TabKey = 'karten' | 'fehler' | 'lektuere' | 'review' | 'grafiken';
+	type TabKey = 'karten' | 'fehler' | 'lektuere' | 'review' | 'grafiken' | 'skizzen';
 
 	const tabs: Array<{ key: TabKey; label: string; icon: typeof Layers }> = [
 		{ key: 'karten', label: 'Karteikarten', icon: Layers },
 		{ key: 'fehler', label: 'Fehlerprotokoll', icon: AlertTriangle },
 		{ key: 'lektuere', label: 'Lektüre', icon: BookMarked },
 		{ key: 'review', label: 'Wochenreview', icon: CalendarCheck },
-		{ key: 'grafiken', label: 'Grafiken-Atlas', icon: ImageIcon }
+		{ key: 'grafiken', label: 'Grafiken-Atlas', icon: ImageIcon },
+		{ key: 'skizzen', label: 'Skizzenblock', icon: PenTool }
 	];
 
 	let activeTab = $state<TabKey>('karten');
@@ -88,6 +92,7 @@
 		cardRevealed = false;
 		try {
 			await api.reviewFlashcard(current, rating);
+			void gamificationStore.recordEvent('flashcard', current.id);
 		} catch {
 			dueCards = [current, ...dueCards];
 			dueTotal += 1;
@@ -817,6 +822,19 @@
 					{/each}
 				</div>
 			{/if}
+		{:else if activeTab === 'skizzen'}
+			<div class="space-y-3">
+				<p class="text-sm text-[var(--fg-secondary)]">
+					Freier Zeichen- und Herleitungsblock mit Apple-Pencil-Unterstützung (120Hz,
+					Druckempfindlichkeit & Palm Rejection).
+				</p>
+				<PencilCanvas
+					scope="scratch"
+					itemKey="atelier-notizblock"
+					title="Atelier-Skizzenblock"
+					height={520}
+				/>
+			</div>
 		{/if}
 	</div>
 </div>

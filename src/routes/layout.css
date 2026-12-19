@@ -829,6 +829,238 @@ details.obsidian-callout[open] > summary.obsidian-callout-header::after {
 	cursor: pointer;
 }
 
+/* Compact & inline markdown variants for rich HTML blocks */
+.editorial-prose-compact {
+	font-size: 0.92rem;
+	line-height: 1.55;
+}
+
+.editorial-prose-compact > p:first-child {
+	margin-top: 0;
+}
+
+.editorial-prose-compact > p:last-child {
+	margin-bottom: 0;
+}
+
+.editorial-prose-compact > p + p {
+	margin-top: 0.6rem;
+}
+
+.editorial-inline {
+	display: inline;
+}
+
+.editorial-inline .math-inline {
+	white-space: nowrap;
+}
+
+/* Reading Comfort Font Scale (S / M / L) */
+.reading-scale-s .editorial-prose {
+	font-size: 0.94rem;
+	line-height: 1.62;
+}
+
+.reading-scale-m .editorial-prose {
+	font-size: 1.03rem;
+	line-height: 1.72;
+}
+
+.reading-scale-l .editorial-prose {
+	font-size: 1.15rem;
+	line-height: 1.78;
+}
+
+/* 4 Distinct Disciplinary Editorial Layouts */
+
+/* 1. EXACT (Mathematik, Physik): Blueprint & Formelsammlung */
+.blueprint-hero {
+	background-image:
+		linear-gradient(
+			to right,
+			color-mix(in srgb, var(--border) 55%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in srgb, var(--border) 55%, transparent) 1px,
+			transparent 1px
+		);
+	background-size: 20px 20px;
+}
+
+.discipline-exact .formula-plaque {
+	background-image:
+		linear-gradient(
+			to right,
+			color-mix(in srgb, var(--border) 35%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in srgb, var(--border) 35%, transparent) 1px,
+			transparent 1px
+		);
+	background-size: 16px 16px;
+}
+
+.discipline-exact .section-heading {
+	font-family: var(--font-sans);
+	letter-spacing: -0.015em;
+	font-weight: 600;
+}
+
+/* 2. NATURAL (Biologie, Chemie): Naturkundlicher Atlas */
+.discipline-natural .atlas-plate-hero {
+	background:
+		radial-gradient(
+			circle at top right,
+			color-mix(in srgb, var(--subject-bio) 10%, transparent),
+			transparent 62%
+		),
+		var(--surface-elevated);
+}
+
+.discipline-natural .section-heading {
+	font-family: var(--font-serif);
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+/* 3. HUMANITIES (Geschichte, Geografie): Chronik & Raumfolio */
+.discipline-humanities .chronicle-hero {
+	border-top-width: 4px;
+	border-top-style: double;
+	background: linear-gradient(
+		to bottom,
+		color-mix(in srgb, var(--subject-gs) 6%, var(--surface)) 0%,
+		var(--bg) 100%
+	);
+}
+
+.discipline-humanities .chronicle-lead .editorial-prose > p:first-of-type::first-letter {
+	font-family: var(--font-serif);
+	float: left;
+	font-size: 3.35rem;
+	line-height: 0.85;
+	padding-right: 0.5rem;
+	padding-top: 0.12rem;
+	font-weight: 500;
+	color: var(--accent);
+}
+
+/* 4. LANGUAGES (Deutsch, Englisch): Literarischer Salon */
+.discipline-languages .salon-hero {
+	text-align: center;
+	background: linear-gradient(
+		to bottom,
+		color-mix(in srgb, var(--subject-de) 5%, var(--surface-elevated)) 0%,
+		var(--bg) 100%
+	);
+}
+
+.discipline-languages .block-stream > .editorial-prose {
+	max-width: 64ch;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.discipline-languages .section-heading {
+	font-family: var(--font-serif);
+	font-style: italic;
+	font-weight: 500;
+	text-align: center;
+}
+
+/* Subtle optimistic micro-feedback */
+@keyframes feedbackPop {
+	0% {
+		transform: scale(0.97);
+	}
+	55% {
+		transform: scale(1.02);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.feedback-pop {
+	animation: feedbackPop 180ms var(--ease-out);
+}
+
+/* Apple Pencil Ink Swatches (instant CSS variable theme switch) */
+:root,
+[data-theme='light'] {
+	--pencil-ink: #1a1917;
+	--pencil-vermilion: #c23b22;
+	--pencil-cobalt: #2e527d;
+	--pencil-sage: #2f6e4e;
+	--pencil-ochre: #8f5a2b;
+}
+
+[data-theme='dark'] {
+	--pencil-ink: #e8e6e1;
+	--pencil-vermilion: #e05a40;
+	--pencil-cobalt: #7ba3d1;
+	--pencil-sage: #6fb58e;
+	--pencil-ochre: #d49b63;
+}
+
+/* Apple Pencil Paper Templates (Light Paper & Dark Graphite) */
+.paper-blank {
+	background-color: var(--surface-elevated);
+}
+
+.paper-dot {
+	background-color: var(--surface-elevated);
+	background-image: radial-gradient(
+		color-mix(in srgb, var(--border-strong) 80%, transparent) 1.1px,
+		transparent 1.1px
+	);
+	background-size: 20px 20px;
+}
+
+.paper-grid {
+	background-color: var(--surface-elevated);
+	background-image:
+		linear-gradient(
+			to right,
+			color-mix(in srgb, var(--border) 75%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in srgb, var(--border) 75%, transparent) 1px,
+			transparent 1px
+		);
+	background-size: 20px 20px;
+}
+
+.paper-lined {
+	background-color: var(--surface-elevated);
+	background-image: linear-gradient(
+		to bottom,
+		transparent 27px,
+		color-mix(in srgb, var(--border) 85%, transparent) 28px
+	);
+	background-size: 100% 28px;
+}
+
+/* Smooth formula plaque hover border */
+.formula-plaque {
+	transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.formula-plaque:hover {
+	border-color: var(--accent);
+}
+
+/* Ensure math inside compact/table blocks never overflows container */
+.formula-plaque .katex-display {
+	margin: 0.25rem 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

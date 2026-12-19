@@ -8,6 +8,9 @@ import type {
 	FehlerprotokollEntry,
 	FlashcardItem,
 	FlashcardsDueResponse,
+	GamificationEventKind,
+	GamificationEventResponse,
+	GuidedTodayResponse,
 	LektuereBook,
 	Milestone,
 	PodcastDetail,
@@ -17,6 +20,9 @@ import type {
 	ProbetestSummary,
 	ScheduleResponse,
 	SearchResponse,
+	SketchPayload,
+	SketchScope,
+	StudyPrefs,
 	SubjectDetail,
 	SubjectSummary,
 	ThemePreference,
@@ -222,5 +228,31 @@ export const api = {
 			body: payload
 		}),
 	deleteWochenreview: (isoYear: number, isoWeek: number) =>
-		apiRequest<void>(`/api/study/wochenreviews/${isoYear}/${isoWeek}`, { method: 'DELETE' })
+		apiRequest<void>(`/api/study/wochenreviews/${isoYear}/${isoWeek}`, { method: 'DELETE' }),
+
+	// Apple Pencil Sketches (#57 / #58)
+	getSketch: (scope: SketchScope, key: string) =>
+		apiRequest<SketchPayload>(
+			`/api/study/sketches/${encodeURIComponent(scope)}/${encodeURIComponent(key)}`
+		),
+	saveSketch: (scope: SketchScope, key: string, payload: SketchPayload) =>
+		apiRequest<SketchPayload>(
+			`/api/study/sketches/${encodeURIComponent(scope)}/${encodeURIComponent(key)}`,
+			{ method: 'PUT', body: payload }
+		),
+	deleteSketch: (scope: SketchScope, key: string) =>
+		apiRequest<void>(
+			`/api/study/sketches/${encodeURIComponent(scope)}/${encodeURIComponent(key)}`,
+			{ method: 'DELETE' }
+		),
+
+	// Hand-Holding Guided Coach & Server-Authoritative Gamification (#57 / #58)
+	guidedToday: () => apiRequest<GuidedTodayResponse>('/api/study/guided-today'),
+	updateStudyPrefs: (prefs: Partial<StudyPrefs>) =>
+		apiRequest<StudyPrefs>('/api/study/prefs', { method: 'PUT', body: prefs }),
+	recordGamificationEvent: (event_type: GamificationEventKind, ref_id?: string) =>
+		apiRequest<GamificationEventResponse>('/api/study/gamification/event', {
+			method: 'POST',
+			body: { event_type, ref_id }
+		})
 };

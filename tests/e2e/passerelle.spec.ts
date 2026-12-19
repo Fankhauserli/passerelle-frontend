@@ -3,16 +3,148 @@ import { readFileSync } from 'node:fs';
 
 const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR || 'test-results/screenshots';
 
-const sampleChapterMd = (() => {
+function loadVaultOrFallback(vaultPath: string, fallback: string): string {
 	try {
-		return readFileSync(
-			'/home/fankhauserli/Work/Obsidian/Pasarelle/01_Mathematik/03_Differentialrechnung_und_Kurvendiskussion.md',
-			'utf8'
-		);
+		return readFileSync(vaultPath, 'utf8');
 	} catch {
-		return `## Ableitung\n\nDer Differentialquotient lautet $f'(x_0)$ für $x_0 \\in D_f$ mit $h \\to 0$:\n\n$$f'(x_0) = \\lim_{h \\to 0} \\frac{f(x_0+h)-f(x_0)}{h}$$\n\nBeispiele: $(x^n)' = nx^{n-1}$, $(e^x)' = e^x$, $(\\ln x)' = \\frac{1}{x}$.\n\n> [!question] Übung\n> Leite $f(x) = x^3$ ab.\n>\n> > [!success]- Lösung anzeigen\n> > $f'(x) = 3x^2$\n`;
+		return fallback;
 	}
-})();
+}
+
+const sampleChapters: Record<
+	string,
+	{
+		slug: string;
+		subject_slug: string;
+		chapter_number: number;
+		title: string;
+		bm_gap: string;
+		estimated_hours: number;
+		body_markdown: string;
+		podcast_slug: string;
+		podcast_code: string;
+		podcast_title: string;
+	}
+> = {
+	'03_Differentialrechnung_und_Kurvendiskussion': {
+		slug: '03_Differentialrechnung_und_Kurvendiskussion',
+		subject_slug: 'mathematik',
+		chapter_number: 3,
+		title: '03 Differentialrechnung und Kurvendiskussion',
+		bm_gap: 'sehr hoch',
+		estimated_hours: 18,
+		podcast_slug: 'EP08_Mathematik_Analysis_Differential_und_Integral',
+		podcast_code: 'EP08',
+		podcast_title: 'Analysis – Ableiten & Integrieren',
+		body_markdown: loadVaultOrFallback(
+			'/home/fankhauserli/Work/Obsidian/Pasarelle/01_Mathematik/03_Differentialrechnung_und_Kurvendiskussion.md',
+			`## Ableitung und Tangente
+
+**Differentialquotient**
+
+$$f'(x_0) = \\lim_{h \\to 0} \\frac{f(x_0+h)-f(x_0)}{h}$$
+
+> [!warning] Kettenregel nicht vergessen
+> Bei zusammengesetzten Funktionen $u(v(x))$ stets mit der inneren Ableitung $v'(x)$ multiplizieren.
+
+> [!example] Produktregel Schritt für Schritt
+> Leite $f(x) = x^2 \\cdot \\sin(x)$ ab.
+> 1. Faktoren bestimmen: $u(x)=x^2$, $v(x)=\\sin(x)$.
+> 2. Einzeln ableiten: $u'(x)=2x$, $v'(x)=\\cos(x)$.
+> 3. Einsetzen: $f'(x)=2x\\sin(x) + x^2\\cos(x)$.
+
+## Kurvendiskussion
+
+- **Extremstelle:** Notwendige Bedingung $f'(x_0)=0$, hinreichend $f''(x_0)\\neq 0$.
+- **Wendepunkt:** Vorzeichenwechsel von $f''(x)$ bei $f''(x_W)=0$.
+- **Monotonie:** $f'(x) > 0$ bedeutet streng monoton wachsend.
+
+> [!question] Übung
+> Leite $f(x) = x^3$ ab.
+>
+> > [!success]- Lösung anzeigen
+> > $f'(x) = 3x^2$`
+		)
+	},
+	'01_Zellbiologie_und_Biomembranen': {
+		slug: '01_Zellbiologie_und_Biomembranen',
+		subject_slug: 'biologie',
+		chapter_number: 1,
+		title: '01 Zellbiologie und Biomembranen',
+		bm_gap: 'sehr hoch',
+		estimated_hours: 14,
+		podcast_slug: 'EP01_Biologie_Zelle_und_Stoffwechsel',
+		podcast_code: 'EP01',
+		podcast_title: 'Zelle & Stoffwechsel',
+		body_markdown: loadVaultOrFallback(
+			'/home/fankhauserli/Work/Obsidian/Pasarelle/04_Biologie/01_Zellbiologie_und_Biomembranen.md',
+			`## Aufbau der eukaryotischen Zelle
+
+- **Zellkern:** Steuert die Genexpression und schützt die chromosomale DNA.
+- **Mitochondrium:** Kraftwerk der Zelle — ATP-Synthese über die Atmungskette.
+- **Ribosom:** Übersetzt mRNA in Aminosäureketten (Translation).
+- **Endoplasmatisches Retikulum:** Synthese von Proteinen (raues ER) und Lipiden (glattes ER).
+
+## Prokaryoten vs. Eukaryoten
+
+| Merkmal | Prokaryoten | Eukaryoten |
+| --- | --- | --- |
+| Zellkern | ❌ kein echter Kern | ✅ umhüllter Zellkern |
+| Organellen | ❌ keine Membranorganellen | ✅ Mitochondrien, ER, Golgi |
+| DNA-Form | ringförmig | linear in Chromosomen |`
+		)
+	},
+	'04_Schweizer_Geschichte_1848_und_Moderne_Schweiz': {
+		slug: '04_Schweizer_Geschichte_1848_und_Moderne_Schweiz',
+		subject_slug: 'geschichte',
+		chapter_number: 4,
+		title: '04 Schweizer Geschichte 1848 und Moderne Schweiz',
+		bm_gap: 'hoch',
+		estimated_hours: 12,
+		podcast_slug: 'EP14_Geschichte_Schweiz_1848',
+		podcast_code: 'EP14',
+		podcast_title: 'Bundesstaat 1848',
+		body_markdown: loadVaultOrFallback(
+			'/home/fankhauserli/Work/Obsidian/Pasarelle/05_Geschichte/04_Schweizer_Geschichte_1848_und_Moderne_Schweiz.md',
+			`## Vom Staatenbund zum Bundesstaat
+
+Nach dem kurzen Sonderbundskrieg von 1847 verabschiedete die Mehrheit der Kantone eine liberale Verfassung, die Föderalismus und zentrale Rechtsstaatlichkeit verband.
+
+- **1798–1803: Helvetische Republik** — Erster zentralistischer Einheitsstaat unter französischem Druck.
+- **1803–1815: Mediation** — Napoleons Vermittlung stellt den föderalen Staatenbund wieder her.
+- **1847: Sonderbundskrieg** — Kurzer Bürgerkrieg zwischen liberalen und konservativen Kantonen.
+- **1848: Bundesverfassung** — Gründung des modernen Bundesstaats mit Zweikammersystem.
+
+> [!warning] Staatenbund ≠ Bundesstaat
+> Vor 1848 waren die Kantone souverän (Staatenbund); ab 1848 liegt die Souveränität geteilt beim Bund und den Kantonen.`
+		)
+	},
+	'01_Literaturgeschichte_Epochen_Ueberblick': {
+		slug: '01_Literaturgeschichte_Epochen_Ueberblick',
+		subject_slug: 'deutsch',
+		chapter_number: 1,
+		title: '01 Literaturgeschichte Epochen Überblick',
+		bm_gap: 'mittel',
+		estimated_hours: 10,
+		podcast_slug: 'EP20_Deutsch_Literaturgeschichte',
+		podcast_code: 'EP20',
+		podcast_title: 'Literarische Epochen im Überblick',
+		body_markdown: loadVaultOrFallback(
+			'/home/fankhauserli/Work/Obsidian/Pasarelle/07_Deutsch/01_Literaturgeschichte_Epochen_Ueberblick.md',
+			`## Leitgedanken der Aufklärung
+
+> «Habe Mut, dich deines eigenen Verstandes zu bedienen!»
+> — Immanuel Kant (1784)
+
+Die deutschsprachige Literatur entfaltet sich seit dem Barock in einem wiederkehrenden Pendelschlag zwischen Vernunft und Gefühl.
+
+- **Barock (1600–1720):** Spannung zwischen Carpe Diem, Memento Mori und Vanitas.
+- **Aufklärung (1720–1785):** Vernunft, Toleranz und Emanzipation des Bürgertums.
+- **Sturm und Drang (1765–1785):** Genieästhetik, Leidenschaft und Naturbegeisterung.
+- **Weimarer Klassik (1786–1805):** Harmonie von Verstand, Gefühl und Humanität.`
+		)
+	}
+};
 
 const mockUser = {
 	id: '11111111-1111-1111-1111-111111111111',
@@ -260,42 +392,51 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 			});
 		}
 		if (url.pathname.startsWith('/api/chapters/')) {
+			const slug = decodeURIComponent(url.pathname.replace('/api/chapters/', ''));
+			const entry =
+				sampleChapters[slug] ?? sampleChapters['03_Differentialrechnung_und_Kurvendiskussion'];
 			return route.fulfill({
 				json: {
-					slug: '03_Differentialrechnung_und_Kurvendiskussion',
+					slug: entry.slug,
 					doc_type: 'chapter',
-					subject_slug: 'mathematik',
-					chapter_number: 3,
-					title: '03 Differentialrechnung und Kurvendiskussion',
-					bm_gap: 'sehr hoch',
-					estimated_hours: 18,
-					tags: ['passerelle2027', 'mathematik', 'analysis'],
-					body_markdown: sampleChapterMd,
+					subject_slug: entry.subject_slug,
+					chapter_number: entry.chapter_number,
+					title: entry.title,
+					bm_gap: entry.bm_gap,
+					estimated_hours: entry.estimated_hours,
+					tags: ['passerelle2027', entry.subject_slug],
+					body_markdown: entry.body_markdown,
 					toc: [],
 					objectives: [
 						{
 							id: 'obj-1',
 							stable_key: 'k1',
 							section_heading: 'Lernziele',
-							text: 'Differentialquotient anschaulich & formal definieren',
+							text: 'Zentrale Konzepte anschaulich & formal definieren',
 							checked: true
 						},
 						{
 							id: 'obj-2',
 							stable_key: 'k2',
 							section_heading: 'Lernziele',
-							text: 'Produkt-, Quotienten- und Kettenregel sicher anwenden',
+							text: 'Schlüsselzusammenhänge sicher auf Prüfungsaufgaben anwenden',
 							checked: false
 						}
 					],
 					media_refs: [],
 					outgoing_links: [],
-					backlinks: [{ slug: '00_MOC_Mathematik', title: '00 MOC Mathematik', doc_type: 'moc' }],
+					backlinks: [
+						{
+							slug: `00_MOC_${entry.subject_slug}`,
+							title: `Fachübersicht ${entry.subject_slug}`,
+							doc_type: 'moc'
+						}
+					],
 					related_podcasts: [
 						{
-							slug: 'EP08_Mathematik_Analysis_Differential_und_Integral',
-							episode_code: 'EP08',
-							title: 'Analysis – Ableiten & Integrieren'
+							slug: entry.podcast_slug,
+							episode_code: entry.podcast_code,
+							title: entry.podcast_title
 						}
 					],
 					progress: {
@@ -304,7 +445,7 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 						last_opened_at: null,
 						completed_at: null
 					},
-					note: { body_markdown: 'Kettenregel: aussen × innen!', updated_at: null },
+					note: { body_markdown: 'Wichtige Zusammenhänge markieren!', updated_at: null },
 					prev_chapter: {
 						slug: '02_Funktionen_und_Funktionsklassen',
 						title: '02 Funktionen und Funktionsklassen'
@@ -391,6 +532,171 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 				]
 			});
 		}
+		if (url.pathname === '/api/study/guided-today') {
+			return route.fulfill({
+				json: {
+					onboarding_completed: true,
+					prefs: {
+						weekly_hours_goal: 22,
+						focus_mode: 'tals_gaps',
+						daily_xp_goal: 200,
+						onboarding_completed: true
+					},
+					steps: [
+						{
+							id: 's1',
+							kind: 'flashcards',
+							title: '5 Karteikarten zur Auffrischung',
+							subtitle: 'Kurzes Active-Recall-Aufwärmen vor dem tiefen Lernen',
+							duration_min: 5,
+							xp_reward: 25,
+							href: '/werkzeuge?tab=karten',
+							completed: true,
+							reason: 'SM-2 Wiederholung'
+						},
+						{
+							id: 's2',
+							kind: 'chapter',
+							title: 'Differentialrechnung & Kurvendiskussion',
+							subtitle: 'Formel-Plaques sichern und Musterbeispiele nachvollziehen',
+							duration_min: 25,
+							xp_reward: 60,
+							href: '/kapitel/03_Differentialrechnung_und_Kurvendiskussion',
+							completed: false,
+							reason: 'TALS-Lücke'
+						},
+						{
+							id: 's3',
+							kind: 'lab',
+							title: '3D-Vektorgeometrie im Raum',
+							subtitle: 'Gelerntes visuell und interaktiv verankern',
+							duration_min: 10,
+							xp_reward: 30,
+							href: '/labore?lab=vec3d',
+							completed: false,
+							reason: 'Transfer'
+						}
+					],
+					gamification: {
+						total_xp: 520,
+						level: 3,
+						level_title: 'Kandidat',
+						current_level_xp: 400,
+						next_level_xp: 800,
+						current_streak: 4,
+						longest_streak: 9,
+						today_xp: 120,
+						daily_xp_goal: 200,
+						heatmap: Array.from({ length: 84 }, (_, idx) => {
+							const d = new Date('2026-12-19T00:00:00Z');
+							d.setUTCDate(d.getUTCDate() - (83 - idx));
+							const pattern = [0, 45, 95, 140, 210, 60, 0, 120, 180, 30];
+							const xp = pattern[idx % pattern.length];
+							return {
+								date: d.toISOString().slice(0, 10),
+								xp,
+								actions: xp > 0 ? Math.max(1, Math.round(xp / 25)) : 0
+							};
+						}),
+						achievements: [
+							{
+								id: 'first_step',
+								title: 'Erster Schritt',
+								description: 'Erste Lernaktion erfolgreich abgeschlossen.',
+								icon: 'compass',
+								unlocked: true,
+								unlocked_at: '2026-12-10T10:00:00Z',
+								progress: 1,
+								target: 1
+							},
+							{
+								id: 'pencil_sketcher',
+								title: 'Atelier-Skizzierer',
+								description: 'Erste Herleitung auf dem Zeichenblock.',
+								icon: 'pen',
+								unlocked: true,
+								unlocked_at: '2026-12-15T14:00:00Z',
+								progress: 1,
+								target: 1
+							},
+							{
+								id: 'streak_7',
+								title: '7-Tage-Serie',
+								description: 'Eine ganze Woche täglich gelernt.',
+								icon: 'flame',
+								unlocked: false,
+								unlocked_at: null,
+								progress: 4,
+								target: 7
+							},
+							{
+								id: 'tals_breaker',
+								title: 'TALS-Lückenbrecher',
+								description: '5 Kapitel mit hoher BM-Lücke bearbeitet.',
+								icon: 'target',
+								unlocked: false,
+								unlocked_at: null,
+								progress: 3,
+								target: 5
+							},
+							{
+								id: 'lab_explorer',
+								title: '3D-Entdecker',
+								description: '3 interaktive 3D-Labore genutzt.',
+								icon: 'box',
+								unlocked: true,
+								unlocked_at: '2026-12-16T09:00:00Z',
+								progress: 3,
+								target: 3
+							},
+							{
+								id: 'podcast_listener',
+								title: 'Podcast-Hörer',
+								description: '5 Lernpodcasts angehört.',
+								icon: 'headphones',
+								unlocked: false,
+								unlocked_at: null,
+								progress: 4,
+								target: 5
+							}
+						]
+					}
+				}
+			});
+		}
+		if (url.pathname.startsWith('/api/study/sketches/')) {
+			if (req.method() === 'DELETE') return route.fulfill({ status: 204 });
+			return route.fulfill({
+				json: {
+					scope: 'scratch',
+					key: 'atelier-notizblock',
+					paper_style: 'dot',
+					strokes: [],
+					updated_at: '2026-12-19T12:00:00Z'
+				}
+			});
+		}
+		if (url.pathname === '/api/study/gamification/event') {
+			return route.fulfill({
+				json: {
+					event_type: 'sketch',
+					xp_awarded: 15,
+					gamification: {
+						total_xp: 535,
+						level: 3,
+						level_title: 'Kandidat',
+						current_level_xp: 400,
+						next_level_xp: 800,
+						current_streak: 4,
+						longest_streak: 9,
+						today_xp: 135,
+						daily_xp_goal: 200,
+						heatmap: [],
+						achievements: []
+					}
+				}
+			});
+		}
 		if (url.pathname.startsWith('/api/study/milestones/')) {
 			return route.fulfill({ json: { ok: true } });
 		}
@@ -473,11 +779,12 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	await installApiMocks(page, mutationHeaders);
 	const mode = testInfo.project.name;
 
-	// 1. Dashboard Cockpit (Light & Dark)
+	// 1. Dashboard Cockpit (Guided Coach Hero + Gamification Strip + Heatmap + Achievements)
 	await page.goto('/');
 	await setTheme(page, 'light');
 	await expect(page.getByRole('heading', { name: 'Atelier-Übersicht' })).toBeVisible();
-	await expect(page.getByText('Dein nächster Schritt')).toBeVisible();
+	await expect(page.getByText('Heute für dich bereit')).toBeVisible();
+	await expect(page.getByText('Jetzt starten')).toBeVisible();
 	await expect(page.getByText('3D- & Simulations-Atelier')).toBeVisible();
 
 	const overflowLight = await page.evaluate(
@@ -499,6 +806,14 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	const localKeys = await page.evaluate(() => Object.keys(localStorage));
 	expect(localKeys.every((k) => !/token|jwt|session|secret/i.test(k))).toBe(true);
 
+	// Scroll to capture heatmap & achievements on desktop
+	if (mode === 'desktop') {
+		await page.getByText('12-Wochen-Lernkontinuität').scrollIntoViewIfNeeded();
+		await page.waitForTimeout(200);
+		await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-gamification-light.png` });
+		await page.evaluate(() => window.scrollTo(0, 0));
+	}
+
 	await setTheme(page, 'dark');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-dashboard-dark.png` });
 
@@ -512,22 +827,46 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	await setTheme(page, 'dark');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-faecher-dark.png` });
 
-	// 3. Learning Studio (clean title without leading "03 ", zero orphan "Einführung", unclipped 4 tabs)
+	// 3. Learning Studio — 4 Visually Distinct Disciplinary Layouts!
+	// 3a. Exact: Mathematik Blueprint & Formelsammlung
 	await setTheme(page, 'light');
 	await page.goto('/kapitel/03_Differentialrechnung_und_Kurvendiskussion');
 	await expect(
 		page.getByRole('heading', { name: 'Differentialrechnung und Kurvendiskussion', exact: true })
 	).toBeVisible();
-	await expect(page.getByText('Kapitel 03 · Mathematik')).toBeVisible();
+	await expect(page.getByText(/Blueprint & Formelsammlung/i)).toBeVisible();
 	expect(await page.locator('.katex-error').count()).toBe(0);
 	expect(await page.locator('.katex').count()).toBeGreaterThanOrEqual(1);
-	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-studio-light.png` });
-
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-discipline-mathe-light.png` });
 	await setTheme(page, 'dark');
-	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-studio-dark.png` });
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-discipline-mathe-dark.png` });
 
-	// Switch to Üben & Recall tab
+	// Verify Reading Comfort Controls (S/M/L font size toggle) & Fokus-Timer
 	await setTheme(page, 'light');
+	await page.getByRole('button', { name: 'l', exact: true }).click();
+	await expect(page.locator('.reading-scale-l')).toHaveCount(1);
+	await page.getByRole('button', { name: 'm', exact: true }).click();
+
+	// 3b. Natural: Biologie Naturkundlicher Atlas
+	await page.goto('/kapitel/01_Zellbiologie_und_Biomembranen');
+	await expect(page.getByText(/Naturkundlicher Atlas/i)).toBeVisible();
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-discipline-bio-light.png` });
+	await setTheme(page, 'dark');
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-discipline-bio-dark.png` });
+
+	// 3c. Humanities: Geschichte Chronik & Raumfolio
+	await setTheme(page, 'light');
+	await page.goto('/kapitel/04_Schweizer_Geschichte_1848_und_Moderne_Schweiz');
+	await expect(page.getByText(/Chronik & Raumfolio/i)).toBeVisible();
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-discipline-geschichte-light.png` });
+
+	// 3d. Languages: Deutsch Literarischer Salon
+	await page.goto('/kapitel/01_Literaturgeschichte_Epochen_Ueberblick');
+	await expect(page.getByText(/Literarischer Salon/i)).toBeVisible();
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-discipline-deutsch-light.png` });
+
+	// Switch to Üben & Recall tab on Mathe chapter
+	await page.goto('/kapitel/03_Differentialrechnung_und_Kurvendiskussion');
 	await page.getByRole('tab').nth(2).click();
 	const revealBtn = page.getByRole('button', { name: /Musterlösung anzeigen/i }).first();
 	if ((await revealBtn.count()) > 0) {
@@ -567,6 +906,14 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 		Boolean((window as unknown as { __xss?: number }).__xss)
 	);
 	expect(xssTriggered).toBe(false);
+
+	// 7b. Apple Pencil / Stylus Canvas tab in Werkzeuge
+	await page.goto('/werkzeuge?tab=skizzen');
+	await expect(page.getByText('Atelier-Skizzenblock')).toBeVisible();
+	await expect(page.locator('canvas')).toBeVisible();
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-pencil-canvas-light.png` });
+	await setTheme(page, 'dark');
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-pencil-canvas-dark.png` });
 
 	// 8. Search OpenSearch engine badge & safe <mark> snippet rendering
 	await page.goto('/suche?q=Kettenregel');

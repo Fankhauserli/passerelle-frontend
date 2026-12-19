@@ -51,6 +51,13 @@ export function stripObsidianClutter(markdown: string): string {
 		.trim();
 }
 
+function isNonModulHeading(heading: string): boolean {
+	const cleaned = heading
+		.replace(/^[\p{Extended_Pictographic}\p{Symbol}\p{Punctuation}\s]+/gu, '')
+		.trim();
+	return /^(?:lernziele|karteikarten|flashcards|active\s+recall)/i.test(cleaned);
+}
+
 /**
  * Client-side fallback parser converting raw chapter Markdown into the exact same
  * `StructuredChapter` contract emitted by `passerelle-backend`.
@@ -62,10 +69,7 @@ export function parseStructuredChapter(chapter: ChapterDetail): StructuredChapte
 			...inferLabIdsForChapter(chapter.slug)
 		]);
 		const filteredSections = chapter.structured.sections.filter(
-			(s) =>
-				!isSectionEmpty(s.body_md, s.callouts?.length ?? 0) &&
-				!/^lernziele/i.test(s.heading) &&
-				!/^karteikarten|^flashcards|^active recall/i.test(s.heading)
+			(s) => !isSectionEmpty(s.body_md, s.callouts?.length ?? 0) && !isNonModulHeading(s.heading)
 		);
 		return {
 			...chapter.structured,
@@ -165,11 +169,15 @@ export function parseStructuredChapter(chapter: ChapterDetail): StructuredChapte
 				continue;
 			}
 			// Skip pure podcast/figure wrapper callouts (shown in dedicated hero bar)
+			const bodyWithoutEmbeds = body
+				.replace(/!\[\[[^\]]+\]\]/g, '')
+				.replace(/[*_`\s]+/g, '')
+				.trim();
 			if (
 				(kind === 'tip' && /podcast/i.test(title) && /\.mp3\]\]/i.test(body)) ||
 				(kind === 'abstract' &&
-					/visuelle übersicht/i.test(title) &&
-					/\.(png|jpg|jpeg|webp)\]\]/i.test(body))
+					/\.(png|jpg|jpeg|webp)\]\]/i.test(body) &&
+					(/visuelle?\s*übersicht|überblick/i.test(title) || bodyWithoutEmbeds.length < 24))
 			) {
 				continue;
 			}
@@ -239,11 +247,7 @@ export function parseStructuredChapter(chapter: ChapterDetail): StructuredChapte
 	const flushSection = () => {
 		const raw = currentLines.join('\n').trim();
 		// Skip empty, Lernziele-only, or Flashcards-only sections (shown in dedicated Studio tabs)
-		if (
-			isSectionEmpty(raw, 0) ||
-			/^lernziele/i.test(currentHeading) ||
-			/^karteikarten|^flashcards|^active recall/i.test(currentHeading)
-		) {
+		if (isSectionEmpty(raw, 0) || isNonModulHeading(currentHeading)) {
 			currentLines = [];
 			return;
 		}

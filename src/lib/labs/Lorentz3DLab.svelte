@@ -348,7 +348,7 @@
 				<span class="inline-block h-0.5 w-2.5 bg-[var(--subject-bio)]"></span> v
 			</span>
 			<span class="flex items-center gap-1">
-				<span class="inline-block h-0.5 w-2.5 bg-accent"></span> F_L
+				<span class="inline-block h-0.5 w-2.5 bg-accent"></span> F<sub>L</sub>
 			</span>
 		</div>
 	</div>
@@ -421,7 +421,7 @@
 				<span class="text-fg-secondary">v⊥ / v∥</span><span>{fmt(vPerp)} / {fmt(vPar)}</span>
 			</div>
 			<div class="flex justify-between">
-				<span class="text-fg-secondary">Lorentzkraft |F_L|</span><span
+				<span class="text-fg-secondary">Lorentzkraft |F<sub>L</sub>|</span><span
 					class="font-semibold text-accent"
 				>
 					{fmt(forceMag)}

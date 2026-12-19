@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Pause, Play, RotateCcw, Save, Trash2 } from '@lucide/svelte';
+	import { Pause, PenTool, Play, RotateCcw, Save, Trash2 } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
 	import { formatCleanTitle } from '$lib/domain/format';
 	import { combineWrittenAndOral, formatGrade, gradeFromPoints } from '$lib/domain/grades';
@@ -9,11 +9,14 @@
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
 	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
+	import PencilCanvas from '$lib/components/PencilCanvas.svelte';
+	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
 	let exam = $state<ProbetestDetail | null>(null);
 	let loading = $state(true);
 	let errorMsg = $state<string | null>(null);
+	let scratchOpen = $state(false);
 
 	// Exam Timer state
 	let running = $state(false);
@@ -130,6 +133,7 @@
 			attemptNotes = '';
 			pauseTimer();
 			uiStore.toast('Prüfungsversuch gespeichert.', 'success');
+			void gamificationStore.recordEvent('probetest', exam.slug, 'Probetest abgeschlossen!');
 		} catch {
 			uiStore.toast('Versuch konnte nicht gespeichert werden.', 'error');
 		} finally {
@@ -202,6 +206,14 @@
 					>
 						<RotateCcw size={15} strokeWidth={1.7} />
 					</button>
+					<button
+						type="button"
+						class={`btn text-xs ${scratchOpen ? 'btn-primary' : 'btn-secondary'}`}
+						onclick={() => (scratchOpen = !scratchOpen)}
+					>
+						<PenTool size={14} strokeWidth={1.8} />
+						<span class="hidden sm:inline">Schmierpapier</span>
+					</button>
 				</div>
 			</div>
 			<ProgressBar
@@ -212,6 +224,17 @@
 				label="Prüfungszeit"
 			/>
 		</div>
+
+		{#if scratchOpen}
+			<div class="mb-6">
+				<PencilCanvas
+					scope="probetest"
+					itemKey={exam.slug}
+					title={`Schmierpapier · ${formatCleanTitle(exam.title, exam.slug)}`}
+					height={360}
+				/>
+			</div>
+		{/if}
 
 		<div class="grid gap-10 xl:grid-cols-[1fr_340px]">
 			<!-- Exam Content (Musterlösungen forced collapsed!) -->

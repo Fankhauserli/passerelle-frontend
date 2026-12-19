@@ -25,6 +25,12 @@
 	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import BestehensnormWidget from '$lib/components/BestehensnormWidget.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
+	import FocusTimer from '$lib/components/FocusTimer.svelte';
+	import GamificationStrip from '$lib/components/GamificationStrip.svelte';
+	import ConsistencyHeatmap from '$lib/components/ConsistencyHeatmap.svelte';
+	import AchievementsGallery from '$lib/components/AchievementsGallery.svelte';
+	import GuidedOnboardingModal from '$lib/components/GuidedOnboardingModal.svelte';
+	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { playerStore } from '$lib/stores/player.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
@@ -125,12 +131,19 @@
 		errorMsg = null;
 		try {
 			data = await api.dashboard();
+			void gamificationStore.load(data);
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Dashboard konnte nicht geladen werden.';
 		} finally {
 			loading = false;
 		}
 	}
+
+	const firstGuidedStep = $derived(
+		gamificationStore.guided?.steps.find((s) => !s.completed) ??
+			gamificationStore.guided?.steps[0] ??
+			null
+	);
 
 	$effect(() => {
 		void load();
@@ -242,6 +255,10 @@
 						</span>
 						<span class="hidden sm:inline">— Simulieren</span>
 					</button>
+
+					<div class="hidden md:block">
+						<FocusTimer align="right" />
+					</div>
 				</div>
 			{/if}
 		</div>
@@ -261,73 +278,152 @@
 			<ErrorState message={errorMsg} onRetry={load} />
 		</div>
 	{:else if data}
-		<!-- Hero: "Dein nächster Schritt" Focus Card -->
+		<!-- Hero: Hand-Holding Guided Study Coach — "Heute für dich bereit" -->
 		<section class="mt-6 grid gap-4 lg:grid-cols-[1fr_320px]">
 			<div
 				class="flex flex-col justify-between border border-t-[3px] border-[var(--border-strong)] border-t-[var(--accent)] bg-[var(--surface-elevated)] p-5 sm:p-6"
 			>
 				<div>
-					<p class="font-data text-[11px] font-medium text-[var(--accent)]">
-						Dein nächster Schritt
-					</p>
-					{#if resumeChapter}
-						<div class="mt-2 flex items-center gap-2 text-xs text-[var(--fg-secondary)]">
-							<SubjectMark slug={resumeChapter.subject_slug} size="xs" />
-							<span>
-								{resumeChapter.number ? `Kapitel ${resumeChapter.number}` : 'Zuletzt geöffnet'} ·
-								{Math.round(resumeChapter.scroll_pct)}% gelesen
-							</span>
-						</div>
-						<h2
-							class="font-editorial mt-1.5 text-2xl leading-tight font-semibold text-[var(--fg)] sm:text-[1.75rem]"
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<p
+							class="font-data text-[11px] font-semibold tracking-wider text-[var(--accent)] uppercase"
 						>
-							{resumeChapter.title}
-						</h2>
-						<div class="mt-3 max-w-md">
-							<ProgressBar value={resumeChapter.scroll_pct} height={5} label="Lesefortschritt" />
-						</div>
-					{:else if prioritySubject}
-						<p class="mt-2 text-xs text-[var(--fg-secondary)]">
-							Empfohlener Einstieg · Priorität BM-Gap: {prioritySubject.bm_gap_summary}
+							Heute für dich bereit
 						</p>
-						<h2
-							class="font-editorial mt-1.5 text-2xl font-semibold text-[var(--fg)] sm:text-[1.75rem]"
+						<button
+							type="button"
+							class="font-data text-[11px] text-[var(--fg-muted)] underline-offset-2 hover:text-[var(--accent)] hover:underline"
+							onclick={() => (gamificationStore.onboardingOpen = true)}
 						>
-							Starte mit {prioritySubject.name}
-						</h2>
-					{:else}
-						<h2 class="font-editorial mt-1.5 text-2xl font-semibold text-[var(--fg)]">
-							Bereit für dein erstes Lernmodul
-						</h2>
+							Plan anpassen
+						</button>
+					</div>
+
+					<div class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+						<div>
+							{#if firstGuidedStep}
+								<h2
+									class="font-editorial text-2xl leading-tight font-semibold text-[var(--fg)] sm:text-[1.75rem]"
+								>
+									{firstGuidedStep.title}
+								</h2>
+								<p class="mt-1 text-sm text-[var(--fg-secondary)]">
+									{firstGuidedStep.subtitle}
+								</p>
+							{:else if resumeChapter}
+								<h2
+									class="font-editorial text-2xl leading-tight font-semibold text-[var(--fg)] sm:text-[1.75rem]"
+								>
+									{resumeChapter.title}
+								</h2>
+							{:else if prioritySubject}
+								<h2
+									class="font-editorial text-2xl font-semibold text-[var(--fg)] sm:text-[1.75rem]"
+								>
+									Starte mit {prioritySubject.name}
+								</h2>
+							{/if}
+						</div>
+
+						{#if firstGuidedStep}
+							<a
+								href={firstGuidedStep.href}
+								class="btn btn-primary shrink-0 !px-5 !py-2.5 text-sm font-semibold"
+							>
+								Jetzt starten
+								<ArrowRight size={16} strokeWidth={2} />
+							</a>
+						{:else if resumeChapter}
+							<a
+								href={`/kapitel/${encodeURIComponent(resumeChapter.slug)}`}
+								class="btn btn-primary shrink-0"
+							>
+								<BookOpen size={15} strokeWidth={1.8} />
+								Weiterlernen
+							</a>
+						{/if}
+					</div>
+
+					<!-- Today's 3 Guided Micro-Steps -->
+					{#if gamificationStore.guided && gamificationStore.guided.steps.length > 0}
+						<ol class="mt-5 grid gap-2 sm:grid-cols-3">
+							{#each gamificationStore.guided.steps as step, idx (step.id)}
+								<li>
+									<a
+										href={step.href}
+										class={`group flex h-full flex-col justify-between border p-3 transition-colors ${
+											step.completed
+												? 'border-[var(--success)]/45 bg-[var(--success-soft)]/50'
+												: idx === 0 && !firstGuidedStep?.completed
+													? 'border-[var(--accent)]/50 bg-[var(--surface)] hover:border-[var(--accent)]'
+													: 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]'
+										}`}
+									>
+										<div>
+											<div class="flex items-center justify-between gap-1">
+												<span
+													class={`font-data text-[10px] font-semibold ${
+														step.completed ? 'text-[var(--success)]' : 'text-[var(--accent)]'
+													}`}
+												>
+													{step.completed ? '✓ Erledigt' : `Schritt ${idx + 1}`}
+												</span>
+												<span class="font-data text-[10px] text-[var(--fg-muted)]">
+													{step.duration_min} Min · +{step.xp_reward} XP
+												</span>
+											</div>
+											<p
+												class={`mt-1.5 text-xs leading-snug font-semibold group-hover:text-[var(--accent)] ${
+													step.completed
+														? 'text-[var(--fg-muted)] line-through'
+														: 'text-[var(--fg)]'
+												}`}
+											>
+												{step.title}
+											</p>
+										</div>
+										<span class="font-data mt-2 text-[10px] text-[var(--fg-muted)]">
+											{step.reason}
+										</span>
+									</a>
+								</li>
+							{/each}
+						</ol>
 					{/if}
 				</div>
 
-				<div class="mt-5 flex flex-wrap items-center gap-2.5">
-					{#if resumeChapter}
-						<a href={`/kapitel/${encodeURIComponent(resumeChapter.slug)}`} class="btn btn-primary">
-							<BookOpen size={15} strokeWidth={1.8} />
-							Weiterlernen
+				{#if resumeChapter}
+					<div
+						class="mt-4 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3 text-xs text-[var(--fg-secondary)]"
+					>
+						<a
+							href={`/kapitel/${encodeURIComponent(resumeChapter.slug)}`}
+							class="inline-flex items-center gap-1.5 hover:text-[var(--accent)]"
+						>
+							<SubjectMark slug={resumeChapter.subject_slug} size="xs" />
+							<span>
+								Zuletzt: <strong>{resumeChapter.title}</strong> ({Math.round(
+									resumeChapter.scroll_pct
+								)}%)
+							</span>
 						</a>
 						{#if resumeChapter.labId}
 							<a
 								href={`/labore?lab=${encodeURIComponent(resumeChapter.labId)}`}
-								class="btn btn-secondary"
+								class="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
 							>
-								<Box size={15} strokeWidth={1.7} />
-								3D-Labor öffnen
+								<Box size={12} strokeWidth={1.8} /> 3D-Labor
 							</a>
 						{/if}
-					{:else if prioritySubject}
-						<a href={`/faecher/${prioritySubject.slug}`} class="btn btn-primary">
-							<BookOpen size={15} strokeWidth={1.8} />
-							{prioritySubject.name} öffnen
+						<a
+							href="/werkzeuge?tab=karten"
+							class="ml-auto inline-flex items-center gap-1 hover:text-[var(--accent)]"
+						>
+							<Layers size={12} strokeWidth={1.7} />
+							{data.totals.flashcards_due} Karten fällig
 						</a>
-					{/if}
-					<a href="/werkzeuge?tab=karten" class="btn btn-ghost">
-						<Layers size={15} strokeWidth={1.7} />
-						{data.totals.flashcards_due} Karten fällig
-					</a>
-				</div>
+					</div>
+				{/if}
 			</div>
 
 			<!-- Inline Podcast Focus Card -->
@@ -571,6 +667,13 @@
 			</div>
 		</section>
 
+		<!-- Gamification Strip (Streak, Daily XP Ring, Level) -->
+		{#if gamificationStore.guided}
+			<section class="mt-4" aria-label="Lernfortschritt und Serie">
+				<GamificationStrip state={gamificationStore.guided.gamification} />
+			</section>
+		{/if}
+
 		<!-- Calm Lower Section: Hauptmeilensteine -->
 		<section class="mt-10 border-t border-[var(--border-strong)] pt-6">
 			<div class="flex flex-wrap items-baseline justify-between gap-2 pb-3">
@@ -616,6 +719,16 @@
 				{/each}
 			</ul>
 		</section>
+
+		<!-- Consistency Heatmap & Achievements -->
+		{#if gamificationStore.guided}
+			<section class="mt-10 space-y-4 border-t border-[var(--border-strong)] pt-6">
+				<ConsistencyHeatmap days={gamificationStore.guided.gamification.heatmap} />
+				<AchievementsGallery achievements={gamificationStore.guided.gamification.achievements} />
+			</section>
+		{/if}
+
+		<GuidedOnboardingModal dashboard={data} />
 
 		<!-- Expandable Bestehensnorm-Simulator Modal -->
 		{#if normModalOpen}

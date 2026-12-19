@@ -1,3 +1,5 @@
+import type { ContentBlock, Discipline } from './blocks/types';
+
 export type ChapterStatus = 'offen' | 'in_arbeit' | 'wiederholen' | 'gemeistert';
 export type BmGap = 'niedrig' | 'mittel' | 'hoch' | 'sehr hoch';
 export type Pruefungsbereich =
@@ -176,6 +178,7 @@ export interface StructuredSection {
 	level: number;
 	body_md: string;
 	callouts: StructuredCallout[];
+	blocks?: ContentBlock[];
 }
 
 export interface StructuredExercise {
@@ -192,6 +195,9 @@ export interface StructuredFlashcard {
 }
 
 export interface StructuredChapter {
+	display_title?: string;
+	chapter_number?: number | null;
+	discipline?: Discipline;
 	gibb_context: string | null;
 	linked_podcasts: Array<{ episode_slug: string; title: string }>;
 	featured_figures: Array<{ filename: string; caption: string }>;
@@ -430,4 +436,104 @@ export interface WochenreviewEntry {
 	hurdles: string;
 	priorities_json: { prio1?: string; prio2?: string; prio3?: string };
 	updated_at?: string;
+}
+
+/* Apple Pencil Sketches, Guided Study Coach & Gamification (#57 / #58) */
+export type SketchScope = 'chapter' | 'probetest' | 'scratch';
+export type PaperStyle = 'blank' | 'dot' | 'grid' | 'lined';
+
+export interface SketchPoint {
+	x: number;
+	y: number;
+	p: number;
+}
+
+export interface SketchStroke {
+	tool: 'pen' | 'highlighter' | 'eraser';
+	color: string;
+	size: number;
+	points: SketchPoint[];
+}
+
+export interface SketchPayload {
+	paper_style: PaperStyle;
+	strokes: SketchStroke[];
+	updated_at?: string;
+}
+
+export type StudyFocusMode = 'tals_gaps' | 'balanced' | 'exam_sprint';
+
+export interface StudyPrefs {
+	weekly_hours_goal: number;
+	focus_mode: StudyFocusMode;
+	daily_xp_goal: number;
+	onboarding_completed: boolean;
+}
+
+export interface GuidedStep {
+	id: string;
+	kind: string;
+	title: string;
+	subtitle: string;
+	duration_min: number;
+	xp_reward: number;
+	href: string;
+	completed: boolean;
+	reason: string;
+}
+
+export interface HeatmapDay {
+	date: string;
+	xp: number;
+	actions: number;
+}
+
+export interface AchievementItem {
+	id: string;
+	title: string;
+	description: string;
+	icon: string;
+	unlocked: boolean;
+	unlocked_at: string | null;
+	progress: number;
+	target: number;
+}
+
+export interface GamificationState {
+	total_xp: number;
+	level: number;
+	level_title: string;
+	current_level_xp?: number;
+	next_level_xp: number;
+	current_streak: number;
+	longest_streak: number;
+	today_xp: number;
+	daily_xp_goal: number;
+	heatmap: HeatmapDay[];
+	achievements: AchievementItem[];
+}
+
+export interface GuidedTodayResponse {
+	onboarding_completed: boolean;
+	prefs: StudyPrefs;
+	steps: GuidedStep[];
+	gamification: GamificationState;
+}
+
+export type GamificationEventKind =
+	| 'lernziel'
+	| 'exercise'
+	| 'flashcard'
+	| 'lab'
+	| 'podcast'
+	| 'chapter_mastered'
+	| 'probetest'
+	| 'sketch'
+	| 'daily_plan_complete'
+	| 'focus_block';
+
+export interface GamificationEventResponse {
+	xp_awarded: number;
+	unlocked_achievements?: AchievementItem[];
+	gamification: GamificationState;
 }

@@ -10,12 +10,38 @@ export interface ToastItem {
 	tone: 'info' | 'success' | 'error';
 }
 
+export type ReadingFontSize = 's' | 'm' | 'l';
+
 class UiStore {
 	commandOpen = $state<boolean>(false);
 	lightbox = $state<LightboxPayload | null>(null);
 	mobileMenuOpen = $state<boolean>(false);
 	focusMode = $state<boolean>(false);
+	fontSize = $state<ReadingFontSize>('m');
 	toasts = $state<ToastItem[]>([]);
+
+	initPreferences(): void {
+		if (typeof window === 'undefined') return;
+		try {
+			const saved = window.localStorage.getItem('passerelle.font_size');
+			if (saved === 's' || saved === 'm' || saved === 'l') {
+				this.fontSize = saved;
+			}
+		} catch {
+			// Storage unavailable
+		}
+	}
+
+	setFontSize(size: ReadingFontSize): void {
+		this.fontSize = size;
+		if (typeof window !== 'undefined') {
+			try {
+				window.localStorage.setItem('passerelle.font_size', size);
+			} catch {
+				// Storage unavailable
+			}
+		}
+	}
 
 	toggleFocusMode(): void {
 		this.focusMode = !this.focusMode;

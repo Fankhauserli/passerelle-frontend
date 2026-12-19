@@ -21,6 +21,7 @@ export interface RenderOptions {
 	mediaBaseUrl?: string;
 	collapseSolutions?: boolean;
 	isProbetest?: boolean;
+	inline?: boolean;
 }
 
 export interface RenderedMarkdown {
@@ -149,7 +150,13 @@ export function renderAcademicMarkdown(
 	const { markdown: mathSafe, tokens } = tokenizeMath(cleaned);
 	const marked = createMarkedInstance(mermaidBlocks);
 
-	let html = renderChunk(mathSafe, marked, tokens, options, 0);
+	let html: string;
+	if (options.inline) {
+		const withInline = transformObsidianInline(mathSafe, options.mediaBaseUrl ?? '');
+		html = marked.parseInline(withInline) as string;
+	} else {
+		html = renderChunk(mathSafe, marked, tokens, options, 0);
+	}
 
 	// Sanitize BEFORE inserting KaTeX MathML/HTML (KaTeX has trust: false)
 	if (typeof window !== 'undefined' && DOMPurify?.sanitize) {
