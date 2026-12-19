@@ -1,0 +1,20 @@
+{
+	"appId": "ch.voyagera.passerelle",
+	"appName": "Passerelle 2027",
+	"webDir": "build",
+	"server": {
+		"androidScheme": "https",
+		"cleartext": false
+	},
+	"plugins": {
+		"SplashScreen": {
+			"launchShowDuration": 1200,
+			"backgroundColor": "#F6F3EC",
+			"androidSplashResourceName": "splash"
+		},
+		"StatusBar": {
+			"style": "LIGHT",
+			"backgroundColor": "#F6F3EC"
+		}
+	}
+}

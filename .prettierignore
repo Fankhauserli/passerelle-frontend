@@ -1,0 +1,10 @@
+.svelte-kit
+build
+node_modules
+android
+ios
+test-results
+playwright-report
+artifacts
+bun.lock
+static/illustrations

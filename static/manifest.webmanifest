@@ -1,0 +1,17 @@
+{
+	"name": "Passerelle 2027",
+	"short_name": "Passerelle",
+	"description": "Ergänzungsprüfung Passerelle (SBFI / SMK) Sommersession 2027 — Lernatelier",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#F6F3EC",
+	"theme_color": "#C23B22",
+	"lang": "de-CH",
+	"icons": [
+		{
+			"src": "/favicon.svg",
+			"sizes": "any",
+			"type": "image/svg+xml"
+		}
+	]
+}

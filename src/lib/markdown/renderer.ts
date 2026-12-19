@@ -1,0 +1,185 @@
+import katex from 'katex';
+import { Marked } from 'marked';
+import DOMPurify from 'dompurify';
+import { tokenizeMath, type MathToken } from './math-tokenizer';
+import {
+	CALLOUT_META,
+	escapeHtml,
+	extractCallouts,
+	replaceDataviewBlocks,
+	slugifyHeading,
+	stripFrontmatter,
+	transformObsidianInline
+} from './obsidian';
+
+export interface MermaidBlock {
+	id: string;
+	code: string;
+}
+
+export interface RenderOptions {
+	mediaBaseUrl?: string;
+	collapseSolutions?: boolean;
+	isProbetest?: boolean;
+}
+
+export interface RenderedMarkdown {
+	html: string;
+	mermaidBlocks: MermaidBlock[];
+	mathErrors: string[];
+}
+
+function createMarkedInstance(mermaidBlocks: MermaidBlock[]): Marked {
+	const instance = new Marked({
+		gfm: true,
+		breaks: false
+	});
+
+	instance.use({
+		renderer: {
+			code({ text, lang }) {
+				const normalizedLang = (lang || '').trim().toLowerCase();
+				if (normalizedLang === 'mermaid') {
+					const idx = mermaidBlocks.length;
+					const id = `passerelle-mermaid-${idx}`;
+					mermaidBlocks.push({ id, code: text });
+					return `<div class="mermaid-plate" data-mermaid-id="${id}"><div class="mermaid-body" id="${id}"><span class="font-data text-xs text-fg-muted">Diagramm wird gerendert…</span></div><div class="mermaid-caption"><span>Schema / Diagramm</span><button type="button" class="mermaid-zoom-btn" data-mermaid-zoom="${id}">Vergrössern</button></div></div>`;
+				}
+				return `<pre><code class="language-${escapeHtml(normalizedLang)}">${escapeHtml(text)}</code></pre>`;
+			},
+			heading({ text, depth, tokens }) {
+				const rendered = this.parser.parseInline(tokens);
+				const id = slugifyHeading(text.replace(/<[^>]+>/g, ''));
+				return `<h${depth} id="${escapeHtml(id)}">${rendered}</h${depth}>\n`;
+			},
+			table(token) {
+				const headerCells = token.header
+					.map((cell) => `<th>${this.parser.parseInline(cell.tokens)}</th>`)
+					.join('');
+				const bodyRows = token.rows
+					.map(
+						(row) =>
+							`<tr>${row.map((cell) => `<td>${this.parser.parseInline(cell.tokens)}</td>`).join('')}</tr>`
+					)
+					.join('');
+				return `<div class="table-scroll"><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>\n`;
+			}
+		}
+	});
+
+	return instance;
+}
+
+function renderLatexToken(token: MathToken, mathErrors: string[]): string {
+	try {
+		const rendered = katex.renderToString(token.tex, {
+			displayMode: token.display,
+			throwOnError: true,
+			strict: 'ignore',
+			trust: false,
+			output: 'htmlAndMathml'
+		});
+		return token.display
+			? `<div class="math-block-plate" data-tex="${escapeHtml(token.tex)}">${rendered}</div>`
+			: `<span class="math-inline">${rendered}</span>`;
+	} catch {
+		mathErrors.push(token.tex.slice(0, 80));
+		const fallback = katex.renderToString(token.tex, {
+			displayMode: token.display,
+			throwOnError: false,
+			strict: 'ignore',
+			trust: false,
+			output: 'htmlAndMathml'
+		});
+		return token.display
+			? `<div class="math-block-plate">${fallback}</div>`
+			: `<span class="math-inline">${fallback}</span>`;
+	}
+}
+
+function renderChunk(
+	raw: string,
+	marked: Marked,
+	tokens: MathToken[],
+	options: RenderOptions,
+	depth = 0
+): string {
+	if (depth > 4) return escapeHtml(raw);
+	const { markdown: withoutCallouts, callouts } = extractCallouts(raw);
+	const withInline = transformObsidianInline(withoutCallouts, options.mediaBaseUrl ?? '');
+	let html = marked.parse(withInline) as string;
+
+	for (const c of callouts) {
+		const innerHtml = renderChunk(c.bodyMarkdown, marked, tokens, options, depth + 1);
+		const titleWithInline = transformObsidianInline(c.title, options.mediaBaseUrl ?? '');
+		const titleHtml = marked.parseInline(titleWithInline) as string;
+		const badge = CALLOUT_META[c.type].badge;
+		const forceClosed = options.collapseSolutions && c.type === 'success' ? true : false;
+		const isCollapsible = c.collapsible || (options.isProbetest && c.type === 'success');
+		const openAttr = isCollapsible && !forceClosed && c.defaultOpen ? ' open' : '';
+
+		const calloutHtml = isCollapsible
+			? `<details class="obsidian-callout callout-${c.type}"${openAttr}><summary class="obsidian-callout-header"><span class="obsidian-callout-badge" aria-hidden="true">${escapeHtml(badge)}</span><span>${titleHtml}</span></summary><div class="obsidian-callout-body">${innerHtml}</div></details>`
+			: `<aside class="obsidian-callout callout-${c.type}" role="note"><div class="obsidian-callout-header"><span class="obsidian-callout-badge" aria-hidden="true">${escapeHtml(badge)}</span><span>${titleHtml}</span></div><div class="obsidian-callout-body">${innerHtml}</div></aside>`;
+
+		html = html.replace(`<p>${c.id}</p>`, calloutHtml).replace(c.id, calloutHtml);
+	}
+
+	return html;
+}
+
+/**
+ * Full safe academic Markdown pipeline:
+ * 1. Strip frontmatter & neutralize dataview blocks.
+ * 2. Tokenize ALL $$...$$ and $...$ math BEFORE Markdown parsing.
+ * 3. Extract Obsidian callouts (recursively supporting nested callouts).
+ * 4. Transform wikilinks (`\|` unescaped!) and media embeds (`![[...]]`).
+ * 5. Parse with Marked (GFM, Mermaid placeholders, scrollable tables).
+ * 6. Sanitize HTML with DOMPurify (strict allowlist; no scripts/on* handlers).
+ * 7. Restore KaTeX-rendered math (`trust: false`).
+ */
+export function renderAcademicMarkdown(
+	rawMarkdown: string,
+	options: RenderOptions = {}
+): RenderedMarkdown {
+	const mermaidBlocks: MermaidBlock[] = [];
+	const mathErrors: string[] = [];
+
+	const cleaned = replaceDataviewBlocks(stripFrontmatter(rawMarkdown));
+	const { markdown: mathSafe, tokens } = tokenizeMath(cleaned);
+	const marked = createMarkedInstance(mermaidBlocks);
+
+	let html = renderChunk(mathSafe, marked, tokens, options, 0);
+
+	// Sanitize BEFORE inserting KaTeX MathML/HTML (KaTeX has trust: false)
+	if (typeof window !== 'undefined' && DOMPurify?.sanitize) {
+		html = DOMPurify.sanitize(html, {
+			ADD_TAGS: ['details', 'summary', 'figure', 'figcaption', 'aside', 'button', 'input'],
+			ADD_ATTR: [
+				'open',
+				'data-mermaid-id',
+				'data-mermaid-zoom',
+				'data-lightbox-src',
+				'data-lightbox-title',
+				'data-audio-slug',
+				'data-audio-file',
+				'data-audio-title',
+				'type',
+				'checked',
+				'disabled',
+				'loading',
+				'aria-hidden',
+				'role'
+			],
+			ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|\/|#)/i
+		});
+	}
+
+	// Restore math tokens using safe KaTeX output (trust: false)
+	for (const token of tokens) {
+		const rendered = renderLatexToken(token, mathErrors);
+		html = html.split(token.id).join(rendered);
+	}
+
+	return { html, mermaidBlocks, mathErrors };
+}

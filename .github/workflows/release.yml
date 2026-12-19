@@ -1,0 +1,191 @@
+name: Release
+
+on:
+  push:
+    branches: ['main']
+    tags: ['*']
+  pull_request:
+    branches: ['main']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: 'fankhauserli/passerelle-frontend/passerelle-frontend'
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      version: ${{ steps.versioning.outputs.version }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Format & lint check
+        run: bun run lint
+
+      - name: Svelte type check
+        run: bun run check
+
+      - name: Unit tests
+        run: bun run test:unit
+
+      - name: Build node bundle (for Playwright E2E)
+        run: bun run build:node
+
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: Playwright E2E tests
+        run: bunx playwright test
+
+      - name: Determine next semantic version
+        id: versioning
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          package="${GITHUB_REPOSITORY##*/}"
+          owner="${GITHUB_REPOSITORY_OWNER}"
+
+          versions=$(
+            {
+              git ls-remote --tags --refs origin 2>/dev/null | awk -F/ '{print $3}'
+              git tag -l 2>/dev/null || true
+              gh api --paginate "/users/${owner}/packages/container/${package}/versions" 2>/dev/null \
+                | jq -r '.[].metadata.container.tags[]?' 2>/dev/null || true
+            } \
+              | sed -E 's/^v//' \
+              | grep -E '^[0-9]+\.[0-9]+\.[0-9]+(-pre\.[0-9]+)?$' \
+              | sort -V -u || true
+          )
+
+          latest=$(printf '%s\n' "${versions}" | tail -n 1)
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            next="${GITHUB_REF_NAME#v}"
+            next="${next%%-pre.*}"
+          elif [[ -z "${latest}" ]]; then
+            next="0.1.0-pre.1"
+          elif [[ "${latest}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)-pre\.([0-9]+)$ ]]; then
+            next="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}-pre.$((BASH_REMATCH[4] + 1))"
+          elif [[ "${latest}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            next="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))-pre.1"
+          else
+            next="${latest}-pre.1"
+          fi
+
+          echo "version=${next}" >> "${GITHUB_OUTPUT}"
+          echo "Using version ${next}"
+
+  docker:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Push Git tag
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          next="${{ needs.prepare.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if ! git rev-parse "v${next}" >/dev/null 2>&1; then
+            git tag "v${next}"
+            git push origin "v${next}" || true
+          fi
+
+  android:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build static web bundle
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://passerelle.voyagera.ch' }}
+          VITE_OIDC_ISSUER: ${{ vars.VITE_OIDC_ISSUER || 'https://auth.voyagera.ch' }}
+          VITE_OIDC_MOBILE_CLIENT_ID: ${{ vars.VITE_OIDC_MOBILE_CLIENT_ID }}
+          VITE_OIDC_PROJECT_ID: ${{ vars.VITE_OIDC_PROJECT_ID }}
+        run: bun run build:static
+
+      - name: Sync Capacitor Android
+        run: bunx cap sync android
+
+      - name: Assemble Android debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: passerelle-${{ needs.prepare.outputs.version }}-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

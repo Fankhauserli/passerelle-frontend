@@ -1,0 +1,12 @@
+node_modules
+.svelte-kit
+build
+android
+ios
+tests
+playwright-report
+test-results
+artifacts
+.git
+.github
+*.log
