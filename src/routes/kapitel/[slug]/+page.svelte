@@ -1,24 +1,39 @@
 <script lang="ts">
 	import {
+		BookOpen,
 		Box,
+		Check,
 		ChevronLeft,
 		ChevronRight,
+		Circle,
+		Clock,
 		Eye,
 		EyeOff,
 		FlaskConical,
 		Headphones,
 		Layers,
 		ListChecks,
+		Maximize2,
+		Minimize2,
+		Pause,
+		Play,
 		Plus,
+		RotateCcw,
 		Save,
-		Sparkles,
-		BookOpen
+		Sparkles
 	} from '@lucide/svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { api } from '$lib/api/endpoints';
 	import { cacheChapterOffline, getOfflineChapter } from '$lib/api/offline';
 	import { getApiBaseUrl } from '$lib/config';
+	import {
+		cleanChapterTitle,
+		cleanPodcastTitle,
+		cleanWikilinkLabel,
+		formatChapterEyebrow,
+		isSectionEmpty
+	} from '$lib/domain/format';
 	import { getSubjectMeta, STATUS_LABELS } from '$lib/domain/subjects';
 	import { parseStructuredChapter } from '$lib/markdown/studio-parser';
 	import type {
@@ -29,6 +44,7 @@
 		StructuredExercise
 	} from '$lib/types';
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
+	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import StatusBadge from '$lib/components/StatusBadge.svelte';
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
@@ -49,9 +65,11 @@
 
 	// Interactive Üben & Recall state
 	let revealedExercises = $state<Record<string, boolean>>({});
-	let ratedExercises = $state<Record<string, 'gut' | 'unsicher' | 'schwer'>>({});
-	let flippedCards = $state<Record<string, boolean>>({});
+	let ratedExercises = $state<Record<string, 'sicher' | 'nochmal'>>({});
+	let activeCardIdx = $state(0);
+	let cardFlipped = $state(false);
 	let selectedLabId = $state('');
+	let brokenFigures = $state<Record<string, boolean>>({});
 
 	// Quick Fehlerprotokoll add state
 	let quickErrorEx = $state<StructuredExercise | null>(null);
@@ -59,12 +77,39 @@
 	let quickErrorPrinciple = $state('');
 	let quickErrorCategory = $state<ErrorCategory>('wissensluecke');
 	let savingQuickError = $state(false);
-	let brokenFigures = $state<Record<string, boolean>>({});
 
 	const slug = $derived(page.params.slug || '');
 	const subjectMeta = $derived(getSubjectMeta(chapter?.subject_slug));
 	const studio = $derived(chapter ? parseStructuredChapter(chapter) : null);
-	const statuses: ChapterStatus[] = ['offen', 'in_arbeit', 'wiederholen', 'gemeistert'];
+
+	const cleanedTitle = $derived(
+		chapter ? cleanChapterTitle(chapter.title, chapter.slug) : { number: null, title: '' }
+	);
+	const eyebrowText = $derived(
+		chapter
+			? formatChapterEyebrow(subjectMeta?.name, chapter.chapter_number, cleanedTitle.number)
+			: ''
+	);
+
+	// Filter out empty or horizontal-rule-only sections so zero orphan headings appear
+	const nonEmptySections = $derived(
+		(studio?.sections ?? []).filter((s) => !isSectionEmpty(s.body_md, s.callouts?.length ?? 0))
+	);
+
+	const visibleFigures = $derived(
+		(studio?.featured_figures ?? []).filter((f) => !brokenFigures[f.filename]).slice(0, 2)
+	);
+
+	const solvedCount = $derived(Object.keys(ratedExercises).length);
+	const totalExercises = $derived(studio?.exercises.length ?? 0);
+	const activeFlashcard = $derived(studio?.chapter_flashcards[activeCardIdx] ?? null);
+
+	const statusPills: Array<{ key: ChapterStatus; label: string; short: string }> = [
+		{ key: 'offen', label: 'Offen', short: 'Offen' },
+		{ key: 'in_arbeit', label: 'In Arbeit', short: 'Arbeit' },
+		{ key: 'wiederholen', label: 'Wiederholen', short: 'Wdh.' },
+		{ key: 'gemeistert', label: 'Gemeistert', short: 'Fertig' }
+	];
 
 	const studioTabs = $derived.by(() => {
 		const exCount = studio?.exercises.length ?? 0;
@@ -72,22 +117,31 @@
 		const labCount = studio?.lab_ids.length ?? 0;
 		const objCount = chapter?.objectives.length ?? studio?.lernziele.length ?? 0;
 		return [
-			{ key: 'modul' as StudioTab, label: 'Lernmodul', icon: BookOpen, badge: null },
+			{
+				key: 'modul' as StudioTab,
+				label: 'Lernmodul',
+				short: 'Modul',
+				icon: BookOpen,
+				badge: null
+			},
 			{
 				key: 'labor' as StudioTab,
 				label: '3D & Labor',
+				short: '3D/Labor',
 				icon: Box,
 				badge: labCount > 0 ? String(labCount) : null
 			},
 			{
 				key: 'ueben' as StudioTab,
 				label: 'Üben & Recall',
+				short: 'Üben',
 				icon: Layers,
 				badge: exCount + cardCount > 0 ? String(exCount + cardCount) : null
 			},
 			{
 				key: 'ziele' as StudioTab,
 				label: 'Lernziele & Notizen',
+				short: 'Ziele',
 				icon: ListChecks,
 				badge: objCount > 0 ? String(objCount) : null
 			}
@@ -102,8 +156,10 @@
 		activeTab = 'modul';
 		revealedExercises = {};
 		ratedExercises = {};
-		flippedCards = {};
+		activeCardIdx = 0;
+		cardFlipped = false;
 		quickErrorEx = null;
+		brokenFigures = {};
 		try {
 			const res = await api.chapter(s);
 			chapter = res;
@@ -140,6 +196,25 @@
 			return;
 		}
 		if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+		if (e.key === 'f' || e.key === 'F') {
+			e.preventDefault();
+			uiStore.toggleFocusMode();
+			return;
+		}
+		if (activeTab === 'ueben' && activeFlashcard) {
+			if (e.key === ' ') {
+				e.preventDefault();
+				cardFlipped = !cardFlipped;
+				return;
+			}
+			if (['1', '2', '3', '4'].includes(e.key) && studio?.chapter_flashcards.length) {
+				e.preventDefault();
+				cardFlipped = false;
+				activeCardIdx = (activeCardIdx + 1) % studio.chapter_flashcards.length;
+				return;
+			}
+		}
 		if (e.key === 'j' && chapter?.next_chapter) {
 			void goto(`/kapitel/${encodeURIComponent(chapter.next_chapter.slug)}`);
 		} else if (e.key === 'k' && chapter?.prev_chapter) {
@@ -148,7 +223,7 @@
 	}
 
 	async function updateStatus(next: ChapterStatus) {
-		if (!chapter) return;
+		if (!chapter || chapter.progress.status === next) return;
 		const prev = chapter.progress.status;
 		chapter = { ...chapter, progress: { ...chapter.progress, status: next } };
 		try {
@@ -193,12 +268,16 @@
 		}
 	}
 
-	function playPodcast(epSlug: string, title: string) {
-		const epMatch = /^(EP\d{2})/i.exec(epSlug);
+	function togglePodcast(epSlug: string, rawTitle: string) {
+		const cleaned = cleanPodcastTitle(epSlug, rawTitle);
+		if (playerStore.track?.slug === epSlug) {
+			playerStore.togglePlay();
+			return;
+		}
 		void playerStore.loadAndPlay({
 			slug: epSlug,
-			episodeCode: epMatch ? epMatch[1].toUpperCase() : 'EP',
-			title,
+			episodeCode: cleaned.code,
+			title: cleaned.title,
 			audioUrl: `/api/media/audio/${encodeURIComponent(epSlug)}.mp3`,
 			subjectSlug: chapter?.subject_slug
 		});
@@ -213,7 +292,7 @@
 				occurred_on: new Date().toISOString().slice(0, 10),
 				subject_slug: chapter.subject_slug || 'mathematik',
 				document_slug: chapter.slug,
-				task_ref: `${chapter.title} — ${quickErrorEx.title}`,
+				task_ref: `${cleanedTitle.title} — ${quickErrorEx.title}`,
 				error_category: quickErrorCategory,
 				what_went_wrong: quickErrorWrong.trim(),
 				correct_principle: quickErrorPrinciple.trim()
@@ -228,11 +307,28 @@
 			savingQuickError = false;
 		}
 	}
+
+	function nextCard() {
+		if (!studio?.chapter_flashcards.length) return;
+		cardFlipped = false;
+		activeCardIdx = (activeCardIdx + 1) % studio.chapter_flashcards.length;
+	}
+
+	function prevCard() {
+		if (!studio?.chapter_flashcards.length) return;
+		cardFlipped = false;
+		activeCardIdx =
+			(activeCardIdx - 1 + studio.chapter_flashcards.length) % studio.chapter_flashcards.length;
+	}
 </script>
 
 <svelte:window onkeydown={handleKeys} />
 
-<div class="mx-auto max-w-[1160px] px-4 py-6 md:px-8 md:py-9">
+<div
+	class={`mx-auto px-4 py-5 md:px-8 md:py-8 ${
+		uiStore.focusMode ? 'max-w-[780px]' : 'max-w-[1160px]'
+	}`}
+>
 	{#if loading}
 		<div class="space-y-4 py-6">
 			<div class="h-10 w-2/3 animate-pulse rounded-[2px] bg-[var(--surface)]"></div>
@@ -242,22 +338,35 @@
 	{:else if errorMsg}
 		<ErrorState message={errorMsg} onRetry={() => load(slug)} />
 	{:else if chapter && studio}
-		<!-- Breadcrumb & Studio Header -->
-		<nav
-			class="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-[var(--fg-muted)]"
-			aria-label="Breadcrumb"
-		>
-			<a href="/faecher" class="hover:text-[var(--accent)]">Fächer</a>
-			<span>/</span>
-			{#if subjectMeta}
-				<SubjectMark slug={subjectMeta.slug} size="xs" />
-				<a href={`/faecher/${subjectMeta.slug}`} class="hover:text-[var(--accent)]">
-					{subjectMeta.name}
-				</a>
+		<!-- Top Breadcrumb + Zen/Focus Mode Toggle -->
+		<div class="mb-3 flex items-center justify-between gap-3">
+			<nav
+				class="flex min-w-0 items-center gap-1.5 text-xs text-[var(--fg-muted)]"
+				aria-label="Breadcrumb"
+			>
+				<a href="/faecher" class="shrink-0 hover:text-[var(--accent)]">Fächer</a>
 				<span>/</span>
-			{/if}
-			<span class="truncate text-[var(--fg-secondary)]">{chapter.title}</span>
-		</nav>
+				{#if subjectMeta}
+					<SubjectMark slug={subjectMeta.slug} size="xs" />
+					<a href={`/faecher/${subjectMeta.slug}`} class="truncate hover:text-[var(--accent)]">
+						{subjectMeta.name}
+					</a>
+				{/if}
+			</nav>
+
+			<button
+				type="button"
+				class="hidden items-center gap-1.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)] md:inline-flex"
+				onclick={() => uiStore.toggleFocusMode()}
+				title="Lesemodus umschalten (Taste F)"
+			>
+				{#if uiStore.focusMode}
+					<Minimize2 size={13} strokeWidth={1.7} /> Fokus beenden
+				{:else}
+					<Maximize2 size={13} strokeWidth={1.7} /> Fokusmodus
+				{/if}
+			</button>
+		</div>
 
 		{#if offlineBadge}
 			<div
@@ -267,25 +376,30 @@
 			</div>
 		{/if}
 
+		<!-- Chapter Header -->
 		<header
-			class="border-t-2 border-b border-[var(--border-strong)] py-5"
+			class="border-t-2 border-b border-[var(--border-strong)] pt-4"
 			style={`border-top-color: ${subjectMeta?.colorVar ?? 'var(--accent)'};`}
 		>
-			<div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-				<div class="min-w-0 flex-1">
+			<div class="flex flex-col gap-3">
+				<div>
+					<p class="font-data text-xs font-medium text-[var(--fg-muted)]">{eyebrowText}</p>
 					<h1
-						class="font-editorial text-2xl font-medium tracking-tight text-[var(--fg)] sm:text-3xl"
+						class="font-editorial mt-1 text-2xl leading-tight font-medium tracking-tight text-[var(--fg)] sm:text-3xl"
 					>
-						{chapter.title}
+						{cleanedTitle.title}
 					</h1>
-					<div class="mt-3 flex flex-wrap items-center gap-2">
-						<StatusBadge status={chapter.progress.status} />
+				</div>
+
+				<!-- Meta Pills + Tactile 4-State Status Control -->
+				<div class="flex flex-col gap-3 pb-1 lg:flex-row lg:items-center lg:justify-between">
+					<div class="flex flex-wrap items-center gap-2">
 						{#if chapter.bm_gap}
 							<StatusBadge gap={chapter.bm_gap} />
 						{/if}
 						{#if chapter.estimated_hours}
 							<span
-								class="font-data rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px] whitespace-nowrap text-[var(--fg-secondary)]"
+								class="font-data rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] whitespace-nowrap text-[var(--fg-secondary)]"
 							>
 								{chapter.estimated_hours} Std.
 							</span>
@@ -297,48 +411,78 @@
 								onclick={() => (activeTab = 'labor')}
 							>
 								<FlaskConical size={11} strokeWidth={1.8} />
-								Labor starten
+								3D-Labor
 							</button>
 						{/if}
 					</div>
-				</div>
 
-				<div class="flex shrink-0 items-center gap-2">
-					<label for="studio-status" class="sr-only">Kapitelstatus</label>
-					<select
-						id="studio-status"
-						class="field-select w-full text-xs sm:w-36"
-						value={chapter.progress.status}
-						onchange={(e) =>
-							void updateStatus((e.currentTarget as HTMLSelectElement).value as ChapterStatus)}
+					<!-- Tactile 4-State Segmented Status Control -->
+					<div
+						class="grid grid-cols-4 border border-[var(--border-strong)] bg-[var(--surface)] p-0.5 sm:inline-flex"
+						role="radiogroup"
+						aria-label="Kapitelstatus"
 					>
-						{#each statuses as st (st)}
-							<option value={st}>{STATUS_LABELS[st]}</option>
+						{#each statusPills as pill (pill.key)}
+							{@const active = chapter.progress.status === pill.key}
+							<button
+								type="button"
+								role="radio"
+								aria-checked={active}
+								class={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[2px] px-2 text-xs font-medium whitespace-nowrap transition-colors sm:min-h-[30px] sm:px-2.5 ${
+									active
+										? pill.key === 'gemeistert'
+											? 'bg-[var(--success)] text-[#FAF8F3]'
+											: pill.key === 'wiederholen'
+												? 'bg-[var(--warning)] text-[#FAF8F3]'
+												: pill.key === 'in_arbeit'
+													? 'bg-[var(--info)] text-[#FAF8F3]'
+													: 'bg-[var(--fg)] text-[var(--bg)]'
+										: 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
+								}`}
+								onclick={() => void updateStatus(pill.key)}
+							>
+								{#if pill.key === 'gemeistert'}
+									<Check size={12} strokeWidth={2.2} class="hidden sm:inline" />
+								{:else if pill.key === 'wiederholen'}
+									<RotateCcw size={11} strokeWidth={2} class="hidden sm:inline" />
+								{:else if pill.key === 'in_arbeit'}
+									<Clock size={11} strokeWidth={2} class="hidden sm:inline" />
+								{:else}
+									<Circle size={9} strokeWidth={2} class="hidden sm:inline" />
+								{/if}
+								<span class="sm:hidden">{pill.short}</span>
+								<span class="hidden sm:inline">{pill.label}</span>
+							</button>
 						{/each}
-					</select>
+					</div>
 				</div>
 			</div>
 
-			<!-- 4-Tab Learning Studio Navigation -->
-			<div class="mt-5 flex gap-1 overflow-x-auto" role="tablist" aria-label="Lernatelier">
+			<!-- Unclipped 4-Tab Studio Bar (4 equal columns on mobile 390px!) -->
+			<div
+				class="mt-3 grid grid-cols-4 border-t border-[var(--border)] sm:flex sm:gap-1"
+				role="tablist"
+				aria-label="Lernatelier"
+			>
 				{#each studioTabs as t (t.key)}
 					{@const Icon = t.icon}
 					<button
 						type="button"
 						role="tab"
 						aria-selected={activeTab === t.key}
-						class={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+						class={`inline-flex min-h-[44px] items-center justify-center gap-1 border-b-2 px-1 py-2 text-xs font-medium whitespace-nowrap transition-colors sm:gap-1.5 sm:px-3.5 sm:text-sm ${
 							activeTab === t.key
 								? 'border-[var(--accent)] text-[var(--accent)]'
 								: 'border-transparent text-[var(--fg-secondary)] hover:text-[var(--fg)]'
 						}`}
 						onclick={() => (activeTab = t.key)}
 					>
-						<Icon size={15} strokeWidth={1.7} />
-						{t.label}
+						<Icon size={14} strokeWidth={1.7} class="shrink-0" />
+						<span class="truncate sm:hidden">{t.short}</span>
+						<span class="hidden sm:inline">{t.label}</span>
 						{#if t.badge}
 							<span
-								class="font-data py-0.2 rounded-[2px] bg-[var(--surface-sunken)] px-1.5 text-[10px] text-[var(--fg-muted)]"
+								class="font-data hidden rounded-[2px] bg-[var(--surface-sunken)] px-1.5 text-[10px] text-[var(--fg-muted)] sm:inline"
 							>
 								{t.badge}
 							</span>
@@ -350,43 +494,96 @@
 
 		<!-- TAB 1: LERNMODUL -->
 		{#if activeTab === 'modul'}
-			<div class="grid gap-10 pt-8 xl:grid-cols-[1fr_250px]">
-				<div class="min-w-0 space-y-8">
-					<!-- Podcast Launcher Pills -->
-					{#if studio.linked_podcasts.length > 0 || chapter.related_podcasts.length > 0}
-						<div class="flex flex-wrap gap-2">
-							{#each studio.linked_podcasts as p (p.episode_slug)}
-								<button
-									type="button"
-									class="inline-flex items-center gap-2 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
-									onclick={() => playPodcast(p.episode_slug, p.title)}
-								>
-									<Headphones size={14} strokeWidth={1.8} class="text-[var(--accent)]" />
-									<span>{p.title}</span>
-								</button>
-							{/each}
+			<div class={`grid gap-10 pt-6 ${uiStore.focusMode ? '' : 'xl:grid-cols-[1fr_240px]'}`}>
+				<div class="min-w-0 space-y-6">
+					<!-- Sleek Inline Podcast Studio Pill(s) + Collapsible GIBB TALS Context -->
+					{#if studio.linked_podcasts.length > 0 || studio.gibb_context}
+						<div class="space-y-3">
+							{#if studio.linked_podcasts.length > 0}
+								<div class="flex flex-wrap gap-2">
+									{#each studio.linked_podcasts as p (p.episode_slug)}
+										{@const ep = cleanPodcastTitle(p.episode_slug, p.title)}
+										{@const playing =
+											playerStore.track?.slug === p.episode_slug && playerStore.playing}
+										<button
+											type="button"
+											class={`touch-target inline-flex max-w-full items-center gap-2.5 rounded-[2px] border px-3 py-2 text-left text-xs transition-colors ${
+												playing
+													? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+													: 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]'
+											}`}
+											onclick={() => togglePodcast(p.episode_slug, p.title)}
+										>
+											<span
+												class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]"
+											>
+												{#if playing}
+													<Pause size={11} strokeWidth={2.2} />
+												{:else}
+													<Play size={11} strokeWidth={2.2} class="ml-0.5" />
+												{/if}
+											</span>
+											<span class="font-data shrink-0 font-semibold text-[var(--accent)]">
+												{ep.code}
+											</span>
+											<span class="truncate font-medium">{ep.title}</span>
+											<Headphones
+												size={13}
+												strokeWidth={1.7}
+												class="ml-1 hidden shrink-0 text-[var(--fg-muted)] sm:inline"
+											/>
+										</button>
+									{/each}
+								</div>
+							{/if}
+
+							{#if studio.gibb_context}
+								<details class="group border-l-[3px] border-[var(--accent)] bg-[var(--surface)]">
+									<summary
+										class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-semibold text-[var(--fg)] select-none"
+									>
+										<span class="inline-flex items-center gap-1.5 text-[var(--accent)]">
+											<Sparkles size={13} strokeWidth={1.8} />
+											GIBB TALS Einordnung
+										</span>
+										<span
+											class="font-data text-[11px] font-normal text-[var(--fg-muted)] group-open:hidden"
+										>
+											Einblenden
+										</span>
+										<span
+											class="font-data hidden text-[11px] font-normal text-[var(--fg-muted)] group-open:inline"
+										>
+											Ausblenden
+										</span>
+									</summary>
+									<div class="border-t border-[var(--border)] px-4 py-3 text-sm">
+										<MarkdownView markdown={studio.gibb_context} />
+									</div>
+								</details>
+							{/if}
 						</div>
 					{/if}
 
-					<!-- GIBB TALS Context Strip -->
-					{#if studio.gibb_context}
-						<section class="border-l-[3px] border-[var(--accent)] bg-[var(--surface)] px-5 py-4">
-							<div
-								class="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]"
+					<!-- Structured Textbook Concept Modules (First real section right above the fold!) -->
+					<div class="space-y-8">
+						{#each nonEmptySections as sec, idx (sec.id)}
+							<section
+								id={sec.id}
+								class={`scroll-mt-6 ${idx > 0 ? 'border-t border-[var(--border)] pt-7' : ''}`}
 							>
-								<Sparkles size={13} strokeWidth={1.8} />
-								GIBB Technische BM (TALS) Einordnung
-							</div>
-							<MarkdownView markdown={studio.gibb_context} />
-						</section>
-					{/if}
+								<h2 class="font-editorial mb-4 text-2xl font-semibold text-[var(--fg)]">
+									{sec.heading}
+								</h2>
+								<MarkdownView markdown={sec.body_md} />
+							</section>
+						{/each}
+					</div>
 
-					<!-- Featured Visual Plates from 98_Skizzen -->
-					{#if studio.featured_figures.filter((f) => !brokenFigures[f.filename]).length > 0}
-						<section class="grid gap-4 sm:grid-cols-2">
-							{#each studio.featured_figures
-								.filter((f) => !brokenFigures[f.filename])
-								.slice(0, 2) as fig (fig.filename)}
+					<!-- Numbered Visual Figure Plates (98_Skizzen) -->
+					{#if visibleFigures.length > 0}
+						<section class="grid gap-4 border-t border-[var(--border)] pt-6 sm:grid-cols-2">
+							{#each visibleFigures as fig, fIdx (fig.filename)}
 								{@const figUrl = `${getApiBaseUrl()}/api/media/diagrams/${encodeURIComponent(fig.filename)}`}
 								<figure
 									class="overflow-hidden border border-[var(--border)] bg-[var(--surface-elevated)]"
@@ -409,70 +606,63 @@
 									<figcaption
 										class="flex items-center justify-between gap-2 border-t border-[var(--border)] px-3 py-2 text-xs text-[var(--fg-secondary)]"
 									>
-										<span class="truncate">{fig.caption}</span>
-										<span class="shrink-0 text-[var(--accent)]">Vergrössern</span>
+										<span class="truncate">
+											<strong class="font-data text-[var(--fg)]">Abb. {fIdx + 1}</strong>
+											{fig.caption}
+										</span>
+										<span class="shrink-0 text-[var(--accent)]">Zoom</span>
 									</figcaption>
 								</figure>
 							{/each}
 						</section>
 					{/if}
-
-					<!-- Structured Concept Modules -->
-					<div class="space-y-8">
-						{#each studio.sections as sec (sec.id)}
-							<section id={sec.id} class="scroll-mt-6 border-t border-[var(--border)] pt-6">
-								<h2 class="font-editorial mb-4 text-2xl font-semibold text-[var(--fg)]">
-									{sec.heading}
-								</h2>
-								<MarkdownView markdown={sec.body_md} />
-							</section>
-						{/each}
-					</div>
 				</div>
 
-				<!-- Compact Sticky Chapter Outline (Desktop) -->
-				<aside class="hidden xl:block">
-					<div class="sticky top-6 space-y-5 border-l border-[var(--border)] pl-4">
-						<div>
-							<p class="pb-2 text-xs font-semibold text-[var(--fg-secondary)]">In diesem Modul</p>
-							<ul class="space-y-1">
-								{#each studio.sections as sec (sec.id)}
-									<li>
-										<a
-											href={`#${sec.id}`}
-											class="block truncate py-0.5 text-xs text-[var(--fg-muted)] hover:text-[var(--accent)]"
-										>
-											{sec.heading}
-										</a>
-									</li>
-								{/each}
-							</ul>
-						</div>
-
-						{#if chapter.backlinks.length > 0}
-							<div class="border-t border-[var(--border)] pt-4">
-								<p class="pb-2 text-xs font-semibold text-[var(--fg-secondary)]">Verknüpfungen</p>
+				<!-- Compact Sticky Outline (hidden in Focus Mode) -->
+				{#if !uiStore.focusMode}
+					<aside class="hidden xl:block">
+						<div class="sticky top-6 space-y-5 border-l border-[var(--border)] pl-4">
+							<div>
+								<p class="pb-2 text-xs font-semibold text-[var(--fg-secondary)]">In diesem Modul</p>
 								<ul class="space-y-1">
-									{#each chapter.backlinks.slice(0, 6) as bl (bl.slug)}
+									{#each nonEmptySections as sec (sec.id)}
 										<li>
 											<a
-												href={`/kapitel/${encodeURIComponent(bl.slug)}`}
-												class="block truncate text-xs text-[var(--info)] hover:text-[var(--accent)] hover:underline"
+												href={`#${sec.id}`}
+												class="block truncate py-0.5 text-xs text-[var(--fg-muted)] hover:text-[var(--accent)]"
 											>
-												{bl.title}
+												{sec.heading}
 											</a>
 										</li>
 									{/each}
 								</ul>
 							</div>
-						{/if}
-					</div>
-				</aside>
+
+							{#if chapter.backlinks.length > 0}
+								<div class="border-t border-[var(--border)] pt-4">
+									<p class="pb-2 text-xs font-semibold text-[var(--fg-secondary)]">Verknüpfungen</p>
+									<ul class="space-y-1">
+										{#each chapter.backlinks.slice(0, 6) as bl (bl.slug)}
+											<li>
+												<a
+													href={`/kapitel/${encodeURIComponent(bl.slug)}`}
+													class="block truncate text-xs text-[var(--info)] hover:text-[var(--accent)] hover:underline"
+												>
+													{cleanWikilinkLabel(bl.title, bl.slug)}
+												</a>
+											</li>
+										{/each}
+									</ul>
+								</div>
+							{/if}
+						</div>
+					</aside>
+				{/if}
 			</div>
 
 			<!-- TAB 2: 3D & LABOR -->
 		{:else if activeTab === 'labor'}
-			<div class="py-8">
+			<div class="py-6">
 				{#if studio.lab_ids.length === 0}
 					<EmptyState
 						title="Kein spezifisches Kapitel-Labor verknüpft"
@@ -501,103 +691,131 @@
 
 			<!-- TAB 3: ÜBEN & RECALL -->
 		{:else if activeTab === 'ueben'}
-			<div class="space-y-10 py-8">
-				<!-- Interactive Practice Exercises -->
-				<section>
-					<h2 class="font-editorial mb-4 text-2xl font-semibold text-[var(--fg)]">
-						Interaktive Aufgaben ({studio.exercises.length})
-					</h2>
-
-					{#if studio.exercises.length === 0}
-						<EmptyState
-							title="Keine Übungsaufgaben in diesem Kapitel"
-							description="Nutze die Karteikarten unten oder die Probetests zur aktiven Überprüfung."
-						/>
-					{:else}
-						<div class="space-y-4">
-							{#each studio.exercises as ex, i (ex.id)}
-								{@const revealed = Boolean(revealedExercises[ex.id])}
-								{@const rating = ratedExercises[ex.id]}
-								<article
-									class="border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-5"
-								>
-									<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-										<h3 class="font-editorial text-lg font-semibold text-[var(--fg)]">
-											{ex.title || `Aufgabe ${i + 1}`}
-										</h3>
-										{#if rating}
-											<span
-												class="font-data rounded-[2px] border border-[var(--border)] px-2 py-0.5 text-[11px] font-medium text-[var(--fg-secondary)]"
-											>
-												Selbstcheck: {rating}
-											</span>
-										{/if}
-									</div>
-
-									<MarkdownView markdown={ex.prompt_md} />
-
-									<div
-										class="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3"
-									>
-										{#if ex.solution_md}
-											<button
-												type="button"
-												class="btn btn-secondary text-xs"
-												onclick={() =>
-													(revealedExercises = {
-														...revealedExercises,
-														[ex.id]: !revealed
-													})}
-											>
-												{#if revealed}
-													<EyeOff size={14} strokeWidth={1.7} /> Musterlösung verbergen
-												{:else}
-													<Eye size={14} strokeWidth={1.7} /> Musterlösung anzeigen
-												{/if}
-											</button>
-										{/if}
-
-										<div class="ml-auto flex flex-wrap items-center gap-1.5">
-											{#each ['gut', 'unsicher', 'schwer'] as const as r (r)}
-												<button
-													type="button"
-													class={`rounded-[2px] border px-2 py-1 text-xs font-medium capitalize ${
-														rating === r
-															? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-															: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)]'
-													}`}
-													onclick={() => (ratedExercises = { ...ratedExercises, [ex.id]: r })}
-												>
-													{r}
-												</button>
-											{/each}
-											<button
-												type="button"
-												class="btn btn-ghost text-xs text-[var(--warning)]"
-												onclick={() => {
-													quickErrorEx = ex;
-													quickErrorWrong = '';
-													quickErrorPrinciple = '';
-												}}
-											>
-												<Plus size={13} strokeWidth={1.8} /> Fehlerprotokoll
-											</button>
-										</div>
-									</div>
-
-									{#if revealed && ex.solution_md}
-										<div
-											class="mt-4 border-l-[3px] border-[var(--success)] bg-[var(--success-soft)] px-4 py-3"
-										>
-											<p class="mb-2 text-xs font-semibold text-[var(--success)]">Musterlösung</p>
-											<MarkdownView markdown={ex.solution_md} />
-										</div>
-									{/if}
-								</article>
-							{/each}
+			<div class="space-y-10 py-6">
+				<!-- Exercise Progress Header -->
+				{#if totalExercises > 0}
+					<section class="border-b border-[var(--border)] pb-4">
+						<div class="flex flex-wrap items-baseline justify-between gap-2">
+							<h2 class="font-editorial text-2xl font-semibold text-[var(--fg)]">Übungsaufgaben</h2>
+							<span class="font-data text-xs font-medium text-[var(--fg-secondary)]">
+								{solvedCount} / {totalExercises} gelöst
+							</span>
 						</div>
-					{/if}
-				</section>
+						<div class="mt-2.5 max-w-sm">
+							<ProgressBar
+								value={solvedCount}
+								max={totalExercises}
+								color="var(--success)"
+								label="Gelöste Übungen"
+							/>
+						</div>
+					</section>
+				{/if}
+
+				{#if studio.exercises.length === 0}
+					<EmptyState
+						title="Keine Übungsaufgaben in diesem Kapitel"
+						description="Nutze die Karteikarten unten oder starte einen Probetest zur aktiven Überprüfung."
+						actionLabel="Zu den Probetests"
+						actionHref="/probetests"
+					/>
+				{:else}
+					<div class="space-y-4">
+						{#each studio.exercises as ex, i (ex.id)}
+							{@const revealed = Boolean(revealedExercises[ex.id])}
+							{@const rating = ratedExercises[ex.id]}
+							<article
+								class="border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-5"
+							>
+								<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+									<h3 class="font-editorial text-lg font-semibold text-[var(--fg)]">
+										{ex.title || `Aufgabe ${i + 1}`}
+									</h3>
+									{#if rating}
+										<span
+											class={`font-data rounded-[2px] border px-2 py-0.5 text-[11px] font-medium ${
+												rating === 'sicher'
+													? 'border-[var(--success)]/40 bg-[var(--success-soft)] text-[var(--success)]'
+													: 'border-[var(--warning)]/40 bg-[var(--warning-soft)] text-[var(--warning)]'
+											}`}
+										>
+											{rating === 'sicher' ? 'Sicher' : 'Nochmal üben'}
+										</span>
+									{/if}
+								</div>
+
+								<MarkdownView markdown={ex.prompt_md} />
+
+								<div
+									class="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3"
+								>
+									{#if ex.solution_md}
+										<button
+											type="button"
+											class="btn btn-secondary text-xs"
+											onclick={() =>
+												(revealedExercises = {
+													...revealedExercises,
+													[ex.id]: !revealed
+												})}
+										>
+											{#if revealed}
+												<EyeOff size={14} strokeWidth={1.7} /> Musterlösung verbergen
+											{:else}
+												<Eye size={14} strokeWidth={1.7} /> Musterlösung anzeigen
+											{/if}
+										</button>
+									{/if}
+
+									<div class="ml-auto flex flex-wrap items-center gap-1.5">
+										<button
+											type="button"
+											class={`touch-target rounded-[2px] border px-2.5 py-1 text-xs font-medium ${
+												rating === 'sicher'
+													? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)]'
+													: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:text-[var(--fg)]'
+											}`}
+											onclick={() => (ratedExercises = { ...ratedExercises, [ex.id]: 'sicher' })}
+										>
+											Sicher
+										</button>
+										<button
+											type="button"
+											class={`touch-target rounded-[2px] border px-2.5 py-1 text-xs font-medium ${
+												rating === 'nochmal'
+													? 'border-[var(--warning)] bg-[var(--warning-soft)] text-[var(--warning)]'
+													: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:text-[var(--fg)]'
+											}`}
+											onclick={() => (ratedExercises = { ...ratedExercises, [ex.id]: 'nochmal' })}
+										>
+											Nochmal üben
+										</button>
+										<button
+											type="button"
+											class="btn btn-ghost text-xs text-[var(--warning)]"
+											onclick={() => {
+												quickErrorEx = ex;
+												quickErrorWrong = '';
+												quickErrorPrinciple = '';
+											}}
+										>
+											<Plus size={13} strokeWidth={1.8} /> Fehlerprotokoll
+										</button>
+									</div>
+								</div>
+
+								{#if revealed && ex.solution_md}
+									<div
+										class="mt-4 border-l-[3px] border-[var(--success)] bg-[var(--success-soft)] px-4 py-3"
+									>
+										<p class="mb-2 text-xs font-semibold text-[var(--success)]">Musterlösung</p>
+										<MarkdownView markdown={ex.solution_md} />
+									</div>
+								{/if}
+							</article>
+						{/each}
+					</div>
+				{/if}
 
 				<!-- Inline Quick Fehlerprotokoll Form -->
 				{#if quickErrorEx}
@@ -652,39 +870,83 @@
 					</form>
 				{/if}
 
-				<!-- Chapter Active Recall Flashcards -->
+				<!-- Smooth 3D-Flip Chapter Flashcards (Space = flip, 1-4 = next) -->
 				<section class="border-t border-[var(--border-strong)] pt-8">
-					<div class="mb-4 flex items-baseline justify-between gap-2">
-						<h2 class="font-editorial text-2xl font-semibold text-[var(--fg)]">
-							Kapitel-Karteikarten ({studio.chapter_flashcards.length})
-						</h2>
+					<div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+						<div>
+							<h2 class="font-editorial text-2xl font-semibold text-[var(--fg)]">
+								Kapitel-Karteikarten
+							</h2>
+							<p class="font-data text-[11px] text-[var(--fg-muted)]">
+								Leertaste drehen · Tasten 1–4 nächste Karte
+							</p>
+						</div>
 						<a
 							href="/werkzeuge?tab=karten"
 							class="text-xs font-medium text-[var(--accent)] hover:underline"
 						>
-							SM-2 Wiederholung öffnen
+							Zur SM-2 Wiederholung
 						</a>
 					</div>
 
-					{#if studio.chapter_flashcards.length === 0}
+					{#if !activeFlashcard}
 						<p class="text-sm text-[var(--fg-muted)]">Keine Karteikarten in diesem Kapitel.</p>
 					{:else}
-						<div class="grid gap-3 sm:grid-cols-2">
-							{#each studio.chapter_flashcards as card (card.id)}
-								{@const flipped = Boolean(flippedCards[card.id])}
-								<button
-									type="button"
-									class="flex min-h-[120px] flex-col justify-between border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-4 text-left hover:border-[var(--accent)]"
-									onclick={() => (flippedCards = { ...flippedCards, [card.id]: !flipped })}
-								>
-									<span class="font-data text-[10px] font-medium text-[var(--fg-muted)]">
-										{flipped ? 'Antwort (klicken für Frage)' : 'Frage (klicken zum Aufdecken)'}
-									</span>
-									<div class="mt-2">
-										<MarkdownView markdown={flipped ? card.answer : card.question} />
+						<div class="mx-auto max-w-xl">
+							<div class="mb-2 flex items-center justify-between text-xs text-[var(--fg-muted)]">
+								<span class="font-data">
+									Karte {activeCardIdx + 1} / {studio.chapter_flashcards.length}
+								</span>
+								<div class="flex gap-1.5">
+									<button
+										type="button"
+										class="btn btn-secondary !min-h-[32px] !px-2.5 text-xs"
+										onclick={prevCard}
+									>
+										<ChevronLeft size={14} strokeWidth={1.8} />
+									</button>
+									<button
+										type="button"
+										class="btn btn-secondary !min-h-[32px] !px-2.5 text-xs"
+										onclick={nextCard}
+									>
+										<ChevronRight size={14} strokeWidth={1.8} />
+									</button>
+								</div>
+							</div>
+
+							<button
+								type="button"
+								class="flashcard-scene block w-full cursor-pointer text-left"
+								onclick={() => (cardFlipped = !cardFlipped)}
+								aria-label={cardFlipped ? 'Frage anzeigen' : 'Antwort aufdecken'}
+							>
+								<div class={`flashcard-inner ${cardFlipped ? 'is-flipped' : ''}`}>
+									<div
+										class="flashcard-face flex min-h-[170px] flex-col justify-between rounded-[6px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6"
+									>
+										<span class="font-data text-[10px] font-semibold text-[var(--fg-muted)]">
+											Frage · tippen zum Drehen
+										</span>
+										<div class="my-3">
+											<MarkdownView markdown={activeFlashcard.question} />
+										</div>
+										<span class="text-xs text-[var(--accent)]">Antwort anzeigen</span>
 									</div>
-								</button>
-							{/each}
+
+									<div
+										class="flashcard-face flashcard-back flex flex-col justify-between rounded-[6px] border border-[var(--accent)]/60 bg-[var(--accent-soft)] p-6"
+									>
+										<span class="font-data text-[10px] font-semibold text-[var(--accent)]">
+											Antwort
+										</span>
+										<div class="my-3">
+											<MarkdownView markdown={activeFlashcard.answer} />
+										</div>
+										<span class="text-xs text-[var(--fg-secondary)]">Tippen für Frage</span>
+									</div>
+								</div>
+							</button>
 						</div>
 					{/if}
 				</section>
@@ -692,7 +954,7 @@
 
 			<!-- TAB 4: LERNZIELE & NOTIZEN -->
 		{:else if activeTab === 'ziele'}
-			<div class="grid gap-10 py-8 lg:grid-cols-2">
+			<div class="grid gap-10 py-6 lg:grid-cols-2">
 				<section>
 					<h2 class="font-editorial mb-3 text-xl font-semibold text-[var(--fg)]">SMK-Lernziele</h2>
 					{#if chapter.objectives.length > 0}
@@ -701,7 +963,7 @@
 						>
 							{#each chapter.objectives as obj (obj.id)}
 								<li>
-									<label class="flex cursor-pointer items-start gap-2.5 py-3 text-sm">
+									<label class="flex min-h-[44px] cursor-pointer items-start gap-2.5 py-3 text-sm">
 										<input
 											type="checkbox"
 											checked={obj.checked}
@@ -726,7 +988,10 @@
 							{/each}
 						</ul>
 					{:else}
-						<p class="text-sm text-[var(--fg-muted)]">Keine Lernziele vorhanden.</p>
+						<EmptyState
+							title="Keine Lernziele hinterlegt"
+							description="Nutze deine eigenen Notizen rechts, um deine Ziele für dieses Kapitel festzuhalten."
+						/>
 					{/if}
 				</section>
 
@@ -753,15 +1018,15 @@
 							<Save size={14} strokeWidth={1.7} />
 							{savingNote ? 'Speichern…' : 'Notiz speichern'}
 						</button>
-						<span class="font-data text-[11px] text-[var(--fg-muted)]">
-							j / k Kapitel wechseln
+						<span class="font-data hidden text-[11px] text-[var(--fg-muted)] sm:inline">
+							j / k Kapitel · F Fokus
 						</span>
 					</div>
 				</section>
 			</div>
 		{/if}
 
-		<!-- Prev / Next Chapter Footer -->
+		<!-- Prev / Next Chapter Footer (clean titles!) -->
 		<nav
 			class="mt-12 grid gap-3 border-t border-[var(--border-strong)] pt-6 sm:grid-cols-2"
 			aria-label="Kapitelnavigation"
@@ -775,7 +1040,7 @@
 					<div class="min-w-0">
 						<span class="block text-[11px] text-[var(--fg-muted)]">Vorheriges Kapitel</span>
 						<span class="font-editorial block truncate text-sm font-medium text-[var(--fg)]">
-							{chapter.prev_chapter.title}
+							{cleanChapterTitle(chapter.prev_chapter.title, chapter.prev_chapter.slug).title}
 						</span>
 					</div>
 				</a>
@@ -791,7 +1056,7 @@
 					<div class="min-w-0">
 						<span class="block text-[11px] text-[var(--fg-muted)]">Nächstes Kapitel</span>
 						<span class="font-editorial block truncate text-sm font-medium text-[var(--fg)]">
-							{chapter.next_chapter.title}
+							{cleanChapterTitle(chapter.next_chapter.title, chapter.next_chapter.slug).title}
 						</span>
 					</div>
 					<ChevronRight size={18} strokeWidth={1.7} class="shrink-0 text-[var(--fg-muted)]" />

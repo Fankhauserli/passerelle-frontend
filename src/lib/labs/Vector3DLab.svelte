@@ -530,9 +530,9 @@
 					<RotateCcw class="h-3.5 w-3.5" strokeWidth={1.6} /> Reset
 				</button>
 			</div>
-			{#each [{ label: 'aₓ', get: () => ax, set: (v: number) => (ax = v) }, { label: 'aᵧ', get: () => ay, set: (v: number) => (ay = v) }, { label: 'a_z', get: () => az, set: (v: number) => (az = v) }] as ctrl (ctrl.label)}
+			{#each [{ id: 'ax', sym: 'a', sub: 'x', get: () => ax, set: (v: number) => (ax = v) }, { id: 'ay', sym: 'a', sub: 'y', get: () => ay, set: (v: number) => (ay = v) }, { id: 'az', sym: 'a', sub: 'z', get: () => az, set: (v: number) => (az = v) }] as ctrl (ctrl.id)}
 				<label class="grid grid-cols-[26px_1fr_38px] items-center gap-2 text-xs">
-					<span class="font-mono text-fg-secondary">{ctrl.label}</span>
+					<span class="font-mono text-fg-secondary">{ctrl.sym}<sub>{ctrl.sub}</sub></span>
 					<input
 						type="range"
 						min="-3.5"
@@ -549,9 +549,9 @@
 
 		<div class="space-y-2.5 rounded-[var(--radius-sm)] border border-border bg-surface p-3">
 			<span class="block text-xs font-semibold text-fg">Vektor b</span>
-			{#each [{ label: 'bₓ', get: () => bx, set: (v: number) => (bx = v) }, { label: 'bᵧ', get: () => by, set: (v: number) => (by = v) }, { label: 'b_z', get: () => bz, set: (v: number) => (bz = v) }] as ctrl (ctrl.label)}
+			{#each [{ id: 'bx', sym: 'b', sub: 'x', get: () => bx, set: (v: number) => (bx = v) }, { id: 'by', sym: 'b', sub: 'y', get: () => by, set: (v: number) => (by = v) }, { id: 'bz', sym: 'b', sub: 'z', get: () => bz, set: (v: number) => (bz = v) }] as ctrl (ctrl.id)}
 				<label class="grid grid-cols-[26px_1fr_38px] items-center gap-2 text-xs">
-					<span class="font-mono text-fg-secondary">{ctrl.label}</span>
+					<span class="font-mono text-fg-secondary">{ctrl.sym}<sub>{ctrl.sub}</sub></span>
 					<input
 						type="range"
 						min="-3.5"

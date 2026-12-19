@@ -45,6 +45,29 @@
 		const target = e.target as HTMLElement | null;
 		if (!target) return;
 
+		// Copy LaTeX formula button
+		const copyBtn = target.closest('[data-copy-tex]') as HTMLButtonElement | null;
+		if (copyBtn) {
+			e.preventDefault();
+			const tex = copyBtn.dataset.copyTex || '';
+			if (tex && typeof navigator !== 'undefined' && navigator.clipboard) {
+				void navigator.clipboard
+					.writeText(tex)
+					.then(() => {
+						copyBtn.textContent = 'Kopiert';
+						copyBtn.classList.add('copied');
+						setTimeout(() => {
+							copyBtn.textContent = 'LaTeX';
+							copyBtn.classList.remove('copied');
+						}, 1400);
+					})
+					.catch(() => {
+						uiStore.toast('Konnte Formel nicht kopieren.', 'error');
+					});
+			}
+			return;
+		}
+
 		// Lightbox image embed
 		const imgBtn = target.closest('[data-lightbox-src]') as HTMLElement | null;
 		if (imgBtn) {

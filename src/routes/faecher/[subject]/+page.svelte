@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { Box, Headphones, Play } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
+	import { cleanChapterTitle, cleanPodcastTitle } from '$lib/domain/format';
 	import { inferLabIdsForChapter } from '$lib/markdown/studio-parser';
 	import type { SubjectDetail } from '$lib/types';
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
@@ -81,11 +82,12 @@
 			</div>
 
 			{#if !illustrationFailed}
-				<div class="overflow-hidden border border-[var(--border)] bg-[var(--surface-sunken)]">
+				<div class="editorial-plate-frame overflow-hidden border border-[var(--border)]">
 					<img
 						src={`/illustrations/${subject.slug}.png`}
 						alt={`Illustration ${subject.name}`}
-						class="aspect-[16/9] w-full object-cover"
+						loading="eager"
+						class="editorial-plate-img aspect-[16/9] w-full object-cover"
 						onerror={() => (illustrationFailed = true)}
 					/>
 				</div>
@@ -98,13 +100,21 @@
 				<div class="grid gap-3 sm:grid-cols-2">
 					{#each subject.chapters as ch (ch.slug)}
 						{@const labs = inferLabIdsForChapter(ch.slug)}
+						{@const cleaned = cleanChapterTitle(ch.title, ch.slug)}
 						<a
 							href={`/kapitel/${encodeURIComponent(ch.slug)}`}
-							class="group flex flex-col justify-between border border-[var(--border)] bg-[var(--surface-elevated)] p-4 hover:border-[var(--accent)]"
+							class="group flex flex-col justify-between border border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--accent)]"
 						>
 							<div>
 								<div class="flex items-center justify-between gap-2">
-									<StatusBadge status={ch.status} />
+									<div class="flex items-center gap-2">
+										{#if cleaned.number || ch.chapter_number}
+											<span class="font-data text-[11px] font-medium text-[var(--fg-muted)]">
+												{String(ch.chapter_number ?? cleaned.number).padStart(2, '0')}
+											</span>
+										{/if}
+										<StatusBadge status={ch.status} />
+									</div>
 									{#if labs.length > 0}
 										<span
 											class="font-data inline-flex items-center gap-1 text-[10px] font-medium text-[var(--accent)]"
@@ -117,7 +127,7 @@
 								<h3
 									class="font-editorial mt-2.5 text-lg leading-snug font-medium text-[var(--fg)] group-hover:text-[var(--accent)]"
 								>
-									{ch.title}
+									{cleaned.title}
 								</h3>
 							</div>
 
@@ -144,26 +154,27 @@
 						</h2>
 						<ul class="divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
 							{#each subject.podcasts as p (p.slug)}
+								{@const ep = cleanPodcastTitle(p.episode_code, p.title)}
 								<li class="flex items-center justify-between gap-2 py-2.5">
 									<a
 										href={`/podcasts/${encodeURIComponent(p.slug)}`}
 										class="min-w-0 flex-1 text-sm hover:text-[var(--accent)]"
 									>
 										<span class="font-data mr-1 text-xs font-semibold text-[var(--accent)]">
-											{p.episode_code}
+											{ep.code}
 										</span>
-										<span class="truncate">{p.title}</span>
+										<span class="truncate">{ep.title}</span>
 									</a>
 									<button
 										type="button"
-										class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
-										aria-label={`${p.episode_code} abspielen`}
+										class="touch-target inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+										aria-label={`${ep.code} abspielen`}
 										onclick={() =>
 											void playerStore.loadAndPlay(
 												{
 													slug: p.slug,
-													episodeCode: p.episode_code,
-													title: p.title,
+													episodeCode: ep.code,
+													title: ep.title,
 													audioUrl: p.audio_url,
 													subjectSlug: p.subject_slug
 												},

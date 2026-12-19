@@ -2,10 +2,12 @@
 	import { page } from '$app/state';
 	import { Pause, Play, RotateCcw, Save, Trash2 } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
+	import { formatCleanTitle } from '$lib/domain/format';
 	import { combineWrittenAndOral, formatGrade, gradeFromPoints } from '$lib/domain/grades';
 	import { formatDateCh, formatDuration } from '$lib/domain/countdown';
 	import type { ProbetestDetail } from '$lib/types';
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
+	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
@@ -151,7 +153,7 @@
 	<nav class="mb-3 text-xs text-[var(--fg-muted)]" aria-label="Breadcrumb">
 		<a href="/probetests" class="hover:text-[var(--accent)]">Probetests</a>
 		<span class="mx-1.5">/</span>
-		<span class="text-[var(--fg)]">{exam?.title ?? slug}</span>
+		<span class="text-[var(--fg)]">{exam ? formatCleanTitle(exam.title, exam.slug) : slug}</span>
 	</nav>
 
 	{#if loading}
@@ -159,45 +161,56 @@
 	{:else if errorMsg}
 		<ErrorState message={errorMsg} onRetry={() => load(slug)} />
 	{:else if exam}
-		<!-- Sticky Timer Bar -->
+		<!-- Sticky Timer Bar with Visual Time Progress -->
 		<div
-			class="sticky top-0 z-10 mb-6 flex flex-wrap items-center justify-between gap-4 border-t border-b border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 md:top-0"
+			class="sticky top-0 z-10 mb-6 border-t border-b border-[var(--border-strong)] bg-[var(--surface)]"
 		>
-			<div>
-				<h1 class="font-editorial text-xl font-semibold text-[var(--fg)]">{exam.title}</h1>
-				<p class="font-data text-xs text-[var(--fg-muted)]">
-					Vorgabe: {exam.written_minutes} min
-					{#if exam.written_max_points}· {exam.written_max_points} Punkte{/if}
-				</p>
-			</div>
+			<div class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
+				<div>
+					<h1 class="font-editorial text-xl font-semibold text-[var(--fg)]">
+						{formatCleanTitle(exam.title, exam.slug)}
+					</h1>
+					<p class="font-data text-xs text-[var(--fg-muted)]">
+						Vorgabe: {exam.written_minutes} min
+						{#if exam.written_max_points}· {exam.written_max_points} Punkte{/if}
+					</p>
+				</div>
 
-			<div class="flex items-center gap-3">
-				<span
-					class={`font-data text-2xl font-semibold ${
-						remainingSec <= 600 && elapsedSec > 0 ? 'text-[var(--danger)]' : 'text-[var(--fg)]'
-					}`}
-				>
-					{formatDuration(remainingSec)}
-				</span>
-				{#if running}
-					<button type="button" class="btn btn-secondary" onclick={pauseTimer}>
-						<Pause size={15} strokeWidth={1.8} /> Pause
+				<div class="flex items-center gap-3">
+					<span
+						class={`font-data text-2xl font-semibold ${
+							remainingSec <= 600 && elapsedSec > 0 ? 'text-[var(--danger)]' : 'text-[var(--fg)]'
+						}`}
+					>
+						{formatDuration(remainingSec)}
+					</span>
+					{#if running}
+						<button type="button" class="btn btn-secondary" onclick={pauseTimer}>
+							<Pause size={15} strokeWidth={1.8} /> Pause
+						</button>
+					{:else}
+						<button type="button" class="btn btn-primary" onclick={startTimer}>
+							<Play size={15} strokeWidth={1.8} />
+							{elapsedSec > 0 ? 'Weiter' : 'Start'}
+						</button>
+					{/if}
+					<button
+						type="button"
+						class="btn btn-ghost"
+						aria-label="Timer zurücksetzen"
+						onclick={resetTimer}
+					>
+						<RotateCcw size={15} strokeWidth={1.7} />
 					</button>
-				{:else}
-					<button type="button" class="btn btn-primary" onclick={startTimer}>
-						<Play size={15} strokeWidth={1.8} />
-						{elapsedSec > 0 ? 'Weiter' : 'Start'}
-					</button>
-				{/if}
-				<button
-					type="button"
-					class="btn btn-ghost"
-					aria-label="Timer zurücksetzen"
-					onclick={resetTimer}
-				>
-					<RotateCcw size={15} strokeWidth={1.7} />
-				</button>
+				</div>
 			</div>
+			<ProgressBar
+				value={elapsedSec}
+				max={totalSec}
+				height={3}
+				color={remainingSec <= 600 && elapsedSec > 0 ? 'var(--danger)' : 'var(--accent)'}
+				label="Prüfungszeit"
+			/>
 		</div>
 
 		<div class="grid gap-10 xl:grid-cols-[1fr_340px]">

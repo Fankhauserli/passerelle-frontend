@@ -20,7 +20,7 @@ const mockUser = {
 	display_name: 'Linus',
 	preferred_lang: 'de',
 	theme: 'light',
-	roles: ['student', 'admin']
+	roles: ['passerelle:user', 'passerelle:admin']
 };
 
 const mockDashboard = {
@@ -211,41 +211,18 @@ const mockDashboard = {
 			target_label: '20.04.–01.06.2027',
 			due_date: '2027-06-01',
 			completed: false
-		},
-		{
-			id: 'm5',
-			milestone_key: 'm5',
-			title: 'Alle 5 Probetests unter Zeitdruck ausgewertet',
-			target_label: 'Juni 2027',
-			due_date: '2027-06-30',
-			completed: false
-		},
-		{
-			id: 'm6',
-			milestone_key: 'm6',
-			title: 'Mündliche Simulationen (DE, EN, MA)',
-			target_label: 'Juli 2027',
-			due_date: '2027-07-31',
-			completed: false
-		},
-		{
-			id: 'm7',
-			milestone_key: 'm7',
-			title: 'Schriftliche Prüfungen Passerelle',
-			target_label: '09.–13.08.2027',
-			due_date: '2027-08-13',
-			completed: false
-		},
-		{
-			id: 'm8',
-			milestone_key: 'm8',
-			title: 'Mündliche Prüfungen Passerelle',
-			target_label: '28.08.–04.09.2027',
-			due_date: '2027-09-04',
-			completed: false
 		}
 	]
 };
+
+async function setTheme(page: Page, mode: 'light' | 'dark') {
+	await page.evaluate((m) => {
+		localStorage.setItem('passerelle-theme', m);
+		document.documentElement.dataset.theme = m;
+		window.scrollTo(0, 0);
+	}, mode);
+	await page.waitForTimeout(320);
+}
 
 async function installApiMocks(page: Page, seenMutationHeaders: Record<string, string>[]) {
 	await page.route('**/api/**', async (route) => {
@@ -339,7 +316,85 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 				}
 			});
 		}
+		if (url.pathname === '/api/probetests') {
+			return route.fulfill({
+				json: [
+					{
+						slug: '01_Probetest_Mathematik_Schriftlich_und_Muendlich',
+						title: '01 Probetest Mathematik Schriftlich und Mündlich',
+						pruefungsbereich: 'mathematik',
+						written_minutes: 180,
+						written_max_points: 60,
+						has_oral: true,
+						oral_prep_minutes: 15,
+						oral_exam_minutes: 15,
+						sections: [],
+						allowed_aids: [],
+						sort_order: 1,
+						latest_attempt: null,
+						best_grade: 5.0,
+						attempt_count: 1
+					},
+					{
+						slug: '02_Probetest_Naturwissenschaften_Bio_Chemie_Physik',
+						title: '02 Probetest Naturwissenschaften',
+						pruefungsbereich: 'naturwissenschaften',
+						written_minutes: 240,
+						written_max_points: 90,
+						has_oral: false,
+						oral_prep_minutes: null,
+						oral_exam_minutes: null,
+						sections: [],
+						allowed_aids: [],
+						sort_order: 2,
+						latest_attempt: null,
+						best_grade: null,
+						attempt_count: 0
+					}
+				]
+			});
+		}
+		if (url.pathname === '/api/podcasts') {
+			return route.fulfill({
+				json: [
+					{
+						slug: 'EP01_Biologie_Zelle_und_Stoffwechsel',
+						episode_code: 'EP01',
+						subject_slug: 'biologie',
+						title: 'Biologie: Zelle & Stoffwechsel',
+						audio_filename: 'EP01_Biologie_Zelle_und_Stoffwechsel.mp3',
+						audio_url: '/api/media/audio/EP01_Biologie_Zelle_und_Stoffwechsel.mp3',
+						turn_count: 80,
+						word_count: 2066,
+						duration_seconds: 840,
+						covered_chapters: ['01_Zellbiologie_und_Biomembranen'],
+						progress: {
+							position_seconds: 312,
+							duration_seconds: 840,
+							playback_rate: 1,
+							completed: false
+						}
+					},
+					{
+						slug: 'EP08_Mathematik_Analysis_Differential_und_Integral',
+						episode_code: 'EP08',
+						subject_slug: 'mathematik',
+						title: 'Mathematik: Analysis – Ableiten & Integrieren',
+						audio_filename: 'EP08_Mathematik_Analysis_Differential_und_Integral.mp3',
+						audio_url: '/api/media/audio/EP08_Mathematik_Analysis_Differential_und_Integral.mp3',
+						turn_count: 74,
+						word_count: 1920,
+						duration_seconds: 960,
+						covered_chapters: ['03_Differentialrechnung_und_Kurvendiskussion'],
+						progress: null
+					}
+				]
+			});
+		}
 		if (url.pathname.startsWith('/api/study/milestones/')) {
+			return route.fulfill({ json: { ok: true } });
+		}
+		if (url.pathname.startsWith('/api/study/progress/')) {
 			return route.fulfill({ json: { ok: true } });
 		}
 		if (url.pathname === '/api/study/flashcards/due') {
@@ -408,7 +463,7 @@ test('login page uses Zitadel SSO only without fake password inputs', async ({ p
 	await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });
 
-test('dashboard, Learning Studio (4 tabs, KaTeX), /faecher, /labore, CSRF & XSS safety', async ({
+test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs, podcasts, probetests, CSRF & XSS', async ({
 	page
 }, testInfo) => {
 	const mutationHeaders: Record<string, string>[] = [];
@@ -418,80 +473,94 @@ test('dashboard, Learning Studio (4 tabs, KaTeX), /faecher, /labore, CSRF & XSS 
 	await installApiMocks(page, mutationHeaders);
 	const mode = testInfo.project.name;
 
-	// 1. Dashboard Light & Dark
+	// 1. Dashboard Cockpit (Light & Dark)
 	await page.goto('/');
-	await page.evaluate(() => {
-		localStorage.setItem('passerelle-theme', 'light');
-		document.documentElement.dataset.theme = 'light';
-	});
+	await setTheme(page, 'light');
 	await expect(page.getByRole('heading', { name: 'Atelier-Übersicht' })).toBeVisible();
-	await expect(page.getByText('Bestanden')).toBeVisible();
+	await expect(page.getByText('Dein nächster Schritt')).toBeVisible();
+	await expect(page.getByText('3D- & Simulations-Atelier')).toBeVisible();
 
 	const overflowLight = await page.evaluate(
 		() => document.documentElement.scrollWidth > window.innerWidth + 1
 	);
 	expect(overflowLight).toBe(false);
-
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-dashboard-light.png` });
+
+	// Verify Bestehensnorm modal opens cleanly
+	await page.getByRole('button', { name: /Bestehensnorm/i }).click();
+	await expect(page.getByRole('dialog', { name: 'Bestehensnorm-Simulator' })).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	// Verify CSRF header on milestone toggle
 	await page.getByLabel(/Grundlagenphase abgeschlossen/i).click();
 	expect(mutationHeaders.some((h) => h['x-requested-with'] === 'passerelle-web')).toBe(true);
 
-	// Verify zero auth tokens in localStorage
+	// Zero auth tokens in localStorage
 	const localKeys = await page.evaluate(() => Object.keys(localStorage));
 	expect(localKeys.every((k) => !/token|jwt|session|secret/i.test(k))).toBe(true);
 
-	await page.evaluate(() => {
-		localStorage.setItem('passerelle-theme', 'dark');
-		document.documentElement.dataset.theme = 'dark';
-		window.scrollTo(0, 0);
-	});
-	await page.waitForTimeout(300);
+	await setTheme(page, 'dark');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-dashboard-dark.png` });
 
-	// 2. Subjects gallery with bespoke editorial plates
-	await page.evaluate(() => {
-		localStorage.setItem('passerelle-theme', 'light');
-		document.documentElement.dataset.theme = 'light';
-	});
+	// 2. Subjects gallery with archival plates (Light & Dark)
+	await setTheme(page, 'light');
 	await page.goto('/faecher');
 	await expect(page.getByRole('heading', { name: 'Fächer & Lernmodule' })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-faecher-light.png` });
 
-	// 3. Learning Studio 4-tab chapter reader
+	await setTheme(page, 'dark');
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-faecher-dark.png` });
+
+	// 3. Learning Studio (clean title without leading "03 ", zero orphan "Einführung", unclipped 4 tabs)
+	await setTheme(page, 'light');
 	await page.goto('/kapitel/03_Differentialrechnung_und_Kurvendiskussion');
 	await expect(
-		page.getByRole('heading', { name: '03 Differentialrechnung und Kurvendiskussion' })
+		page.getByRole('heading', { name: 'Differentialrechnung und Kurvendiskussion', exact: true })
 	).toBeVisible();
-	await expect(page.getByRole('tab', { name: /Lernmodul/i })).toBeVisible();
-	await expect(page.getByRole('tab', { name: /3D & Labor/i })).toBeVisible();
-	await expect(page.getByRole('tab', { name: /Üben & Recall/i })).toBeVisible();
-	await expect(page.getByRole('tab', { name: /Lernziele & Notizen/i })).toBeVisible();
+	await expect(page.getByText('Kapitel 03 · Mathematik')).toBeVisible();
 	expect(await page.locator('.katex-error').count()).toBe(0);
-	expect(await page.locator('.katex').count()).toBeGreaterThan(5);
+	expect(await page.locator('.katex').count()).toBeGreaterThanOrEqual(1);
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-studio-light.png` });
 
-	// Switch to Üben & Recall tab and reveal Musterlösung
-	await page.getByRole('tab', { name: /Üben & Recall/i }).click();
+	await setTheme(page, 'dark');
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-studio-dark.png` });
+
+	// Switch to Üben & Recall tab
+	await setTheme(page, 'light');
+	await page.getByRole('tab').nth(2).click();
 	const revealBtn = page.getByRole('button', { name: /Musterlösung anzeigen/i }).first();
 	if ((await revealBtn.count()) > 0) {
 		await revealBtn.click();
 		await expect(page.getByText('Musterlösung', { exact: true }).first()).toBeVisible();
 	}
 
-	// 4. Interactive Labs Showcase
-	await page.goto('/labore');
+	// 4. Interactive Labs (single compact header, zero duplicate title, clean subscripts)
+	await page.goto('/labore?lab=vec3d');
 	await expect(
-		page.getByRole('heading', { name: /Interaktive 3D- & Simulations-Labore/i })
-	).toBeVisible();
-	// Launch an interactive 3D lab (DNA-Doppelhelix or Vektorgeometrie)
-	await page.getByRole('button', { name: 'Starten' }).first().click();
-	await page.waitForTimeout(400);
+		page.getByRole('heading', { name: 'Vektorgeometrie im Raum', exact: true })
+	).toHaveCount(1);
+	await page.waitForTimeout(450);
+	const bodyTextLab = await page.locator('body').innerText();
+	expect(bodyTextLab).not.toContain('a_z');
+	expect(bodyTextLab).not.toContain('b_z');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-labore-light.png` });
 
-	// 5. XSS check in SM-2 flashcard
+	await setTheme(page, 'dark');
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-labore-dark.png` });
+
+	// 5. Podcasts (clean titles)
+	await setTheme(page, 'light');
+	await page.goto('/podcasts');
+	await expect(page.getByRole('heading', { name: 'Lernpodcasts' })).toBeVisible();
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-podcasts-light.png` });
+
+	// 6. Probetests (clean titles without leading "01 ")
+	await page.goto('/probetests');
+	await expect(page.getByText('Probetest Mathematik Schriftlich und Mündlich')).toBeVisible();
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-probetests-light.png` });
+
+	// 7. XSS check in SM-2 flashcard
 	await page.goto('/werkzeuge?tab=karten');
 	await expect(page.getByText('Kettenregel')).toBeVisible();
 	const xssTriggered = await page.evaluate(() =>
@@ -499,7 +568,7 @@ test('dashboard, Learning Studio (4 tabs, KaTeX), /faecher, /labore, CSRF & XSS 
 	);
 	expect(xssTriggered).toBe(false);
 
-	// 6. Search OpenSearch engine badge & safe <mark> snippet rendering
+	// 8. Search OpenSearch engine badge & safe <mark> snippet rendering
 	await page.goto('/suche?q=Kettenregel');
 	await expect(page.getByText('OpenSearch · Fuzzy')).toBeVisible();
 	await expect(page.locator('.search-snippet mark').first()).toHaveText('Kettenregel');

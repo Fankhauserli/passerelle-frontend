@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Clock, FileCheck, Mic } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
+	import { formatCleanTitle } from '$lib/domain/format';
 	import { formatGrade } from '$lib/domain/grades';
 	import type { ProbetestSummary } from '$lib/types';
 	import ErrorState from '$lib/components/ErrorState.svelte';
@@ -54,7 +55,7 @@
 							href={`/probetests/${encodeURIComponent(exam.slug)}`}
 							class="font-editorial text-2xl font-medium text-[var(--fg)] hover:text-[var(--accent)]"
 						>
-							{exam.title}
+							{formatCleanTitle(exam.title, exam.slug)}
 						</a>
 						<div
 							class="font-data mt-2 flex flex-wrap items-center gap-4 text-xs text-[var(--fg-secondary)]"
@@ -72,7 +73,7 @@
 									Mündlich {exam.oral_prep_minutes ?? 15}+{exam.oral_exam_minutes ?? 15} min
 								</span>
 							{/if}
-							<span>{exam.attempt_count} Versuche</span>
+							<span>{exam.attempt_count} {exam.attempt_count === 1 ? 'Versuch' : 'Versuche'}</span>
 						</div>
 					</div>
 

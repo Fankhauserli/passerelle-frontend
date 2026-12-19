@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Box, Activity } from '@lucide/svelte';
+	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import { Activity, ArrowLeft, Box } from '@lucide/svelte';
 	import { SUBJECTS } from '$lib/domain/subjects';
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
 	import LabEmbed from '$lib/components/LabEmbed.svelte';
@@ -21,10 +23,10 @@
 	const fallbackLabs: LabCatalogItem[] = [
 		{
 			id: 'vec3d',
-			title: 'Vektorgeometrie 3D',
+			title: 'Vektorgeometrie im Raum',
 			subject: 'mathematik',
 			kind: '3d',
-			summary: 'Vektoren a, b, Kreuzprodukt a×b, Winkel & Ebene E interaktiv im Raum.',
+			summary: 'Vektoren a, b, Kreuzprodukt a × b, Winkel & Ebene E interaktiv im Raum.',
 			chapterSlugs: ['05_Vektorgeometrie_im_Raum']
 		},
 		{
@@ -40,12 +42,12 @@
 			title: 'Binomial- & Normalverteilung',
 			subject: 'mathematik',
 			kind: '2d',
-			summary: 'B(n,p)-Histogramm, Normalapproximation und P(X ≤ k).',
+			summary: 'B(n, p)-Histogramm, Normalapproximation und P(X ≤ k).',
 			chapterSlugs: ['07_Stochastik_Kombinatorik_und_Wahrscheinlichkeit']
 		},
 		{
 			id: 'lorentz-3d',
-			title: 'Lorentzkraft 3D',
+			title: 'Lorentzkraft & Bahnkurve',
 			subject: 'physik',
 			kind: '3d',
 			summary: 'Helix-Teilchenbahn im Magnetfeld B mit v- und F-Vektoren.',
@@ -53,7 +55,7 @@
 		},
 		{
 			id: 'wave-optics',
-			title: 'Doppelspalt-Interferenz',
+			title: 'Doppelspalt & Wellenoptik',
 			subject: 'physik',
 			kind: '2d',
 			summary: 'Wellenlänge, Spaltabstand und Intensitätsprofil live variieren.',
@@ -61,7 +63,7 @@
 		},
 		{
 			id: 'vsepr-3d',
-			title: 'VSEPR-Molekülmodelle 3D',
+			title: 'VSEPR-Molekülgeometrie',
 			subject: 'chemie',
 			kind: '3d',
 			summary: 'CH₄, H₂O, NH₃, CO₂, BF₃, SF₆ mit Bindungswinkeln & Dipolpfeil.',
@@ -77,7 +79,7 @@
 		},
 		{
 			id: 'cell-3d',
-			title: 'Tier- vs. Pflanzenzelle 3D',
+			title: 'Tier- & Pflanzenzelle',
 			subject: 'biologie',
 			kind: '3d',
 			summary: 'Interaktives Zellmodell mit anklickbaren Organellen & Prüfungsnotizen.',
@@ -85,15 +87,15 @@
 		},
 		{
 			id: 'dna-3d',
-			title: 'DNA-Doppelhelix & Transkription',
+			title: 'DNA-Doppelhelix & Expression',
 			subject: 'biologie',
 			kind: '3d',
-			summary: "Basenpaarung A-T / G-C, 5'→3'-Stränge & DNA→mRNA→Aminosäure.",
+			summary: "Basenpaarung A–T / G–C, 5'→3'-Stränge & Transkription.",
 			chapterSlugs: ['03_Molekulargenetik_und_Proteinbiosynthese']
 		},
 		{
 			id: 'bio-sim',
-			title: 'Aktionspotential & Lotka-Volterra',
+			title: 'Aktionspotential & Räuber-Beute',
 			subject: 'biologie',
 			kind: '2d',
 			summary: 'Na⁺/K⁺-Ionenströme am Axon und Räuber-Beute-Simulation.',
@@ -101,7 +103,7 @@
 		},
 		{
 			id: 'globe-3d',
-			title: 'Globus, Tektonik & China 2027',
+			title: 'Erde: Tektonik, Wind & China 2027',
 			subject: 'geografie',
 			kind: '3d',
 			summary: 'Plattengrenzen, Passatzirkulation und Marker für China, USA & Schweiz.',
@@ -109,7 +111,7 @@
 		},
 		{
 			id: 'epoch-timeline',
-			title: 'Synchron-Zeitstrahl 1789–2027',
+			title: 'Epochen-Synchronachse 1789–2027',
 			subject: 'geschichte',
 			kind: '2d',
 			summary: 'Schweizer/Weltgeschichte und literarische Epochen im Vergleich.',
@@ -120,7 +122,7 @@
 	let labs = $state<LabCatalogItem[]>(fallbackLabs);
 	let subjectFilter = $state('');
 	let kindFilter = $state<'all' | '3d' | '2d'>('all');
-	let activeLabId = $state<string | null>(null);
+	let activeLabId = $state<string | null>(page.url.searchParams.get('lab'));
 
 	$effect(() => {
 		const loader = registryModules['/src/lib/labs/registry.ts'];
@@ -135,6 +137,13 @@
 		}
 	});
 
+	$effect(() => {
+		const param = page.url.searchParams.get('lab');
+		if (param) {
+			activeLabId = param;
+		}
+	});
+
 	const filtered = $derived(
 		labs.filter((lab) => {
 			if (subjectFilter && lab.subject !== subjectFilter) return false;
@@ -144,129 +153,151 @@
 	);
 
 	const activeLab = $derived(labs.find((l) => l.id === activeLabId) ?? null);
+
+	function openLab(id: string) {
+		activeLabId = id;
+		void goto(`/labore?lab=${encodeURIComponent(id)}`, { replaceState: true, noScroll: true });
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	}
+
+	function closeLab() {
+		activeLabId = null;
+		void goto('/labore', { replaceState: true, noScroll: true });
+	}
 </script>
 
-<div class="mx-auto max-w-[1200px] px-4 py-6 md:px-8 md:py-9">
-	<header class="border-b border-[var(--border-strong)] pb-5">
-		<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">
-			Interaktive 3D- & Simulations-Labore
-		</h1>
-		<p class="mt-1 text-sm text-[var(--fg-secondary)]">
-			12 interaktive Experimente für Mathematik, Physik, Chemie, Biologie, Geografie und Geschichte.
-		</p>
-
-		<div class="mt-4 flex flex-wrap items-center gap-2">
-			<select
-				aria-label="Fach filtern"
-				bind:value={subjectFilter}
-				class="field-select w-44 text-xs"
-			>
-				<option value="">Alle Fächer</option>
-				{#each SUBJECTS as s (s.slug)}
-					<option value={s.slug}>{s.name}</option>
-				{/each}
-			</select>
-
-			<div class="inline-flex border border-[var(--border-strong)]">
-				{#each [{ k: 'all' as const, label: 'Alle (12)' }, { k: '3d' as const, label: '3D-Modelle' }, { k: '2d' as const, label: '2D-Simulationen' }] as opt (opt.k)}
-					<button
-						type="button"
-						class={`touch-target px-3 py-1.5 text-xs font-medium ${
-							kindFilter === opt.k
-								? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-								: 'bg-[var(--surface)] text-[var(--fg-secondary)] hover:text-[var(--fg)]'
-						}`}
-						onclick={() => (kindFilter = opt.k)}
-					>
-						{opt.label}
-					</button>
-				{/each}
-			</div>
-		</div>
-	</header>
-
+<div class="mx-auto max-w-[1200px] px-4 py-4 md:px-8 md:py-8">
 	{#if activeLab}
-		<section class="my-8 border-t-2 border-[var(--accent)] pt-4">
-			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-				<div class="flex items-center gap-2">
-					<SubjectMark slug={activeLab.subject} showCode size="xs" />
-					<h2 class="font-editorial text-2xl font-semibold text-[var(--fg)]">{activeLab.title}</h2>
-				</div>
+		<!-- Single crisp active-lab header (zero duplicate titles; puts 3D canvas above the fold!) -->
+		<header
+			class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-strong)] pb-3"
+		>
+			<div class="flex min-w-0 items-center gap-2.5">
 				<button
 					type="button"
-					class="btn btn-secondary text-xs"
-					onclick={() => (activeLabId = null)}
+					class="btn btn-ghost !min-h-[40px] shrink-0 !px-2 text-xs"
+					onclick={closeLab}
+					aria-label="Alle Labore"
 				>
-					Labor schliessen
+					<ArrowLeft size={16} strokeWidth={1.8} />
+					<span class="hidden sm:inline">Alle Labore</span>
 				</button>
+				<span class="text-[var(--border-strong)]" aria-hidden="true">/</span>
+				<SubjectMark slug={activeLab.subject} showCode size="xs" />
+				<h1 class="font-editorial truncate text-lg font-semibold text-[var(--fg)] sm:text-2xl">
+					{activeLab.title}
+				</h1>
 			</div>
-			<LabEmbed labId={activeLab.id} />
-		</section>
-	{/if}
 
-	{#if filtered.length === 0}
-		<div class="py-8">
-			<EmptyState
-				title="Keine Labore im gewählten Filter"
-				description="Setze den Fach- oder Typ-Filter zurück, um alle 12 Labore zu sehen."
-			/>
-		</div>
-	{:else}
-		<div class="grid gap-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
-			{#each filtered as lab (lab.id)}
-				<article
-					class={`flex flex-col justify-between border p-4 transition-colors ${
-						activeLabId === lab.id
-							? 'border-[var(--accent)] bg-[var(--accent-soft)]/35'
-							: 'border-[var(--border)] bg-[var(--surface-elevated)] hover:border-[var(--border-strong)]'
-					}`}
+			{#if activeLab.chapterSlugs[0]}
+				<a
+					href={`/kapitel/${encodeURIComponent(activeLab.chapterSlugs[0])}`}
+					class="btn btn-secondary shrink-0 text-xs"
 				>
-					<div>
-						<div class="flex items-center justify-between gap-2">
-							<SubjectMark slug={lab.subject} showCode size="xs" />
-							<span
-								class="font-data inline-flex items-center gap-1 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--fg-secondary)]"
-							>
-								{#if lab.kind === '3d'}
-									<Box size={11} strokeWidth={1.8} /> 3D
-								{:else}
-									<Activity size={11} strokeWidth={1.8} /> 2D
-								{/if}
-							</span>
-						</div>
+					Zum Kapitel
+				</a>
+			{/if}
+		</header>
 
-						<h2 class="font-editorial mt-3 text-xl font-semibold text-[var(--fg)]">
-							{lab.title}
-						</h2>
-						<p class="mt-1.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
-							{lab.summary}
-						</p>
-					</div>
+		<LabEmbed labId={activeLab.id} compact />
+	{:else}
+		<header class="border-b border-[var(--border-strong)] pb-5">
+			<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">
+				Interaktive 3D- & Simulations-Labore
+			</h1>
+			<p class="mt-1 text-sm text-[var(--fg-secondary)]">
+				12 interaktive Experimente für Mathematik, Physik, Chemie, Biologie, Geografie und
+				Geschichte.
+			</p>
 
-					<div
-						class="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3"
-					>
+			<div class="mt-4 flex flex-wrap items-center gap-2">
+				<select
+					aria-label="Fach filtern"
+					bind:value={subjectFilter}
+					class="field-select w-44 text-xs"
+				>
+					<option value="">Alle Fächer</option>
+					{#each SUBJECTS as s (s.slug)}
+						<option value={s.slug}>{s.name}</option>
+					{/each}
+				</select>
+
+				<div class="inline-flex border border-[var(--border-strong)]">
+					{#each [{ k: 'all' as const, label: 'Alle (12)' }, { k: '3d' as const, label: '3D-Modelle' }, { k: '2d' as const, label: '2D-Simulationen' }] as opt (opt.k)}
 						<button
 							type="button"
-							class="btn btn-primary text-xs"
-							onclick={() => {
-								activeLabId = lab.id;
-								window.scrollTo({ top: 0, behavior: 'smooth' });
-							}}
+							class={`touch-target px-3 py-1.5 text-xs font-medium ${
+								kindFilter === opt.k
+									? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+									: 'bg-[var(--surface)] text-[var(--fg-secondary)] hover:text-[var(--fg)]'
+							}`}
+							onclick={() => (kindFilter = opt.k)}
 						>
-							Starten
+							{opt.label}
 						</button>
-						{#if lab.chapterSlugs[0]}
-							<a
-								href={`/kapitel/${encodeURIComponent(lab.chapterSlugs[0])}`}
-								class="text-xs text-[var(--fg-muted)] hover:text-[var(--accent)] hover:underline"
-							>
-								Zum Kapitel
-							</a>
-						{/if}
-					</div>
-				</article>
-			{/each}
-		</div>
+					{/each}
+				</div>
+			</div>
+		</header>
+
+		{#if filtered.length === 0}
+			<div class="py-8">
+				<EmptyState
+					title="Keine Labore im gewählten Filter"
+					description="Setze den Fach- oder Typ-Filter zurück, um alle 12 Labore zu sehen."
+					actionLabel="Filter zurücksetzen"
+					onAction={() => {
+						subjectFilter = '';
+						kindFilter = 'all';
+					}}
+				/>
+			</div>
+		{:else}
+			<div class="grid gap-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
+				{#each filtered as lab (lab.id)}
+					<article
+						class="flex flex-col justify-between border border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--border-strong)]"
+					>
+						<div>
+							<div class="flex items-center justify-between gap-2">
+								<SubjectMark slug={lab.subject} showCode size="xs" />
+								<span
+									class="font-data inline-flex items-center gap-1 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--fg-secondary)]"
+								>
+									{#if lab.kind === '3d'}
+										<Box size={11} strokeWidth={1.8} /> 3D
+									{:else}
+										<Activity size={11} strokeWidth={1.8} /> 2D
+									{/if}
+								</span>
+							</div>
+
+							<h2 class="font-editorial mt-3 text-xl font-semibold text-[var(--fg)]">
+								{lab.title}
+							</h2>
+							<p class="mt-1.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
+								{lab.summary}
+							</p>
+						</div>
+
+						<div
+							class="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3"
+						>
+							<button type="button" class="btn btn-primary text-xs" onclick={() => openLab(lab.id)}>
+								Starten
+							</button>
+							{#if lab.chapterSlugs[0]}
+								<a
+									href={`/kapitel/${encodeURIComponent(lab.chapterSlugs[0])}`}
+									class="text-xs text-[var(--fg-muted)] hover:text-[var(--accent)] hover:underline"
+								>
+									Zum Kapitel
+								</a>
+							{/if}
+						</div>
+					</article>
+				{/each}
+			</div>
+		{/if}
 	{/if}
 </div>

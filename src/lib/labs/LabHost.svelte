@@ -5,9 +5,10 @@
 
 	interface Props {
 		labId: string;
+		compact?: boolean;
 	}
 
-	let { labId }: Props = $props();
+	let { labId, compact = false }: Props = $props();
 
 	type LabLoader = () => Promise<{ default: Component }>;
 
@@ -96,7 +97,7 @@
 	class:lab-expanded={expanded}
 	aria-label={meta ? `Labor: ${meta.title}` : 'Interaktives Labor'}
 >
-	{#if meta}
+	{#if meta && !compact}
 		<header
 			class="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-5"
 		>

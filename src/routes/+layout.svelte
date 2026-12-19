@@ -51,7 +51,15 @@
 	];
 
 	const isLoginRoute = $derived(page.url.pathname === '/login');
+	const isChapterRoute = $derived(page.url.pathname.startsWith('/kapitel/'));
 	const currentPath = $derived(page.url.pathname);
+	const hideDesktopRail = $derived(uiStore.focusMode && isChapterRoute);
+
+	$effect(() => {
+		if (!isChapterRoute && uiStore.focusMode) {
+			uiStore.focusMode = false;
+		}
+	});
 
 	function isActive(href: string): boolean {
 		if (href === '/') return currentPath === '/';
@@ -93,8 +101,11 @@
 	<div class="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
 		<!-- Desktop Left Editorial Rail -->
 		<aside
-			class="fixed top-0 bottom-0 left-0 z-20 hidden w-[var(--rail-left)] flex-col border-r border-[var(--border)] bg-[var(--surface)] md:flex"
+			class={`fixed top-0 bottom-0 left-0 z-20 hidden w-[var(--rail-left)] flex-col border-r border-[var(--border)] bg-[var(--surface)] transition-transform duration-200 md:flex ${
+				hideDesktopRail ? 'md:-translate-x-full' : ''
+			}`}
 			aria-label="Hauptnavigation"
+			aria-hidden={hideDesktopRail ? 'true' : undefined}
 		>
 			<div class="border-b border-[var(--border)] px-5 py-4">
 				<a href="/" class="block">
@@ -284,7 +295,9 @@
 
 		<!-- Main Content Area -->
 		<main
-			class={`min-h-screen md:pl-[var(--rail-left)] ${
+			class={`min-h-screen transition-[padding] duration-200 ${
+				hideDesktopRail ? 'md:pl-0' : 'md:pl-[var(--rail-left)]'
+			} ${
 				playerStore.track
 					? 'pb-[calc(var(--mobile-tabs-h)+var(--player-bar-h)+env(safe-area-inset-bottom)+1rem)] md:pb-[calc(var(--player-bar-h)+1.5rem)]'
 					: 'pb-[calc(var(--mobile-tabs-h)+env(safe-area-inset-bottom)+1rem)] md:pb-8'

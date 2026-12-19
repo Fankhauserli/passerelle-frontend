@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Pause, Play } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
+	import { cleanPodcastTitle } from '$lib/domain/format';
 	import { SUBJECTS } from '$lib/domain/subjects';
 	import { formatDuration } from '$lib/domain/countdown';
 	import type { PodcastSummary } from '$lib/types';
@@ -117,6 +118,7 @@
 	{:else}
 		<ul class="divide-y divide-[var(--border)] border-b border-[var(--border-strong)]">
 			{#each filtered as ep (ep.slug)}
+				{@const cleaned = cleanPodcastTitle(ep.episode_code, ep.title)}
 				{@const isCurrent = playerStore.track?.slug === ep.slug}
 				{@const isPlaying = isCurrent && playerStore.playing}
 				{@const pos = ep.progress?.position_seconds ?? 0}
@@ -124,12 +126,12 @@
 				<li class="flex items-center gap-3.5 py-3.5 hover:bg-[var(--surface)]/55">
 					<button
 						type="button"
-						class={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${
+						class={`touch-target inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border ${
 							isCurrent
 								? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
 								: 'border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
 						}`}
-						aria-label={isPlaying ? `${ep.episode_code} pausieren` : `${ep.episode_code} abspielen`}
+						aria-label={isPlaying ? `${cleaned.code} pausieren` : `${cleaned.code} abspielen`}
 						onclick={() => toggleEpisode(ep)}
 					>
 						{#if isPlaying}
@@ -142,14 +144,14 @@
 					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-2">
 							<span class="font-data text-xs font-semibold text-[var(--accent)]">
-								{ep.episode_code}
+								{cleaned.code}
 							</span>
 							<SubjectMark slug={ep.subject_slug} size="xs" />
 							<a
 								href={`/podcasts/${encodeURIComponent(ep.slug)}`}
 								class="font-editorial truncate text-base font-medium text-[var(--fg)] hover:text-[var(--accent)]"
 							>
-								{ep.title}
+								{cleaned.title}
 							</a>
 						</div>
 						<div class="font-data mt-1 flex items-center gap-3 text-[11px] text-[var(--fg-muted)]">

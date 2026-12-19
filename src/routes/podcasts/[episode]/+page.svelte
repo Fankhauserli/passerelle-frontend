@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { Pause, Play, Search } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
+	import { cleanChapterTitle, cleanPodcastTitle } from '$lib/domain/format';
 	import { formatDuration } from '$lib/domain/countdown';
 	import type { PodcastDetail } from '$lib/types';
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
@@ -12,6 +13,11 @@
 	let loading = $state(true);
 	let errorMsg = $state<string | null>(null);
 	let transcriptQuery = $state('');
+	let highlightedTurn = $state<number | null>(null);
+
+	const cleanedEp = $derived(
+		episode ? cleanPodcastTitle(episode.episode_code, episode.title) : null
+	);
 
 	const slug = $derived(page.params.episode || '');
 	const isCurrent = $derived(episode !== null && playerStore.track?.slug === episode.slug);
@@ -84,7 +90,9 @@
 					</span>
 				{/if}
 			</div>
-			<h1 class="font-editorial mt-2 text-3xl font-medium text-[var(--fg)]">{episode.title}</h1>
+			<h1 class="font-editorial mt-2 text-3xl font-medium text-[var(--fg)]">
+				{cleanedEp?.title ?? episode.title}
+			</h1>
 
 			<div class="mt-5 flex flex-wrap items-center gap-3">
 				<button type="button" class="btn btn-primary" onclick={togglePlay}>
@@ -107,7 +115,7 @@
 							href={`/kapitel/${encodeURIComponent(ch)}`}
 							class="rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
 						>
-							{ch.replace(/^\d{2}_/, '').replace(/_/g, ' ')}
+							{cleanChapterTitle(ch).title}
 						</a>
 					{/each}
 				</div>
@@ -136,12 +144,25 @@
 				</div>
 			</div>
 
-			<div class="divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
+			<div class="space-y-2.5">
 				{#each filteredTurns as turn, idx (idx)}
 					{@const isLina = turn.speaker.toUpperCase() === 'LINA'}
-					<div class="grid gap-2 py-3.5 sm:grid-cols-[72px_1fr]">
+					{@const highlighted = highlightedTurn === idx}
+					<button
+						type="button"
+						class={`block w-full rounded-[2px] border-l-[3px] px-4 py-3 text-left transition-colors ${
+							isLina
+								? highlighted
+									? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+									: 'border-[var(--accent)]/60 bg-[var(--surface-elevated)] hover:bg-[var(--surface)]'
+								: highlighted
+									? 'border-[var(--info)] bg-[var(--info-soft)]'
+									: 'border-[var(--info)]/60 bg-[var(--surface)] hover:bg-[var(--surface-sunken)]/60'
+						}`}
+						onclick={() => (highlightedTurn = highlighted ? null : idx)}
+					>
 						<span
-							class={`font-data text-xs font-semibold ${
+							class={`font-data mb-1 block text-[11px] font-semibold ${
 								isLina ? 'text-[var(--accent)]' : 'text-[var(--info)]'
 							}`}
 						>
@@ -150,7 +171,7 @@
 						<p class="font-editorial text-[1.02rem] leading-relaxed text-[var(--fg)]">
 							{turn.text}
 						</p>
-					</div>
+					</button>
 				{/each}
 			</div>
 		</section>

@@ -75,16 +75,16 @@
 					href={`/faecher/${subj.slug}`}
 					class="group flex flex-col overflow-hidden border border-[var(--border)] bg-[var(--surface-elevated)] transition-colors hover:border-[var(--accent)]"
 				>
-					<!-- Editorial Subject Plate Illustration -->
+					<!-- Editorial Subject Plate Illustration (archival matting in Light & Dark) -->
 					<div
-						class="relative aspect-[16/9] overflow-hidden border-b border-[var(--border)] bg-[var(--surface-sunken)]"
+						class="editorial-plate-frame relative aspect-[16/9] overflow-hidden border-b border-[var(--border)]"
 					>
 						{#if !failedIllustrations[subj.slug]}
 							<img
 								src={`/illustrations/${subj.slug}.png`}
 								alt={`Illustration ${subj.name}`}
 								loading="eager"
-								class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+								class="editorial-plate-img h-full w-full object-cover group-hover:scale-[1.03]"
 								onerror={() => {
 									failedIllustrations = { ...failedIllustrations, [subj.slug]: true };
 								}}

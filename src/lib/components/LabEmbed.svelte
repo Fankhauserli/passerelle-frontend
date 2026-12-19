@@ -1,13 +1,13 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
 
-	let { labId }: { labId: string } = $props();
+	let { labId, compact = false }: { labId: string; compact?: boolean } = $props();
 
-	const hostModules = import.meta.glob<{ default: Component<{ labId: string }> }>(
-		'/src/lib/labs/LabHost.svelte'
-	);
+	const hostModules = import.meta.glob<{
+		default: Component<{ labId: string; compact?: boolean }>;
+	}>('/src/lib/labs/LabHost.svelte');
 
-	let HostComponent = $state<Component<{ labId: string }> | null>(null);
+	let HostComponent = $state<Component<{ labId: string; compact?: boolean }> | null>(null);
 	let unavailable = $state(false);
 
 	$effect(() => {
@@ -27,7 +27,7 @@
 </script>
 
 {#if HostComponent}
-	<HostComponent {labId} />
+	<HostComponent {labId} {compact} />
 {:else if unavailable}
 	<div
 		class="border border-[var(--border)] bg-[var(--surface)] px-4 py-8 text-center text-sm text-[var(--fg-secondary)]"

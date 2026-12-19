@@ -232,7 +232,7 @@
 		>
 			{#if simMode === 'ap'}
 				<span class="flex items-center gap-1">
-					<span class="inline-block h-0.5 w-3 bg-accent"></span> U_m
+					<span class="inline-block h-0.5 w-3 bg-accent"></span> U<sub>m</sub>
 				</span>
 				<span class="flex items-center gap-1">
 					<span class="inline-block h-0.5 w-3 bg-info"></span> g(Na⁺)

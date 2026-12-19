@@ -2,6 +2,7 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import { CalendarCheck } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
+	import { cleanWikilinkLabel } from '$lib/domain/format';
 	import { currentStudyWeekNumber } from '$lib/domain/countdown';
 	import type { ScheduleResponse, ScheduleWeek } from '$lib/types';
 	import ErrorState from '$lib/components/ErrorState.svelte';
@@ -122,7 +123,7 @@
 															href={`/kapitel/${encodeURIComponent(link.slug)}`}
 															class="rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2 py-0.5 text-xs text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
 														>
-															{link.label}
+															{cleanWikilinkLabel(link.label, link.slug)}
 														</a>
 													{/each}
 												</div>

@@ -12,6 +12,7 @@
 		Trash2
 	} from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
+	import { cleanChapterTitle } from '$lib/domain/format';
 	import { ERROR_CATEGORY_LABELS, SUBJECTS } from '$lib/domain/subjects';
 	import { currentIsoWeek, formatDateCh } from '$lib/domain/countdown';
 	import { computeNextSm2, formatIntervalLabel, type Sm2Rating } from '$lib/domain/sm2';
@@ -407,7 +408,7 @@
 									href={`/kapitel/${encodeURIComponent(activeCard.document_slug)}`}
 									class="hover:text-[var(--accent)] hover:underline"
 								>
-									{activeCard.document_slug.replace(/^\d{2}_/, '').replace(/_/g, ' ')}
+									{cleanChapterTitle(activeCard.document_slug).title}
 								</a>
 							{/if}
 						</span>

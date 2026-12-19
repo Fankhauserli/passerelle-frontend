@@ -6,6 +6,7 @@ import type {
 	StructuredFlashcard,
 	StructuredSection
 } from '$lib/types';
+import { cleanPodcastTitle, isSectionEmpty } from '$lib/domain/format';
 import { slugifyHeading, stripFrontmatter } from './obsidian';
 
 const CHAPTER_LAB_MAP: Array<{ match: RegExp; labs: string[] }> = [
@@ -60,8 +61,19 @@ export function parseStructuredChapter(chapter: ChapterDetail): StructuredChapte
 			...(chapter.structured.lab_ids || []),
 			...inferLabIdsForChapter(chapter.slug)
 		]);
+		const filteredSections = chapter.structured.sections.filter(
+			(s) =>
+				!isSectionEmpty(s.body_md, s.callouts?.length ?? 0) &&
+				!/^lernziele/i.test(s.heading) &&
+				!/^karteikarten|^flashcards|^active recall/i.test(s.heading)
+		);
 		return {
 			...chapter.structured,
+			sections: filteredSections,
+			linked_podcasts: (chapter.structured.linked_podcasts || []).map((p) => ({
+				episode_slug: p.episode_slug,
+				title: cleanPodcastTitle(p.episode_slug, p.title).title
+			})),
 			lab_ids: Array.from(mergedLabs)
 		};
 	}
@@ -80,8 +92,8 @@ export function parseStructuredChapter(chapter: ChapterDetail): StructuredChapte
 		const slug = m[1].trim();
 		if (!seenPodcasts.has(slug)) {
 			seenPodcasts.add(slug);
-			const epLabel = (m[2] || slug.replace(/_/g, ' ')).trim();
-			linked_podcasts.push({ episode_slug: slug, title: epLabel });
+			const cleanedInfo = cleanPodcastTitle(slug, m[2]);
+			linked_podcasts.push({ episode_slug: slug, title: cleanedInfo.title });
 		}
 	}
 
@@ -228,7 +240,7 @@ export function parseStructuredChapter(chapter: ChapterDetail): StructuredChapte
 		const raw = currentLines.join('\n').trim();
 		// Skip empty, Lernziele-only, or Flashcards-only sections (shown in dedicated Studio tabs)
 		if (
-			!raw ||
+			isSectionEmpty(raw, 0) ||
 			/^lernziele/i.test(currentHeading) ||
 			/^karteikarten|^flashcards|^active recall/i.test(currentHeading)
 		) {

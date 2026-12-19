@@ -14,7 +14,12 @@ class UiStore {
 	commandOpen = $state<boolean>(false);
 	lightbox = $state<LightboxPayload | null>(null);
 	mobileMenuOpen = $state<boolean>(false);
+	focusMode = $state<boolean>(false);
 	toasts = $state<ToastItem[]>([]);
+
+	toggleFocusMode(): void {
+		this.focusMode = !this.focusMode;
+	}
 
 	openCommand(): void {
 		this.commandOpen = true;

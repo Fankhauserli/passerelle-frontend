@@ -1,3 +1,5 @@
+import { cleanPodcastTitle, cleanWikilinkLabel } from '$lib/domain/format';
+
 export type CalloutType =
 	| 'question'
 	| 'success'
@@ -115,10 +117,9 @@ export function transformObsidianInline(source: string, mediaBaseUrl = ''): stri
 				const caption = escapeHtml((rawCaption || defaultCaption).trim());
 
 				if (filename.toLowerCase().endsWith('.mp3')) {
-					const epMatch = /^(EP\d{2})/i.exec(filename);
-					const epCode = epMatch ? epMatch[1].toUpperCase() : 'AUDIO';
+					const info = cleanPodcastTitle(filename, rawCaption);
 					const epSlug = filename.replace(/\.mp3$/i, '');
-					return `\n\n<button type="button" class="embed-audio-btn" data-audio-slug="${escapeHtml(epSlug)}" data-audio-file="${safeFile}" data-audio-title="${caption}"><span class="embed-audio-icon" aria-hidden="true">▶</span><span>${escapeHtml(epCode)}: ${caption}</span><span class="embed-audio-meta">Anhören</span></button>\n\n`;
+					return `\n\n<button type="button" class="embed-audio-btn" data-audio-slug="${escapeHtml(epSlug)}" data-audio-file="${safeFile}" data-audio-title="${escapeHtml(info.title)}"><span class="embed-audio-icon" aria-hidden="true">▶</span><span><strong>${escapeHtml(info.code)}</strong> ${escapeHtml(info.title)}</span><span class="embed-audio-meta">Anhören</span></button>\n\n`;
 				}
 
 				const src = `${mediaBaseUrl}/api/media/diagrams/${safeFile}`;
@@ -131,10 +132,7 @@ export function transformObsidianInline(source: string, mediaBaseUrl = ''): stri
 				const pipeIdx = unescaped.indexOf('|');
 				const target = (pipeIdx === -1 ? unescaped : unescaped.slice(0, pipeIdx)).trim();
 				const alias = (pipeIdx === -1 ? target.split('#')[0] : unescaped.slice(pipeIdx + 1)).trim();
-				const label = alias
-					.replace(/\.md$/i, '')
-					.replace(/^\d{2}_/, '')
-					.replace(/_/g, ' ');
+				const label = cleanWikilinkLabel(alias, target);
 				const href = resolveWikilinkHref(target);
 				return `<a class="wikilink" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
 			});

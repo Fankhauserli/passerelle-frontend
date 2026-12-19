@@ -80,7 +80,7 @@ function renderLatexToken(token: MathToken, mathErrors: string[]): string {
 			output: 'htmlAndMathml'
 		});
 		return token.display
-			? `<div class="math-block-plate" data-tex="${escapeHtml(token.tex)}">${rendered}</div>`
+			? `<div class="math-block-plate" data-tex="${escapeHtml(token.tex)}"><button type="button" class="math-copy-btn" data-copy-tex="${escapeHtml(token.tex)}" aria-label="LaTeX kopieren">LaTeX</button>${rendered}</div>`
 			: `<span class="math-inline">${rendered}</span>`;
 	} catch {
 		mathErrors.push(token.tex.slice(0, 80));
