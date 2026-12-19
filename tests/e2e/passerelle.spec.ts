@@ -10,7 +10,7 @@ const sampleChapterMd = (() => {
 			'utf8'
 		);
 	} catch {
-		return `## Ableitung\n\n$$f'(x_0) = \\lim_{h \\to 0} \\frac{f(x_0+h)-f(x_0)}{h}$$\n\n> [!question] Übung\n> Leite $f(x) = x^3$ ab.\n>\n> > [!success]- Lösung anzeigen\n> > $f'(x) = 3x^2$\n`;
+		return `## Ableitung\n\nDer Differentialquotient lautet $f'(x_0)$ für $x_0 \\in D_f$ mit $h \\to 0$:\n\n$$f'(x_0) = \\lim_{h \\to 0} \\frac{f(x_0+h)-f(x_0)}{h}$$\n\nBeispiele: $(x^n)' = nx^{n-1}$, $(e^x)' = e^x$, $(\\ln x)' = \\frac{1}{x}$.\n\n> [!question] Übung\n> Leite $f(x) = x^3$ ab.\n>\n> > [!success]- Lösung anzeigen\n> > $f'(x) = 3x^2$\n`;
 	}
 })();
 
