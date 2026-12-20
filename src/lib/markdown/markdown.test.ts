@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tokenizeMath } from './math-tokenizer';
 import { extractCallouts, resolveWikilinkHref, transformObsidianInline } from './obsidian';
-import { renderAcademicMarkdown } from './renderer';
+import { renderAcademicMarkdown, renderInlineMathText } from './renderer';
 import { sanitizeSearchSnippet } from './snippet';
 
 describe('Pre-Markdown Math Tokenizer', () => {
@@ -27,6 +27,46 @@ describe('Pre-Markdown Math Tokenizer', () => {
 		const src = 'Preis ist $50 und $20.\n\n`const x = "$a$";`\n\n```\n$notmath$\n```\n';
 		const { tokens } = tokenizeMath(src);
 		expect(tokens).toHaveLength(0);
+	});
+
+	it('keeps valid inline math that starts with digits or spaces (live DB regressions)', () => {
+		const cases = [
+			'$1 - 5\\,\\mu\\text{m}$',
+			'$0 \\cdot \\infty$',
+			'$10 - 50\\,\\mu\\text{m}$',
+			'$0 \\le a < b$',
+			'$7 - 10,\\text{nm}$',
+			'$3 : 1$',
+			'$2 \\times 3$'
+		];
+		for (const expr of cases) {
+			const { tokens, markdown } = tokenizeMath(`Text ${expr} Ende`);
+			expect(tokens, expr).toHaveLength(1);
+			expect(tokens[0].tex).toBe(expr.slice(1, -1));
+			expect(tokens[0].display).toBe(false);
+			expect(markdown).not.toContain('\\text');
+		}
+	});
+
+	it('still ignores currency patterns without math syntax', () => {
+		const cases = [
+			'Preis ist $50 und $20.',
+			'$5 and $10',
+			'Preis: $5.50',
+			'USD$5',
+			'$10 bis $20',
+			'Kosten $5 and 10$'
+		];
+		for (const src of cases) {
+			const { tokens } = tokenizeMath(src);
+			expect(tokens, src).toHaveLength(0);
+		}
+	});
+
+	it('preserves live numeric math like $3$ while rejecting adjacent currency digits', () => {
+		expect(tokenizeMath('um $3$ Einheiten').tokens).toHaveLength(1);
+		expect(tokenizeMath('um $3$ Einheiten').tokens[0].tex).toBe('3');
+		expect(tokenizeMath('$5$10').tokens).toHaveLength(0);
 	});
 });
 
@@ -79,6 +119,15 @@ describe('Full Academic Markdown Renderer', () => {
 		expect(res.html).not.toContain('callout-success" open');
 	});
 
+	it('renders live digit-leading formulas through the full KaTeX pipeline', () => {
+		const src = 'Klein: $1 - 5\\,\\mu\\text{m}$, Typ $0 \\cdot \\infty$ und $0 \\le a < b$.';
+		const res = renderAcademicMarkdown(src);
+		expect(res.mathErrors).toHaveLength(0);
+		expect(res.html).toContain('katex');
+		expect(res.html).not.toContain('$1 - 5');
+		expect(res.html).not.toContain('$0 \\cdot');
+	});
+
 	it('extracts Mermaid blocks without crashing', () => {
 		const src = '```mermaid\nflowchart TD\n  A[Start] --> B[Ziel]\n```';
 		const res = renderAcademicMarkdown(src);
@@ -91,6 +140,18 @@ describe('Full Academic Markdown Renderer', () => {
 		const src = '$\\href{javascript:alert(1)}{click}$';
 		const res = renderAcademicMarkdown(src);
 		expect(res.html).not.toContain('href="javascript:');
+	});
+
+	it('renders outline headings with inline math and escapes raw HTML', () => {
+		const html = renderInlineMathText('4.1 Tangente und Normale im Punkt $P(x_0 \\mid f(x_0))$');
+		expect(html).toContain('katex');
+		expect(html).not.toContain('$P(');
+		expect(html).not.toContain('math-block-plate');
+
+		const safe = renderInlineMathText('<img src=x onerror=alert(1)> $x^2$');
+		expect(safe).not.toContain('<img');
+		expect(safe).toContain('&lt;img');
+		expect(safe).toContain('katex');
 	});
 
 	it('sanitizes search highlight snippets allowing only bare <mark> tags', () => {

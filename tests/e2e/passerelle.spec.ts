@@ -1322,13 +1322,13 @@ test('Drill-Generator: Themen, Schwierigkeit, Lösungsweg-Waypoints, Scratchpad 
 		const rail = page.getByRole('complementary', { name: 'Themen' });
 		await expect(rail).toBeVisible();
 		await expect(rail.getByRole('heading', { name: 'Themen' })).toBeVisible();
-		await expect(rail.getByRole('tab')).toHaveCount(11);
+		await expect(rail.getByRole('tab')).toHaveCount(27);
 	} else {
 		await expect(page.getByRole('complementary', { name: 'Themen' })).toBeHidden();
 		await page.getByRole('button', { name: /Thema wechseln/ }).click();
 		const sheet = page.getByRole('dialog', { name: 'Thema wählen' });
 		await expect(sheet).toBeVisible();
-		await expect(sheet.getByRole('tab')).toHaveCount(11);
+		await expect(sheet.getByRole('tab')).toHaveCount(27);
 		await page.keyboard.press('Escape');
 		await expect(sheet).toHaveCount(0);
 	}

@@ -6,12 +6,28 @@ export type DrillFamilyId =
 	| 'integral'
 	| 'vektor'
 	| 'stochastik'
+	| 'algebra'
+	| 'funktionen'
+	| 'trigonometrie'
+	| 'folgen'
+	| 'stereometrie'
 	| 'physik-mech'
 	| 'physik-wellen'
 	| 'chemie-stoech'
 	| 'chemie-ph'
+	| 'chemie-atom'
+	| 'chemie-gleichgewicht'
+	| 'chemie-organik'
+	| 'chemie-iupac'
 	| 'bio-stammbaum'
-	| 'chemie-iupac';
+	| 'bio-zelle'
+	| 'bio-stoffwechsel'
+	| 'bio-mensch'
+	| 'bio-oeko-evo'
+	| 'geschichte'
+	| 'geografie'
+	| 'deutsch'
+	| 'englisch';
 
 export interface PedigreeNode {
 	id: string;
@@ -69,6 +85,18 @@ export const DRILL_DIFFICULTIES: Array<{ id: DrillDifficulty; label: string }> =
 
 export const DRILL_FAMILIES: DrillMeta[] = [
 	{
+		id: 'algebra',
+		label: 'Algebra & Gleichungen',
+		subjectSlug: 'mathematik',
+		shortDesc: 'Lineare/quadratische Gleichungen, Potenzen, Brüche & Systeme'
+	},
+	{
+		id: 'funktionen',
+		label: 'Funktionen & Funktionsklassen',
+		subjectSlug: 'mathematik',
+		shortDesc: 'Definitionsbereich, Transformationen, Verkettung & Umkehrfunktion'
+	},
+	{
 		id: 'ableitung',
 		label: 'Ableitungen',
 		subjectSlug: 'mathematik',
@@ -93,10 +121,28 @@ export const DRILL_FAMILIES: DrillMeta[] = [
 		shortDesc: 'Skalarprodukt, Betrag & Kreuzprodukt'
 	},
 	{
+		id: 'trigonometrie',
+		label: 'Trigonometrie & Geometrie',
+		subjectSlug: 'mathematik',
+		shortDesc: 'Sin/cos/tan, Einheitskreis, Sinus-/Kosinussatz & Gleichungen'
+	},
+	{
+		id: 'folgen',
+		label: 'Folgen, Reihen & Wachstum',
+		subjectSlug: 'mathematik',
+		shortDesc: 'Arithmetische/geometrische Folgen, Grenzwerte, Zins & Abnahme'
+	},
+	{
 		id: 'stochastik',
 		label: 'Stochastik',
 		subjectSlug: 'mathematik',
 		shortDesc: 'Binomialverteilung, E(X) & Bayes'
+	},
+	{
+		id: 'stereometrie',
+		label: 'Stereometrie, Planimetrie & Beweise',
+		subjectSlug: 'mathematik',
+		shortDesc: 'Volumen, Oberfläche, Pythagoras, Ähnlichkeit & Kehrsatz'
 	},
 	{
 		id: 'physik-mech',
@@ -111,16 +157,52 @@ export const DRILL_FAMILIES: DrillMeta[] = [
 		shortDesc: 'Wellen, Photonen, Induktion & Halbwertszeit'
 	},
 	{
+		id: 'chemie-atom',
+		label: 'Chemie: Atombau, Bindungen & Periodensystem',
+		subjectSlug: 'chemie',
+		shortDesc: 'Elektronenkonfiguration, Orbitale, VSEPR & Polarität'
+	},
+	{
 		id: 'chemie-stoech',
 		label: 'Chemie: Stöchiometrie & Gasgesetz',
 		subjectSlug: 'chemie',
 		shortDesc: 'n=m/M, Konzentration & pV=nRT'
 	},
 	{
+		id: 'chemie-gleichgewicht',
+		label: 'Chemie: Kinetik, Energetik & Gleichgewicht',
+		subjectSlug: 'chemie',
+		shortDesc: 'Reaktionsgeschwindigkeit, ΔH, Kc & Le Chatelier'
+	},
+	{
 		id: 'chemie-ph',
 		label: 'Chemie: pH, Puffer, Löslichkeit & Nernst',
 		subjectSlug: 'chemie',
-		shortDesc: 'pH-Werte, Henderson-Hasselbalch & Potenziale'
+		shortDesc: 'pH-Werte, Henderson-Hasselbalch, Redox & Potenziale'
+	},
+	{
+		id: 'chemie-organik',
+		label: 'Chemie: Organik, Biomoleküle & Kunststoffe',
+		subjectSlug: 'chemie',
+		shortDesc: 'Stoffklassen, Isomerie, Reaktionen & Polymere'
+	},
+	{
+		id: 'chemie-iupac',
+		label: 'Chemie: IUPAC-Nomenklatur',
+		subjectSlug: 'chemie',
+		shortDesc: 'Strukturformel benennen (Alkane bis Carbonsäuren)'
+	},
+	{
+		id: 'bio-zelle',
+		label: 'Biologie: Zellbiologie & Biomembranen',
+		subjectSlug: 'biologie',
+		shortDesc: 'Organellen, Osmose, Prokaryoten & Mikroskopie'
+	},
+	{
+		id: 'bio-stoffwechsel',
+		label: 'Biologie: Enzyme & Stoffwechsel',
+		subjectSlug: 'biologie',
+		shortDesc: 'Enzymkinetik, ATP, Zellatmung & Photosynthese'
 	},
 	{
 		id: 'bio-stammbaum',
@@ -129,10 +211,40 @@ export const DRILL_FAMILIES: DrillMeta[] = [
 		shortDesc: 'Interaktives Pedigree & Erbgang-Deduktion'
 	},
 	{
-		id: 'chemie-iupac',
-		label: 'Chemie: IUPAC-Nomenklatur',
-		subjectSlug: 'chemie',
-		shortDesc: 'Strukturformel benennen (Alkane bis Carbonsäuren)'
+		id: 'bio-mensch',
+		label: 'Biologie: Humanbiologie, Nerven & Immunsystem',
+		subjectSlug: 'biologie',
+		shortDesc: 'Kreislauf, Atmung, Organe, Nerven, Sinne & Immunabwehr'
+	},
+	{
+		id: 'bio-oeko-evo',
+		label: 'Biologie: Evolution & Ökologie',
+		subjectSlug: 'biologie',
+		shortDesc: 'Artbildung, Selektion, Hardy-Weinberg & Stoffkreisläufe'
+	},
+	{
+		id: 'geschichte',
+		label: 'Geschichte: Epochen & Quellenanalyse',
+		subjectSlug: 'geschichte',
+		shortDesc: 'Quellenanalyse, Revolutionen, Kriege & Schweizer Geschichte'
+	},
+	{
+		id: 'geografie',
+		label: 'Geografie: Systeme, Schweiz & Welt',
+		subjectSlug: 'geografie',
+		shortDesc: 'Plattentektonik, Klima, Schweiz, China & USA'
+	},
+	{
+		id: 'deutsch',
+		label: 'Deutsch: Literatur & Sprache',
+		subjectSlug: 'deutsch',
+		shortDesc: 'Epochen, Epik, Dramatik, Lyrik, Rhetorik & Schreiben'
+	},
+	{
+		id: 'englisch',
+		label: 'Englisch: Grammar, Writing & Skills',
+		subjectSlug: 'englisch',
+		shortDesc: 'Grammar C1, Reading, Academic Writing & Vocabulary'
 	}
 ];
 

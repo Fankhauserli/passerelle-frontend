@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseSectionBlocks } from './blocks';
+import { parseSectionBlocks, splitTableRow } from './blocks';
 import { parseStructuredChapter } from './studio-parser';
 import { disciplineForSubject } from '$lib/blocks/types';
 import type { ChapterDetail, StructuredSection } from '$lib/types';
@@ -153,6 +153,51 @@ describe('parseSectionBlocks', () => {
 
 		const cg = blocks.find((b) => b.type === 'concept_grid');
 		expect(cg && cg.type === 'concept_grid' ? cg.items.length : 0).toBe(3);
+	});
+
+	it('splits table rows without breaking pipes inside inline or display math', () => {
+		expect(splitTableRow('| Wert | $\\ln|x|$ |')).toEqual(['Wert', '$\\ln|x|$']);
+		expect(splitTableRow('| $\\ln|x|$ | $\\frac{a}{b}$ |')).toEqual([
+			'$\\ln|x|$',
+			'$\\frac{a}{b}$'
+		]);
+		expect(splitTableRow('| Wert | $$\\ln|x|$$ |')).toEqual(['Wert', '$$\\ln|x|$$']);
+		expect(splitTableRow('| Wert | $0 \\cdot \\infty$ |')).toEqual(['Wert', '$0 \\cdot \\infty$']);
+		expect(splitTableRow('| Wert | a \\| b |')).toEqual(['Wert', 'a | b']);
+		expect(splitTableRow('| Preis | $5 | 10 |')).toEqual(['Preis', '$5', '10']);
+	});
+
+	it('preserves math pipes in fallback Markdown tables', () => {
+		const md = ['| Wert | Formel |', '| --- | --- |', '| Für $x > 0$ | $\\ln|x|$ |'].join('\n');
+		const { blocks } = parseSectionBlocks(makeSection(md));
+		expect(blocks).toHaveLength(1);
+		expect(blocks[0].type).toBe('comparison_table');
+		if (blocks[0].type === 'comparison_table') {
+			expect(blocks[0].headers).toEqual(['Wert', 'Formel']);
+			expect(blocks[0].rows).toEqual([['Für $x > 0$', '$\\ln|x|$']]);
+		}
+	});
+
+	it('repairs already-split backend structured table cells containing math pipes', () => {
+		const blocks = [
+			{
+				type: 'comparison_table',
+				headers: ['Funktion', 'Für $x > 0$ (für $\\ln', 'x', '$ gilt ebenfalls $\\frac{1}{x}$)'],
+				rows: [['$x$', 'Für $x > 0$ (für $\\ln', 'x', '$ gilt ebenfalls $\\frac{1}{x}$)']]
+			}
+		] as unknown as StructuredSection['blocks'];
+		const res = parseSectionBlocks(makeSection('', { blocks }));
+		expect(res.blocks).toHaveLength(1);
+		expect(res.blocks[0].type).toBe('comparison_table');
+		if (res.blocks[0].type === 'comparison_table') {
+			expect(res.blocks[0].headers).toEqual([
+				'Funktion',
+				'Für $x > 0$ (für $\\ln|x|$ gilt ebenfalls $\\frac{1}{x}$)'
+			]);
+			expect(res.blocks[0].rows).toEqual([
+				['$x$', 'Für $x > 0$ (für $\\ln|x|$ gilt ebenfalls $\\frac{1}{x}$)']
+			]);
+		}
 	});
 
 	it('maps all 8 subjects to the 4 editorial disciplines', () => {

@@ -9,12 +9,12 @@
 	"plugins": {
 		"SplashScreen": {
 			"launchShowDuration": 1200,
-			"backgroundColor": "#F6F3EC",
+			"backgroundColor": "#EDF0EE",
 			"androidSplashResourceName": "splash"
 		},
 		"StatusBar": {
 			"style": "LIGHT",
-			"backgroundColor": "#F6F3EC"
+			"backgroundColor": "#EDF0EE"
 		}
 	}
 }

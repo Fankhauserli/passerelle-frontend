@@ -1,23 +1,115 @@
 import type { ContentBlock, KeyConceptItem, TimelineItem } from '$lib/blocks/types';
 import type { StructuredSection } from '$lib/types';
 
-function splitTableRow(line: string): string[] {
+function findTableMathClose(line: string, start: number, display: boolean): number {
+	for (let i = start; i < line.length; i++) {
+		if (line[i] === '\\') {
+			i++;
+			continue;
+		}
+		if (display) {
+			if (line[i] === '$' && line[i + 1] === '$') return i;
+		} else if (line[i] === '$') {
+			if (line[i + 1] === '$') return -1;
+			const prev = line[i - 1];
+			if (i > start && (prev === ' ' || prev === '\t')) return -1;
+			return i;
+		}
+	}
+	return -1;
+}
+
+export function splitTableRow(line: string): string[] {
 	const inner = line.trim().replace(/^\|/, '').replace(/\|$/, '');
 	const cells: string[] = [];
 	let current = '';
 	for (let i = 0; i < inner.length; i++) {
-		if (inner[i] === '\\' && inner[i + 1] === '|') {
+		const ch = inner[i];
+		if (ch === '\\' && inner[i + 1] === '|') {
 			current += '|';
 			i++;
-		} else if (inner[i] === '|') {
+		} else if (ch === '$') {
+			// Keep pipes inside `$...$` / `$$...$$` math inside the same cell.
+			if (inner[i + 1] === '$') {
+				const close = findTableMathClose(inner, i + 2, true);
+				if (close !== -1) {
+					current += inner.slice(i, close + 2);
+					i = close + 1;
+					continue;
+				}
+				current += '$$';
+				i++;
+				continue;
+			}
+			if (i + 1 < inner.length && !/\s/.test(inner[i + 1])) {
+				const close = findTableMathClose(inner, i + 1, false);
+				if (close !== -1) {
+					current += inner.slice(i, close + 1);
+					i = close;
+					continue;
+				}
+			}
+			current += ch;
+		} else if (ch === '|') {
 			cells.push(current.trim());
 			current = '';
 		} else {
-			current += inner[i];
+			current += ch;
 		}
 	}
 	cells.push(current.trim());
 	return cells;
+}
+
+/**
+ * Backend `structured.rs` versions prior to the math-aware splitter split bare
+ * `|` inside `$...$` math into extra cells (`$\ln` / `x` / `$`). Re-join
+ * fragments until inline/display math is balanced so already-stored
+ * `structured_json` tables render intact before the next content sync.
+ */
+function mergeUnbalancedMathCells(cells: string[]): string[] {
+	const out: string[] = [];
+	let i = 0;
+	while (i < cells.length) {
+		let cell = cells[i];
+		let open = unclosedMathDelimiter(cell);
+		while (open !== null && i + 1 < cells.length) {
+			cell += '|' + cells[i + 1];
+			i++;
+			open = unclosedMathDelimiter(cell);
+		}
+		out.push(cell);
+		i++;
+	}
+	return out;
+}
+
+function unclosedMathDelimiter(text: string): '$' | '$$' | null {
+	let state: '' | '$' | '$$' = '';
+	for (let i = 0; i < text.length; i++) {
+		const ch = text[i];
+		if (ch === '\\') {
+			i++;
+			continue;
+		}
+		if (ch !== '$') continue;
+		if (state === '') {
+			if (text[i + 1] === '$') {
+				state = '$$';
+				i++;
+			} else {
+				state = '$';
+			}
+		} else if (state === '$$') {
+			if (text[i + 1] === '$') {
+				state = '';
+				i++;
+			}
+		} else if (text[i + 1] !== '$') {
+			state = '';
+		}
+	}
+	return state === '' ? null : state;
 }
 
 function isTableSeparator(line: string): boolean {
@@ -225,9 +317,14 @@ function normalizeRawBlock(
 				: null;
 		}
 		case 'comparison_table': {
-			const headers = Array.isArray(raw.headers) ? raw.headers.map((h) => String(h ?? '')) : [];
+			const headers = mergeUnbalancedMathCells(
+				Array.isArray(raw.headers) ? raw.headers.map((h) => String(h ?? '')) : []
+			);
 			const rows = Array.isArray(raw.rows)
-				? raw.rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? '')) : []))
+				? raw.rows.map((r) => {
+						const cells = Array.isArray(r) ? r.map((c) => String(c ?? '')) : [];
+						return cells.length > headers.length ? mergeUnbalancedMathCells(cells) : cells;
+					})
 				: [];
 			return headers.length > 0
 				? {

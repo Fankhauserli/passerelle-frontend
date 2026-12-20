@@ -9,6 +9,17 @@ export interface TokenizeMathResult {
 	tokens: MathToken[];
 }
 
+const MATH_SYNTAX_RE =
+	/\\|[{}^_]|[=<>≤≥≠≈≡→←↔⇒⇔·×÷±∓∞∑∏∫√∂∇∆|°′″%‰]|[\u0370-\u03ff]|\d\s*[-+*/:–−]\s*\d|(?:^|\s)[A-Za-z](?:\s|$)/;
+
+/**
+ * True when a `$...$` candidate contains clear LaTeX/math syntax rather than
+ * plain prose/currency text. Used only to override the currency heuristic.
+ */
+function hasMathSyntax(tex: string): boolean {
+	return MATH_SYNTAX_RE.test(tex);
+}
+
 /**
  * Pre-Markdown math tokenizer protecting $$...$$ and $...$ formulas BEFORE
  * Marked runs so underscores (`_`), double backslashes (`\\`), asterisks (`*`),
@@ -100,11 +111,16 @@ export function tokenizeMath(source: string): TokenizeMathResult {
 					const tex = source.slice(i + 1, closeIdx);
 					const prev = source[i - 1];
 					const afterClose = source[closeIdx + 1];
-					// Avoid currency false positives like "$5 and $10" or "USD$5"
-					const looksLikeCurrency =
-						/^\d+([.,]\d+)?\s/.test(tex) ||
-						(prev !== undefined && /[0-9]/.test(prev)) ||
-						(afterClose !== undefined && /[0-9]/.test(afterClose));
+					// Avoid currency false positives like "$5 and $10", "$5.50", "USD$5"
+					// or "$10 bis $20", while still accepting valid math that merely
+					// starts with digits/space (e.g. "$1 - 5\,\mu\text{m}$").
+					const hasMath = hasMathSyntax(tex);
+					const startsLikeCurrency = /^\d+(?:[.,'’]\d+)?\s/.test(tex) && !hasMath;
+					const adjacentCurrency =
+						!hasMath &&
+						((prev !== undefined && /[0-9]/.test(prev)) ||
+							(afterClose !== undefined && /[0-9]/.test(afterClose)));
+					const looksLikeCurrency = startsLikeCurrency || adjacentCurrency;
 					if (!looksLikeCurrency && tex.length > 0) {
 						out.push(makePlaceholder(tex, false));
 						i = closeIdx + 1;

@@ -22,6 +22,7 @@
 	let railEl = $state<HTMLElement | null>(null);
 
 	const currentMeta = $derived(DRILL_FAMILY_BY_ID[selected] ?? DRILL_SUBJECT_GROUPS[0].families[0]);
+	const familyCount = DRILL_SUBJECT_GROUPS.reduce((n, group) => n + group.families.length, 0);
 	const triggerLabel = $derived(
 		`${familyShortLabel(currentMeta)} · ${subjectNameForFamily(currentMeta)}`
 	);
@@ -70,7 +71,7 @@
 		<h2 id="drill-themen-titel" class="font-editorial text-lg font-semibold text-[var(--fg)]">
 			Themen
 		</h2>
-		<p class="mt-0.5 text-xs text-[var(--fg-muted)]">11 Aufgabentypen nach Fach</p>
+		<p class="mt-0.5 text-xs text-[var(--fg-muted)]">{familyCount} Aufgabentypen nach Fach</p>
 
 		<div
 			bind:this={railEl}
@@ -162,7 +163,7 @@
 					>
 						Thema wählen
 					</h2>
-					<p class="mt-0.5 text-xs text-[var(--fg-muted)]">11 Aufgabentypen nach Fach</p>
+					<p class="mt-0.5 text-xs text-[var(--fg-muted)]">{familyCount} Aufgabentypen nach Fach</p>
 				</div>
 				<button
 					type="button"

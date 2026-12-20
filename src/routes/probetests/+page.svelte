@@ -18,11 +18,20 @@
 		{ n: 4, label: 'Prüfen', href: '/probetests' }
 	];
 
-	const totalAttempts = $derived(exams.reduce((sum, exam) => sum + exam.attempt_count, 0));
+	function latestGradeFor(exam: ProbetestSummary): number | null {
+		const attempt = exam.latest_attempt;
+		const attemptGrade = attempt?.final_grade ?? attempt?.written_grade ?? null;
+		if (attemptGrade !== null) return attemptGrade;
+		// Defensive fallback for older API payloads that omit latest_attempt.
+		if ((exam.attempt_count ?? 0) > 0 && exam.best_grade != null) return exam.best_grade;
+		return null;
+	}
+
+	const totalAttempts = $derived(exams.reduce((sum, exam) => sum + (exam.attempt_count ?? 0), 0));
 	const passedExams = $derived(
 		exams.filter((exam) => {
-			const grade = exam.latest_attempt?.final_grade ?? exam.latest_attempt?.written_grade;
-			return grade !== null && grade !== undefined && grade >= 4;
+			const grade = latestGradeFor(exam);
+			return grade !== null && grade >= 4;
 		}).length
 	);
 
@@ -142,11 +151,13 @@
 			</p>
 		{:else}
 			<ul class="divide-y divide-[var(--border)] border-b border-[var(--border-strong)]">
-				{#each exams as exam (exam.slug)}
+				{#each exams as exam, idx (exam.slug)}
 					{@const title = formatCleanTitle(exam.title, exam.slug)}
 					{@const area = PRUEFUNGSBEREICHE.find((item) => item.key === exam.pruefungsbereich)}
-					{@const latestGrade =
-						exam.latest_attempt?.final_grade ?? exam.latest_attempt?.written_grade ?? null}
+					{@const sortOrder = String(exam.sort_order ?? idx + 1).padStart(2, '0')}
+					{@const attemptCount = exam.attempt_count ?? 0}
+					{@const bestGrade = exam.best_grade ?? null}
+					{@const latestGrade = latestGradeFor(exam)}
 					{@const passed = latestGrade !== null && latestGrade >= 4}
 					<li>
 						<article
@@ -157,7 +168,7 @@
 									class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--fg-muted)]"
 								>
 									<span class="font-editorial font-bold text-[var(--accent)]">
-										{String(exam.sort_order).padStart(2, '0')}
+										{sortOrder}
 									</span>
 									<span class="h-1 w-1 bg-[var(--border-strong)]" aria-hidden="true"></span>
 									<span>{area?.label ?? exam.pruefungsbereich}</span>
@@ -188,8 +199,8 @@
 										</span>
 									{/if}
 									<span>
-										{exam.attempt_count}
-										{exam.attempt_count === 1 ? 'Versuch' : 'Versuche'}
+										{attemptCount}
+										{attemptCount === 1 ? 'Versuch' : 'Versuche'}
 									</span>
 								</div>
 							</div>
@@ -219,18 +230,18 @@
 										</div>
 										<div class="mt-1 text-[11px] text-[var(--fg-muted)]">Noch offen</div>
 									{/if}
-									{#if exam.best_grade !== null}
+									{#if bestGrade !== null}
 										<div class="mt-0.5 text-[11px] text-[var(--fg-muted)]">
-											Beste: {formatGrade(exam.best_grade)}
+											Beste: {formatGrade(bestGrade)}
 										</div>
 									{/if}
 								</div>
 								<a
 									href={`/probetests/${encodeURIComponent(exam.slug)}`}
-									class={`btn shrink-0 ${exam.attempt_count > 0 ? 'btn-secondary' : 'btn-primary'}`}
-									aria-label={`${exam.attempt_count > 0 ? 'Probetest wiederholen' : 'Probetest starten'}: ${title}`}
+									class={`btn shrink-0 ${attemptCount > 0 ? 'btn-secondary' : 'btn-primary'}`}
+									aria-label={`${attemptCount > 0 ? 'Probetest wiederholen' : 'Probetest starten'}: ${title}`}
 								>
-									{exam.attempt_count > 0 ? 'Wiederholen' : 'Starten'}
+									{attemptCount > 0 ? 'Wiederholen' : 'Starten'}
 									<ArrowRight size={15} strokeWidth={1.8} />
 								</a>
 							</div>

@@ -289,7 +289,7 @@ export function genChemiePh(diff: DrillDifficulty, rng: Rng): DrillQuestion {
 			numericAnswer: newPh,
 			tolerance: 0.01,
 			stepsMd: [
-				`Verdünnung um den Faktor ${factor} senkt $[\\text{H}_3\\text{O}^+]$ um den Faktor ${factor}$.`,
+				`Verdünnung um den Faktor ${factor} senkt $[\\text{H}_3\\text{O}^+]$ um den Faktor ${factor}.`,
 				`Der pH-Wert steigt um $\\log_{10}(${factor}) = ${delta}$: neuer pH $= ${startPh} + ${delta} = ${newPh}$.`
 			],
 			solutionSummaryMd: `$$\\text{pH}_{\\text{neu}} = ${newPh}$$`
@@ -371,7 +371,67 @@ export function genChemiePh(diff: DrillDifficulty, rng: Rng): DrillQuestion {
 		};
 	}
 
-	const variant = pick(rng, ['nernst', 'loeslichkeitsprodukt', 'neutralisation'] as const);
+	const variant = pick(rng, ['redox', 'nernst', 'loeslichkeitsprodukt', 'neutralisation'] as const);
+
+	if (variant === 'redox') {
+		const cells = [
+			{
+				cathode: '\\text{Cu}^{2+}/\\text{Cu}',
+				eCat: 0.34,
+				anode: '\\text{Zn}^{2+}/\\text{Zn}',
+				eAn: -0.76
+			},
+			{
+				cathode: '\\text{Ag}^{+}/\\text{Ag}',
+				eCat: 0.8,
+				anode: '\\text{Zn}^{2+}/\\text{Zn}',
+				eAn: -0.76
+			},
+			{
+				cathode: '\\text{Cu}^{2+}/\\text{Cu}',
+				eCat: 0.34,
+				anode: '\\text{Mg}^{2+}/\\text{Mg}',
+				eAn: -2.37
+			},
+			{
+				cathode: '\\text{Ag}^{+}/\\text{Ag}',
+				eCat: 0.8,
+				anode: '\\text{Cu}^{2+}/\\text{Cu}',
+				eAn: 0.34
+			},
+			{
+				cathode: '\\text{Fe}^{3+}/\\text{Fe}^{2+}',
+				eCat: 0.77,
+				anode: '\\text{Zn}^{2+}/\\text{Zn}',
+				eAn: -0.76
+			},
+			{
+				cathode: '\\text{Sn}^{2+}/\\text{Sn}',
+				eCat: -0.14,
+				anode: '\\text{Zn}^{2+}/\\text{Zn}',
+				eAn: -0.76
+			}
+		];
+		const c = pick(rng, cells);
+		const ans = roundTo(c.eCat - c.eAn, 2);
+		return {
+			id,
+			family: 'chemie-ph',
+			subjectSlug: 'chemie',
+			difficulty: diff,
+			title: 'Redox: Zellspannung berechnen',
+			promptMd: `In einer galvanischen Zelle wird an der Kathode das Redoxpaar $${c.cathode}$ ($E^0 = ${c.eCat}\\,\\text{V}$) und an der Anode $${c.anode}$ ($E^0 = ${c.eAn}\\,\\text{V}$) eingesetzt. Berechne die Zellspannung $E_{\\text{Zelle}}^0$ in V (2 Dezimalstellen).`,
+			answerKind: 'numeric',
+			unit: 'V',
+			numericAnswer: ans,
+			tolerance: 0.02,
+			stepsMd: [
+				'$E_{\\text{Zelle}}^0 = E_{\\text{Kathode}}^0 - E_{\\text{Anode}}^0$.',
+				`$E_{\\text{Zelle}}^0 = ${c.eCat} - (${c.eAn}) = ${ans}\\,\\text{V}$.`
+			],
+			solutionSummaryMd: `$E_{\\text{Zelle}}^0 = ${ans}\\,\\text{V}$`
+		};
+	}
 
 	if (variant === 'nernst') {
 		const e0 = pick(rng, [0.34, -0.76, 0.8]);

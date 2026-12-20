@@ -96,11 +96,15 @@ export function cleanPodcastTitle(
 	const epFromSlug = /(EP\d{2})/i.exec(slugOrCode || '') ?? /(EP\d{2})/i.exec(src);
 	const code = epFromSlug ? epFromSlug[1].toUpperCase() : 'EP';
 
-	let body = src
-		.replace(/^EP\d{2}[\s_:–-]*/i, '')
-		.replace(/_/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim();
+	let body = src.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+
+	// Strip redundant leading episode labels like "Podcast EP01:" or
+	// "EP01 – Podcast EP01:" because the UI already shows the EPxx code.
+	const epPrefixRe =
+		/^(?:Podcast\s+EP\d{2}|EP\d{2}(?:\s*[–—-]\s*Podcast\s+EP\d{2})?)\s*[:–—-]*\s*/i;
+	while (epPrefixRe.test(body)) {
+		body = body.replace(epPrefixRe, '').trim();
+	}
 
 	// Remove trailing redundant "und Integral" double separators or numeric chapter markers like "01 "
 	body = body.replace(/^\d{2}\s+/, '').trim();

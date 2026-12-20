@@ -130,6 +130,23 @@ function renderChunk(
 }
 
 /**
+ * Safely renders a short inline text fragment (e.g. chapter outline headings)
+ * containing optional `$...$` math. Plain text is HTML-escaped, KaTeX runs with
+ * `trust: false`, and display delimiters are flattened to inline output so no
+ * block wrappers can break compact layouts.
+ */
+export function renderInlineMathText(source: string, mathErrors?: string[]): string {
+	const errors: string[] = mathErrors ?? [];
+	const { markdown, tokens } = tokenizeMath(source ?? '');
+	let html = escapeHtml(markdown);
+	for (const token of tokens) {
+		const rendered = renderLatexToken({ ...token, display: false }, errors);
+		html = html.split(token.id).join(rendered);
+	}
+	return html;
+}
+
+/**
  * Full safe academic Markdown pipeline:
  * 1. Strip frontmatter & neutralize dataview blocks.
  * 2. Tokenize ALL $$...$$ and $...$ math BEFORE Markdown parsing.

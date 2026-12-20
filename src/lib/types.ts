@@ -249,7 +249,7 @@ export interface ProbetestSection {
 
 export interface ProbetestAttempt {
 	id: string;
-	document_slug: string;
+	document_slug?: string | null;
 	started_at: string;
 	completed_at: string | null;
 	elapsed_seconds: number;
@@ -273,8 +273,9 @@ export interface ProbetestSummary {
 	oral_exam_minutes: number | null;
 	sections: ProbetestSection[];
 	allowed_aids: string[];
-	sort_order: number;
-	latest_attempt: ProbetestAttempt | null;
+	/** Optional for older detail payloads; list_probetests always returns it. */
+	sort_order?: number;
+	latest_attempt?: ProbetestAttempt | null;
 	best_grade: number | null;
 	attempt_count: number;
 }

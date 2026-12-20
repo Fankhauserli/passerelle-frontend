@@ -34,12 +34,15 @@
 
 	const KIND_OPTIONS: KindOption[] = [
 		{ value: 'chapter', label: 'Kapitel', singular: 'Kapitel' },
+		{ value: 'moc', label: 'Übersichten', singular: 'Übersicht' },
+		{ value: 'dashboard', label: 'Dashboard', singular: 'Dashboard' },
 		{ value: 'probetest', label: 'Probetests', singular: 'Probetest' },
 		{ value: 'podcast', label: 'Podcasts', singular: 'Podcast' },
 		{ value: 'transcript', label: 'Transkripte', singular: 'Transkript' },
 		{ value: 'exercise', label: 'Übungen', singular: 'Übung' },
 		{ value: 'flashcard', label: 'Karteikarten', singular: 'Karteikarte' },
 		{ value: 'diagram', label: 'Grafiken', singular: 'Grafik' },
+		{ value: 'welcome', label: 'Willkommen', singular: 'Willkommen' },
 		{ value: 'note', label: 'Notizen', singular: 'Notiz' }
 	];
 	const KIND_ORDER = KIND_OPTIONS.map((k) => k.value);
@@ -58,12 +61,17 @@
 		return KIND_BY_VALUE.has(value);
 	}
 
+	function fallbackKindLabel(kind: string): string {
+		const text = kind.replace(/[_-]+/g, ' ').trim();
+		return text ? text.charAt(0).toUpperCase() + text.slice(1) : 'Sonstiges';
+	}
+
 	function kindLabel(kind: string): string {
-		return KIND_BY_VALUE.get(kind)?.singular ?? kind;
+		return KIND_BY_VALUE.get(kind)?.singular ?? fallbackKindLabel(kind);
 	}
 
 	function kindSectionLabel(kind: string): string {
-		return KIND_BY_VALUE.get(kind)?.label ?? kind;
+		return KIND_BY_VALUE.get(kind)?.label ?? fallbackKindLabel(kind);
 	}
 
 	function subjectName(slug: string | null | undefined): string {

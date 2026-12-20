@@ -45,6 +45,43 @@ describe('display formatting helpers (zero raw Obsidian slugs)', () => {
 		});
 	});
 
+	it('strips redundant Podcast EPxx prefixes from live podcast titles', () => {
+		expect(
+			cleanPodcastTitle(
+				'EP01_Biologie_Zelle_und_Stoffwechsel',
+				'Podcast EP01: Zelle, Osmose, Enzyme, Zellatmung & Photosynthese'
+			)
+		).toEqual({
+			code: 'EP01',
+			title: 'Zelle, Osmose, Enzyme, Zellatmung & Photosynthese'
+		});
+		expect(
+			cleanPodcastTitle(
+				'EP08_Mathematik_Analysis_Differential_und_Integral',
+				'EP08 – Podcast EP08: Analysis – Ableiten & Integrieren'
+			)
+		).toEqual({
+			code: 'EP08',
+			title: 'Analysis – Ableiten & Integrieren'
+		});
+		expect(
+			cleanPodcastTitle('EP17_Geschichte', 'Podcast EP17: Kapitel 1: Historische Methodik')
+		).toEqual({
+			code: 'EP17',
+			title: 'Kapitel 1: Historische Methodik'
+		});
+		// E2E compatibility titles without the redundant prefix keep working.
+		expect(
+			cleanPodcastTitle('EP01_Biologie_Zelle_und_Stoffwechsel', 'Biologie: Zelle & Stoffwechsel')
+		).toEqual({ code: 'EP01', title: 'Zelle & Stoffwechsel' });
+		expect(
+			cleanPodcastTitle(
+				'EP08_Mathematik_Analysis_Differential_und_Integral',
+				'Mathematik: Analysis – Ableiten & Integrieren'
+			)
+		).toEqual({ code: 'EP08', title: 'Analysis – Ableiten & Integrieren' });
+	});
+
 	it('detects empty or horizontal-rule-only sections', () => {
 		expect(isSectionEmpty('')).toBe(true);
 		expect(isSectionEmpty('   \n---\n   ')).toBe(true);

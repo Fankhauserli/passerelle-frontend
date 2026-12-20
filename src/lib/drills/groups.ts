@@ -7,9 +7,18 @@ export interface DrillSubjectGroup {
 	families: DrillMeta[];
 }
 
-const SUBJECT_ORDER = ['mathematik', 'physik', 'chemie', 'biologie'];
+const SUBJECT_ORDER = [
+	'mathematik',
+	'physik',
+	'chemie',
+	'biologie',
+	'geschichte',
+	'geografie',
+	'deutsch',
+	'englisch'
+];
 
-/** All 11 drill families grouped by subject, in the order subjects first appear. */
+/** All 27 drill families grouped by the 8 subjects, in the school subject order. */
 export const DRILL_SUBJECT_GROUPS: DrillSubjectGroup[] = (() => {
 	const groups = new Map<string, DrillSubjectGroup>();
 	for (const fam of DRILL_FAMILIES) {

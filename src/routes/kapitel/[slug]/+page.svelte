@@ -60,6 +60,7 @@
 		StructuredExercise
 	} from '$lib/types';
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
+	import { renderInlineMathText } from '$lib/markdown/renderer';
 	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import StatusBadge from '$lib/components/StatusBadge.svelte';
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
@@ -1021,7 +1022,7 @@
 												href={`#${sec.id}`}
 												class="block truncate py-0.5 text-xs text-[var(--fg-muted)] hover:text-[var(--accent)]"
 											>
-												{sec.heading}
+												{@html renderInlineMathText(sec.heading)}
 											</a>
 										</li>
 									{/each}

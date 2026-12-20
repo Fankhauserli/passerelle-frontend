@@ -8,10 +8,11 @@ import {
 	getOidcProjectId,
 	isNativePlatform
 } from '$lib/config';
-import { generatePkcePair } from './pkce';
+import { generatePkcePair, generateRandomString } from './pkce';
 
 const TOKEN_STORAGE_KEY = 'passerelle_native_tokens';
 const PKCE_STATE_KEY = 'passerelle_native_pkce';
+const ID_TOKEN_LEEWAY_SECONDS = 60;
 
 export interface NativeTokens {
 	access_token: string;
@@ -19,9 +20,189 @@ export interface NativeTokens {
 	expires_at: number;
 }
 
-interface PendingPkce {
+export interface PendingPkce {
 	codeVerifier: string;
 	state: string;
+	nonce: string;
+}
+
+export interface IdTokenValidationOptions {
+	expectedNonce: string;
+	expectedIssuer: string;
+	expectedAudience: string;
+	nowMs?: number;
+	leewaySeconds?: number;
+}
+
+const BASE64URL_RE = /^[A-Za-z0-9_-]+$/;
+
+/** Generate a CSPRNG nonce (32 bytes, base64url without padding). */
+export function generateOidcNonce(): string {
+	return generateRandomString(32);
+}
+
+function base64UrlDecodeToString(segment: string): string {
+	if (!segment || !BASE64URL_RE.test(segment) || segment.length % 4 === 1) {
+		throw new Error('Native OIDC ID token malformed');
+	}
+	const padded = segment + '='.repeat((4 - (segment.length % 4)) % 4);
+	let binary: string;
+	try {
+		binary = atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
+	} catch {
+		throw new Error('Native OIDC ID token malformed');
+	}
+	const bytes = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i++) {
+		bytes[i] = binary.charCodeAt(i);
+	}
+	try {
+		return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+	} catch {
+		throw new Error('Native OIDC ID token malformed');
+	}
+}
+
+function parseJsonObject(segment: string): Record<string, unknown> {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(base64UrlDecodeToString(segment));
+	} catch (err) {
+		if (err instanceof Error && err.message === 'Native OIDC ID token malformed') throw err;
+		throw new Error('Native OIDC ID token malformed', { cause: err });
+	}
+	if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+		throw new Error('Native OIDC ID token malformed');
+	}
+	return parsed as Record<string, unknown>;
+}
+
+/**
+ * Decode and validate the claims of a native OIDC ID token.
+ *
+ * This validates the `nonce` binding plus `iss`, `aud`, `exp` and (when present)
+ * `nbf` against the configured issuer/client. It does not verify the JWT
+ * signature locally; API calls still require an access token verified by the
+ * backend against Zitadel's JWKS, and the ID token is only used as local
+ * defense-in-depth for the login response.
+ */
+export function validateNativeIdToken(
+	idToken: string | null | undefined,
+	options: IdTokenValidationOptions
+): Record<string, unknown> {
+	if (
+		typeof idToken !== 'string' ||
+		!idToken ||
+		typeof options.expectedNonce !== 'string' ||
+		!options.expectedNonce ||
+		typeof options.expectedIssuer !== 'string' ||
+		!options.expectedIssuer ||
+		typeof options.expectedAudience !== 'string' ||
+		!options.expectedAudience
+	) {
+		throw new Error('Native OIDC ID token missing');
+	}
+
+	const parts = idToken.split('.');
+	if (parts.length !== 3 || !parts[2] || !BASE64URL_RE.test(parts[2])) {
+		throw new Error('Native OIDC ID token malformed');
+	}
+	const header = parseJsonObject(parts[0]);
+	if (typeof header.alg !== 'string' || !header.alg || header.alg.toLowerCase() === 'none') {
+		throw new Error('Native OIDC ID token malformed');
+	}
+	const claims = parseJsonObject(parts[1]);
+
+	if (claims.nonce !== options.expectedNonce) {
+		throw new Error('Native OIDC ID token nonce mismatch');
+	}
+	if (claims.iss !== options.expectedIssuer) {
+		throw new Error('Native OIDC ID token issuer mismatch');
+	}
+
+	const aud = claims.aud;
+	const audienceMatches =
+		(typeof aud === 'string' && aud === options.expectedAudience) ||
+		(Array.isArray(aud) &&
+			aud.length > 0 &&
+			aud.every((entry) => typeof entry === 'string') &&
+			aud.includes(options.expectedAudience));
+	if (!audienceMatches) {
+		throw new Error('Native OIDC ID token audience mismatch');
+	}
+
+	const nowSec = (options.nowMs ?? Date.now()) / 1000;
+	const leeway = options.leewaySeconds ?? ID_TOKEN_LEEWAY_SECONDS;
+	if (typeof claims.exp !== 'number' || !Number.isFinite(claims.exp)) {
+		throw new Error('Native OIDC ID token expired');
+	}
+	if (nowSec >= claims.exp + leeway) {
+		throw new Error('Native OIDC ID token expired');
+	}
+	if (claims.nbf !== undefined) {
+		if (typeof claims.nbf !== 'number' || !Number.isFinite(claims.nbf)) {
+			throw new Error('Native OIDC ID token not yet valid');
+		}
+		if (nowSec + leeway < claims.nbf) {
+			throw new Error('Native OIDC ID token not yet valid');
+		}
+	}
+
+	return claims;
+}
+
+/** Parse stored PKCE pending state; old entries without a nonce fail closed. */
+export function parsePendingPkce(raw: string | null | undefined): PendingPkce | null {
+	if (typeof raw !== 'string' || !raw) return null;
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+	if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+	const candidate = parsed as Partial<PendingPkce>;
+	if (
+		typeof candidate.codeVerifier !== 'string' ||
+		!candidate.codeVerifier ||
+		typeof candidate.state !== 'string' ||
+		!candidate.state ||
+		typeof candidate.nonce !== 'string' ||
+		!candidate.nonce
+	) {
+		return null;
+	}
+	return {
+		codeVerifier: candidate.codeVerifier,
+		state: candidate.state,
+		nonce: candidate.nonce
+	};
+}
+
+export function buildNativeAuthorizeUrl(options: {
+	issuer: string;
+	clientId: string;
+	projectId: string;
+	state: string;
+	nonce: string;
+	codeChallenge: string;
+}): string {
+	const scopes = ['openid', 'profile', 'email', 'offline_access'];
+	if (options.projectId) {
+		scopes.push(`urn:zitadel:iam:org:project:id:${options.projectId}:aud`);
+		scopes.push('urn:zitadel:iam:org:projects:roles');
+	}
+	const params = new URLSearchParams({
+		client_id: options.clientId,
+		redirect_uri: APP_REDIRECT_URI,
+		response_type: 'code',
+		scope: scopes.join(' '),
+		state: options.state,
+		nonce: options.nonce,
+		code_challenge: options.codeChallenge,
+		code_challenge_method: 'S256'
+	});
+	return `${options.issuer.replace(/\/+$/, '')}/oauth/v2/authorize?${params.toString()}`;
 }
 
 let listenerRegistered = false;
@@ -78,7 +259,10 @@ export async function clearNativeTokens(): Promise<void> {
 	await secureRemove(PKCE_STATE_KEY);
 }
 
-async function exchangeCodeForTokens(code: string, codeVerifier: string): Promise<NativeTokens> {
+async function exchangeCodeForTokens(
+	code: string,
+	codeVerifier: string
+): Promise<{ tokens: NativeTokens; idToken?: string }> {
 	const issuer = getOidcIssuer();
 	const clientId = getOidcMobileClientId();
 	const body = new URLSearchParams({
@@ -101,12 +285,16 @@ async function exchangeCodeForTokens(code: string, codeVerifier: string): Promis
 		access_token: string;
 		refresh_token?: string;
 		expires_in?: number;
+		id_token?: string;
 	};
 	const expiresInSec = typeof data.expires_in === 'number' ? data.expires_in : 3600;
 	return {
-		access_token: data.access_token,
-		refresh_token: data.refresh_token,
-		expires_at: Date.now() + expiresInSec * 1000
+		tokens: {
+			access_token: data.access_token,
+			refresh_token: data.refresh_token,
+			expires_at: Date.now() + expiresInSec * 1000
+		},
+		idToken: data.id_token
 	};
 }
 
@@ -173,27 +361,21 @@ export async function startNativeOidcLogin(): Promise<void> {
 	const clientId = getOidcMobileClientId();
 	const projectId = getOidcProjectId();
 	const { codeVerifier, codeChallenge, state } = await generatePkcePair();
+	const nonce = generateOidcNonce();
 
-	const pending: PendingPkce = { codeVerifier, state };
+	const pending: PendingPkce = { codeVerifier, state, nonce };
 	await secureSet(PKCE_STATE_KEY, JSON.stringify(pending));
 
-	const scopes = ['openid', 'profile', 'email', 'offline_access'];
-	if (projectId) {
-		scopes.push(`urn:zitadel:iam:org:project:id:${projectId}:aud`);
-		scopes.push('urn:zitadel:iam:org:projects:roles');
-	}
-
-	const params = new URLSearchParams({
-		client_id: clientId,
-		redirect_uri: APP_REDIRECT_URI,
-		response_type: 'code',
-		scope: scopes.join(' '),
+	const authorizeUrl = buildNativeAuthorizeUrl({
+		issuer,
+		clientId,
+		projectId,
 		state,
-		code_challenge: codeChallenge,
-		code_challenge_method: 'S256'
+		nonce,
+		codeChallenge
 	});
 
-	await Browser.open({ url: `${issuer}/oauth/v2/authorize?${params.toString()}` });
+	await Browser.open({ url: authorizeUrl });
 }
 
 export async function registerNativeAuthListener(onAuthChanged: () => void): Promise<void> {
@@ -229,10 +411,15 @@ export async function registerNativeAuthListener(onAuthChanged: () => void): Pro
 			await secureRemove(PKCE_STATE_KEY);
 			if (!value) return;
 
-			const pending = JSON.parse(value) as PendingPkce;
-			if (!pending.state || pending.state !== returnedState) return;
+			const pending = parsePendingPkce(value);
+			if (!pending || pending.state !== returnedState) return;
 
-			const tokens = await exchangeCodeForTokens(code, pending.codeVerifier);
+			const { tokens, idToken } = await exchangeCodeForTokens(code, pending.codeVerifier);
+			validateNativeIdToken(idToken, {
+				expectedNonce: pending.nonce,
+				expectedIssuer: getOidcIssuer(),
+				expectedAudience: getOidcMobileClientId()
+			});
 			await saveTokens(tokens);
 			onAuthChangedCallback?.();
 		} catch {

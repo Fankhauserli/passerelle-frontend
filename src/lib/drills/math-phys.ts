@@ -592,7 +592,7 @@ export function genIntegral(diff: DrillDifficulty, rng: Rng): DrillQuestion {
 			tolerance: 0.01,
 			stepsMd: [
 				`Mittelwert: $\\bar f = \\frac{1}{${U}}\\int_0^{${U}} (${a}x${signedTerm(b)})\\,dx$.`,
-				`$\\int_0^{${U}} (${a}x${signedTerm(b)})\\,dx = ${integral}$; Division durch ${U} ergibt ${ans}$.`
+				`$\\int_0^{${U}} (${a}x${signedTerm(b)})\\,dx = ${integral}$; Division durch ${U} ergibt $${ans}$.`
 			],
 			solutionSummaryMd: `$\\bar f = ${ans}$`
 		};
@@ -658,7 +658,7 @@ export function genIntegral(diff: DrillDifficulty, rng: Rng): DrillQuestion {
 		tolerance: 0.01,
 		stepsMd: [
 			`Mittelwert: $\\bar f = \\frac{1}{${U}}\\int_0^{${U}} (${c}x^2${signedTerm(b)})\\,dx$.`,
-			`$\\int_0^{${U}} (${c}x^2${signedTerm(b)})\\,dx = ${integral}$; Division durch ${U} ergibt ${ans}$.`
+			`$\\int_0^{${U}} (${c}x^2${signedTerm(b)})\\,dx = ${integral}$; Division durch ${U} ergibt $${ans}$.`
 		],
 		solutionSummaryMd: `$\\bar f = ${ans}$`
 	};
@@ -1025,7 +1025,7 @@ export function genStochastik(diff: DrillDifficulty, rng: Rng): DrillQuestion {
 			numericAnswer: ans,
 			tolerance: 0.1,
 			stepsMd: [
-				`Einzelwahrscheinlichkeit für keinen Treffer: $1 - p = ${roundTo(1 - p, 2)}$.`,
+				`Einzelwahrscheinlichkeit für keinen Treffer: $q = 1 - p = ${roundTo(1 - p, 2)}$.`,
 				`Für ${n} unabhängige Versuche: $(1 - p)^{${n}} = ${roundTo(1 - p, 2)}^{${n}} = ${roundTo(Math.pow(1 - p, n), 4)}$.`,
 				`In Prozent: $${ans}\\,\\%$.`
 			],

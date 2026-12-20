@@ -302,7 +302,7 @@
 				</div>
 			</div>
 			<p class="mt-1 max-w-[58ch] text-sm text-[var(--fg-secondary)]">
-				Drill-Generator · 11 Aufgabentypen mit echter Variantenvielfalt.
+				Drill-Generator · {DRILL_FAMILIES.length} Aufgabentypen mit je 50+ Varianten.
 			</p>
 		</header>
 	{:else}

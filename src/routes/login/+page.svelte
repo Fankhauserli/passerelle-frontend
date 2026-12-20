@@ -45,7 +45,7 @@
 			</h1>
 			<p class="mt-5 max-w-lg text-base leading-relaxed text-[var(--fg-secondary)]">
 				Dein persönlicher Lernweg zur Ergänzungsprüfung Passerelle — 69 Kapitel, 5 Probetests, 25
-				Audio-Podcasts und Karteikarten nach SM-2.
+				Audio-Podcasts und Karteikarten nach <span class="whitespace-nowrap">SM-2.</span>
 			</p>
 
 			<!-- The red thread: four stations, in the order you work -->
