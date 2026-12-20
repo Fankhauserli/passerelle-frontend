@@ -25,32 +25,32 @@
 	} = $props();
 
 	const INKS = [
-		{ id: 'ink', label: 'Tinte', light: '#1a1917', dark: '#e8e6e1', cssVar: 'var(--pencil-ink)' },
+		{ id: 'ink', label: 'Tinte', light: '#0f1518', dark: '#edf1ef', cssVar: 'var(--pencil-ink)' },
 		{
 			id: 'vermilion',
 			label: 'Zinnober',
-			light: '#c23b22',
-			dark: '#e05a40',
+			light: '#c4161c',
+			dark: '#ff6258',
 			cssVar: 'var(--pencil-vermilion)'
 		},
 		{
 			id: 'cobalt',
 			label: 'Kobalt',
-			light: '#2e527d',
+			light: '#1f4e8c',
 			dark: '#7ba3d1',
 			cssVar: 'var(--pencil-cobalt)'
 		},
 		{
 			id: 'sage',
 			label: 'Salbei',
-			light: '#2f6e4e',
+			light: '#1d6b44',
 			dark: '#6fb58e',
 			cssVar: 'var(--pencil-sage)'
 		},
 		{
 			id: 'ochre',
 			label: 'Ocker',
-			light: '#8f5a2b',
+			light: '#8a4d16',
 			dark: '#d49b63',
 			cssVar: 'var(--pencil-ochre)'
 		}
@@ -322,7 +322,7 @@
 		out.height = canvas.height;
 		const ctx = out.getContext('2d');
 		if (!ctx) return;
-		ctx.fillStyle = themeStore.resolved === 'dark' ? '#1b1d21' : '#faf8f3';
+		ctx.fillStyle = themeStore.resolved === 'dark' ? '#12191d' : '#ffffff';
 		ctx.fillRect(0, 0, out.width, out.height);
 		ctx.drawImage(canvas, 0, 0);
 		const url = out.toDataURL('image/png');

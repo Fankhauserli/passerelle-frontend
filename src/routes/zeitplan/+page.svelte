@@ -95,19 +95,27 @@
 					<h2 class="font-editorial pb-3 text-xl font-semibold text-[var(--fg)]">
 						Phase {phase.num}: {phase.name}
 					</h2>
-					<div class="overflow-x-auto border-t border-b border-[var(--border-strong)]">
-						<table class="w-full border-collapse text-sm">
-							<thead class="bg-[var(--surface)] text-left text-xs text-[var(--fg-secondary)]">
+					<div class="border-t border-b border-[var(--border-strong)] md:overflow-x-auto">
+						<table class="block w-full border-collapse text-sm md:table">
+							<thead
+								class="hidden bg-[var(--surface)] text-left text-xs text-[var(--fg-secondary)] md:table-header-group"
+							>
 								<tr>
 									<th class="w-36 px-3 py-2.5 font-semibold">Woche</th>
 									<th class="px-3 py-2.5 font-semibold">Schwerpunkte & verknüpfte Kapitel</th>
 								</tr>
 							</thead>
-							<tbody class="divide-y divide-[var(--border)]">
+							<tbody class="block divide-y divide-[var(--border)] md:table-row-group">
 								{#each phase.weeks as w (w.id)}
 									{@const active = weekMatchesCurrent(w.week_range_label)}
-									<tr class={active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--surface)]'}>
-										<td class="px-3 py-3 align-top">
+									<tr
+										class={`block border-l-2 px-3 py-4 transition-colors md:table-row md:border-l-0 md:px-0 md:py-0 ${
+											active
+												? 'border-l-[var(--accent)] bg-[var(--accent-soft)]'
+												: 'border-transparent hover:bg-[var(--surface)]'
+										}`}
+									>
+										<td class="block min-w-0 px-0 pb-2 align-top md:table-cell md:px-3 md:py-3">
 											<span class="font-data text-xs font-semibold text-[var(--fg)]">
 												{cleanCell(w.week_range_label)}
 											</span>
@@ -117,13 +125,15 @@
 												</span>
 											{/if}
 										</td>
-										<td class="px-3 py-3">
+										<td class="block min-w-0 px-0 align-top md:table-cell md:px-3 md:py-3">
 											{#if w.payload?.cells && w.payload.cells.length > 0}
 												<div
 													class="grid gap-1.5 text-xs text-[var(--fg-secondary)] md:grid-cols-2 lg:grid-cols-3"
 												>
 													{#each w.payload.cells as cell, i (i)}
-														<div class="min-w-0 break-words">{cleanCell(cell)}</div>
+														<div class="min-w-0 [overflow-wrap:anywhere] break-words">
+															{cleanCell(cell)}
+														</div>
 													{/each}
 												</div>
 											{/if}
@@ -132,9 +142,11 @@
 													{#each w.payload.links as link (link.slug)}
 														<a
 															href={`/kapitel/${encodeURIComponent(link.slug)}`}
-															class="rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2 py-0.5 text-xs text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+															class="touch-target inline-flex max-w-full items-center justify-center rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2.5 py-1 text-left text-xs leading-snug text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
 														>
-															{cleanWikilinkLabel(link.label, link.slug)}
+															<span class="min-w-0 [overflow-wrap:anywhere]">
+																{cleanWikilinkLabel(link.label, link.slug)}
+															</span>
 														</a>
 													{/each}
 												</div>

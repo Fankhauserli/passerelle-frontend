@@ -48,7 +48,7 @@
 
 	function indicatorColor(ph: number, ind: typeof indicator): { color: string; label: string } {
 		if (ind === 'phenolphthalein') {
-			if (ph < 8.2) return { color: '#FAF8F3', label: 'farblos (sauer/neutral)' };
+			if (ph < 8.2) return { color: '#FFFFFF', label: 'farblos (sauer/neutral)' };
 			if (ph < 10.0) return { color: '#D88AA5', label: 'Umschlag (blassrosa)' };
 			return { color: '#B04A74', label: 'pink-violett (basisch)' };
 		}

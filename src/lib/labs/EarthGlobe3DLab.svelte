@@ -446,7 +446,7 @@
 					ctx.fill();
 					ctx.stroke();
 
-					ctx.font = `${isSel ? '600' : '500'} 11px "IBM Plex Sans", sans-serif`;
+					ctx.font = `${isSel ? '600' : '500'} 11px "Public Sans", sans-serif`;
 					const tw = ctx.measureText(m.label).width;
 					ctx.fillStyle = palette.surfaceElevated;
 					ctx.fillRect(p.sx + 10, p.sy - 9, tw + 8, 18);

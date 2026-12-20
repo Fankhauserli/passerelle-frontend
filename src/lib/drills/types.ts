@@ -142,8 +142,18 @@ export function randInt(rng: Rng, min: number, max: number): number {
 	return Math.floor(rng() * (max - min + 1)) + min;
 }
 
-export function pick<T>(rng: Rng, arr: T[]): T {
+export function pick<T>(rng: Rng, arr: readonly T[]): T {
 	return arr[Math.floor(rng() * arr.length)] ?? arr[0];
+}
+
+/** Fisher-Yates shuffle driven by the seeded RNG (keeps generated choice order varied). */
+export function shuffle<T>(rng: Rng, arr: readonly T[]): T[] {
+	const out = [...arr];
+	for (let i = out.length - 1; i > 0; i--) {
+		const j = Math.floor(rng() * (i + 1));
+		[out[i], out[j]] = [out[j], out[i]];
+	}
+	return out;
 }
 
 export function roundTo(n: number, decimals = 2): number {

@@ -348,7 +348,7 @@
 
 					if (isActive) {
 						ctx.fillStyle = palette.bg;
-						ctx.font = '600 11px "IBM Plex Sans", sans-serif';
+						ctx.font = '600 11px "Public Sans", sans-serif';
 						const lbl = org.name;
 						const tw = ctx.measureText(lbl).width;
 						ctx.fillRect(pt.sx - tw / 2 - 5, pt.sy - ry - 22, tw + 10, 18);

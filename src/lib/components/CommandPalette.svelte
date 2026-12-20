@@ -1,12 +1,22 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { BookOpen, Calendar, FileCheck, Headphones, Home, Search, Wrench } from '@lucide/svelte';
+	import {
+		BookOpen,
+		Box,
+		Calendar,
+		FileCheck,
+		Headphones,
+		Home,
+		Search,
+		Target,
+		Wrench
+	} from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import type { SearchResult } from '$lib/types';
 	import { focusTrap } from '$lib/utils/focus-trap';
 	import SubjectMark from './SubjectMark.svelte';
-	import { sanitizeSearchSnippet } from '$lib/markdown/snippet';
+	import { cleanSearchTitle, sanitizeSearchSnippet } from '$lib/markdown/snippet';
 
 	let query = $state('');
 	let results = $state<SearchResult[]>([]);
@@ -15,10 +25,48 @@
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
+	type PaletteResult = SearchResult & { transcriptMatches?: number };
+
+	function betterTranscript(candidate: SearchResult, current: SearchResult): boolean {
+		const a = Boolean(candidate.snippet?.trim());
+		const b = Boolean(current.snippet?.trim());
+		if (a !== b) return a;
+		const ar = Number.isFinite(candidate.rank) ? candidate.rank : -Infinity;
+		const br = Number.isFinite(current.rank) ? current.rank : -Infinity;
+		return ar > br;
+	}
+
+	// Collapse one-hit-per-turn transcripts into one row per episode.
+	const displayResults: PaletteResult[] = $derived.by(() => {
+		const out: PaletteResult[] = [];
+		const transcriptIndex: Record<string, number> = {};
+		for (const r of results) {
+			if (r.kind !== 'transcript' || !r.slug) {
+				out.push(r);
+				continue;
+			}
+			const existingIndex = transcriptIndex[r.slug];
+			if (existingIndex === undefined) {
+				transcriptIndex[r.slug] = out.length;
+				out.push({ ...r, transcriptMatches: 1 });
+				continue;
+			}
+			const existing = out[existingIndex];
+			const best = betterTranscript(r, existing) ? r : existing;
+			out[existingIndex] = {
+				...best,
+				transcriptMatches: (existing.transcriptMatches ?? 1) + 1
+			};
+		}
+		return out;
+	});
+
 	const quickLinks = [
-		{ label: 'Atelier Dashboard', href: '/', icon: Home },
+		{ label: 'Heute', href: '/', icon: Home },
 		{ label: 'Fächer & Kapitel (69)', href: '/faecher', icon: BookOpen },
+		{ label: 'Üben: Drill-Generator', href: '/ueben', icon: Target },
 		{ label: 'Probetests (5)', href: '/probetests', icon: FileCheck },
+		{ label: '3D-Labore (12)', href: '/labore', icon: Box },
 		{ label: 'Podcasts (25)', href: '/podcasts', icon: Headphones },
 		{ label: 'Zeitplan (34 Wochen)', href: '/zeitplan', icon: Calendar },
 		{ label: 'Werkzeuge & Karteikarten', href: '/werkzeuge', icon: Wrench }
@@ -89,6 +137,7 @@
 	>
 		<button
 			type="button"
+			tabindex="-1"
 			class="fixed inset-0 cursor-default"
 			aria-label="Schnellsuche schliessen"
 			onclick={() => uiStore.closeCommand()}
@@ -96,7 +145,7 @@
 
 		<div
 			use:focusTrap
-			class="relative z-10 w-full max-w-xl overflow-hidden rounded-[6px] bg-[var(--surface-elevated)]"
+			class="relative z-10 w-full max-w-xl overflow-hidden border border-t-[4px] border-[var(--border)] border-t-[var(--accent)] bg-[var(--surface-elevated)]"
 			style="box-shadow: var(--shadow-floating);"
 		>
 			<div class="flex items-center gap-2.5 border-b border-[var(--border)] px-4 py-3">
@@ -142,7 +191,7 @@
 						Keine Treffer für «{query}».
 					</p>
 				{:else}
-					{#each results as r, i (`${r.kind}-${r.slug}-${i}`)}
+					{#each displayResults as r, i (`${r.kind}-${r.slug}-${i}`)}
 						<button
 							type="button"
 							class="flex w-full items-start gap-2.5 rounded-[2px] px-2.5 py-2 text-left hover:bg-[var(--surface)]"
@@ -153,8 +202,14 @@
 							</span>
 							<div class="min-w-0 flex-1">
 								<div class="flex items-center justify-between gap-2">
-									<span class="truncate text-sm font-medium text-[var(--fg)]">{r.title}</span>
-									<span class="font-data text-[10px] text-[var(--fg-muted)]">{r.kind}</span>
+									<span class="truncate text-sm font-medium text-[var(--fg)]">
+										{cleanSearchTitle(r.title) || r.slug}
+									</span>
+									<span class="text-[10px] whitespace-nowrap text-[var(--fg-muted)]">
+										{r.transcriptMatches && r.transcriptMatches > 1
+											? `${r.transcriptMatches} Textstellen`
+											: r.kind}
+									</span>
 								</div>
 								{#if r.snippet}
 									<p class="search-snippet mt-0.5 line-clamp-1 text-xs text-[var(--fg-secondary)]">

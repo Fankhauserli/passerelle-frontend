@@ -5,6 +5,7 @@
 	import { formatCleanTitle } from '$lib/domain/format';
 	import { combineWrittenAndOral, formatGrade, gradeFromPoints } from '$lib/domain/grades';
 	import { formatDateCh, formatDuration } from '$lib/domain/countdown';
+	import { PRUEFUNGSBEREICHE } from '$lib/domain/subjects';
 	import type { ProbetestDetail } from '$lib/types';
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
 	import ProgressBar from '$lib/components/ProgressBar.svelte';
@@ -35,6 +36,9 @@
 	const slug = $derived(page.params.slug || '');
 	const totalSec = $derived((exam?.written_minutes ?? 180) * 60);
 	const remainingSec = $derived(Math.max(0, totalSec - elapsedSec));
+	const examArea = $derived(
+		exam ? PRUEFUNGSBEREICHE.find((item) => item.key === exam?.pruefungsbereich) : undefined
+	);
 
 	const enteredPoints = $derived(
 		Object.values(sectionScores).reduce((sum, raw) => {
@@ -156,39 +160,55 @@
 
 <div class="mx-auto max-w-[1160px] px-4 py-6 md:px-8 md:py-9">
 	<nav class="mb-3 text-xs text-[var(--fg-muted)]" aria-label="Breadcrumb">
-		<a href="/probetests" class="hover:text-[var(--accent)]">Probetests</a>
+		<a href="/probetests" class="touch-target inline-flex items-center hover:text-[var(--accent)]">
+			Probetests
+		</a>
 		<span class="mx-1.5">/</span>
 		<span class="text-[var(--fg)]">{exam ? formatCleanTitle(exam.title, exam.slug) : slug}</span>
 	</nav>
 
 	{#if loading}
-		<div class="h-96 animate-pulse rounded-[2px] bg-[var(--surface)]"></div>
+		<div class="h-96 animate-pulse bg-[var(--surface)]"></div>
 	{:else if errorMsg}
 		<ErrorState message={errorMsg} onRetry={() => load(slug)} />
 	{:else if exam}
-		<!-- Sticky Timer Bar with Visual Time Progress -->
+		<!-- Sticky timer bar: stays within reach while scrolling the exam -->
 		<div
-			class="sticky top-0 z-10 mb-6 border-t border-b border-[var(--border-strong)] bg-[var(--surface)]"
+			class="sticky top-[calc(var(--mobile-header-h)+env(safe-area-inset-top))] z-10 -mx-4 mb-6 border-t-2 border-b-2 border-t-[var(--accent)] border-b-[var(--fg)] bg-[var(--surface)] px-4 py-3 sm:mx-0 sm:px-0 md:top-0"
 		>
-			<div class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
-				<div>
-					<h1 class="font-editorial text-xl font-semibold text-[var(--fg)]">
+			<div class="flex flex-wrap items-start justify-between gap-3 sm:items-center">
+				<div class="min-w-0 flex-1">
+					<p class="text-[11px] font-semibold text-[var(--accent)]">
+						Probetest · {examArea?.label ?? exam.pruefungsbereich}
+						{#if exam.has_oral}
+							· mit mündlicher Prüfung
+						{/if}
+					</p>
+					<h1
+						class="font-editorial mt-0.5 text-lg leading-tight font-bold text-[var(--fg)] sm:text-xl"
+					>
 						{formatCleanTitle(exam.title, exam.slug)}
 					</h1>
-					<p class="font-data text-xs text-[var(--fg-muted)]">
-						Vorgabe: {exam.written_minutes} min
+					<p class="mt-1 text-xs text-[var(--fg-secondary)]">
+						Vorgabe {exam.written_minutes} min
 						{#if exam.written_max_points}· {exam.written_max_points} Punkte{/if}
+						{#if exam.has_oral}
+							· Mündlich {exam.oral_prep_minutes ?? 15}+{exam.oral_exam_minutes ?? 15} min
+						{/if}
 					</p>
 				</div>
 
-				<div class="flex items-center gap-3">
-					<span
-						class={`font-data text-2xl font-semibold ${
-							remainingSec <= 600 && elapsedSec > 0 ? 'text-[var(--danger)]' : 'text-[var(--fg)]'
-						}`}
-					>
-						{formatDuration(remainingSec)}
-					</span>
+				<div class="flex flex-wrap items-center gap-2">
+					<div class="mr-1 text-right">
+						<div
+							class={`font-editorial text-2xl leading-none font-bold tabular-nums sm:text-3xl ${
+								remainingSec <= 600 && elapsedSec > 0 ? 'text-[var(--danger)]' : 'text-[var(--fg)]'
+							}`}
+						>
+							{formatDuration(remainingSec)}
+						</div>
+						<div class="mt-0.5 text-[11px] text-[var(--fg-muted)]">Restzeit</div>
+					</div>
 					{#if running}
 						<button type="button" class="btn btn-secondary" onclick={pauseTimer}>
 							<Pause size={15} strokeWidth={1.8} /> Pause
@@ -211,6 +231,8 @@
 					<button
 						type="button"
 						class={`btn text-xs ${scratchOpen ? 'btn-primary' : 'btn-secondary'}`}
+						aria-label="Schmierpapier"
+						aria-pressed={scratchOpen}
 						onclick={() => (scratchOpen = !scratchOpen)}
 					>
 						<PenTool size={14} strokeWidth={1.8} />
@@ -218,13 +240,15 @@
 					</button>
 				</div>
 			</div>
-			<ProgressBar
-				value={elapsedSec}
-				max={totalSec}
-				height={3}
-				color={remainingSec <= 600 && elapsedSec > 0 ? 'var(--danger)' : 'var(--accent)'}
-				label="Prüfungszeit"
-			/>
+			<div class="mt-2.5">
+				<ProgressBar
+					value={elapsedSec}
+					max={totalSec}
+					height={3}
+					color={remainingSec <= 600 && elapsedSec > 0 ? 'var(--danger)' : 'var(--accent)'}
+					label="Prüfungszeit"
+				/>
+			</div>
 		</div>
 
 		{#if scratchOpen}
@@ -238,29 +262,34 @@
 			</div>
 		{/if}
 
-		<div class="grid gap-10 xl:grid-cols-[1fr_340px]">
-			<!-- Exam Content (Musterlösungen forced collapsed!) -->
+		<div class="grid gap-10 xl:grid-cols-[minmax(0,1fr)_360px]">
+			<!-- Exam content (Musterlösungen stay collapsed until revealed) -->
 			<div class="min-w-0">
 				<MarkdownView markdown={exam.body_markdown} collapseSolutions isProbetest />
 			</div>
 
-			<!-- Scoring & Attempts Panel -->
-			<aside class="space-y-8">
-				<section class="border-t-2 border-[var(--accent)] bg-[var(--surface)] p-4">
-					<h2 class="font-editorial text-lg font-semibold text-[var(--fg)]">Auswertung & Note</h2>
+			<!-- Scoring & attempts panel -->
+			<aside class="min-w-0 space-y-8">
+				<section
+					class="border border-t-[3px] border-[var(--border)] border-t-[var(--accent)] bg-[var(--surface-elevated)] p-4"
+				>
+					<div
+						class="flex items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3"
+					>
+						<h2 class="font-editorial text-lg font-bold text-[var(--fg)]">Auswertung & Note</h2>
+						<span class="text-[11px] text-[var(--fg-muted)]">Notenrechner 1.0–6.0</span>
+					</div>
 					<div class="mt-4 space-y-3">
 						{#if exam.written_max_points}
 							{#each exam.sections as sec (sec.code)}
-								<div class="flex items-center justify-between gap-2 text-sm">
+								<div class="flex items-center justify-between gap-3 text-sm">
 									<label
 										for={`sec-${sec.code}`}
 										class="min-w-0 truncate text-[var(--fg-secondary)]"
 									>
-										{sec.code}: {sec.label}
+										<span class="font-semibold text-[var(--fg)]">{sec.code}</span>: {sec.label}
 										{#if sec.max_points}
-											<span class="font-data text-[11px] text-[var(--fg-muted)]">
-												(/{sec.max_points})
-											</span>
+											<span class="text-[11px] text-[var(--fg-muted)]">(/{sec.max_points})</span>
 										{/if}
 									</label>
 									<input
@@ -270,12 +299,12 @@
 										min="0"
 										max={sec.max_points ?? undefined}
 										bind:value={sectionScores[sec.code]}
-										class="font-data w-20 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2 py-1 text-right text-sm"
+										class="field-input font-data w-20 shrink-0 text-right text-sm"
 									/>
 								</div>
 							{/each}
 							<div
-								class="flex justify-between border-t border-[var(--border)] pt-2 text-sm font-medium"
+								class="flex items-baseline justify-between border-t border-[var(--border)] pt-2 text-sm font-medium"
 							>
 								<span>Punkte total</span>
 								<span class="font-data">{enteredPoints} / {exam.written_max_points}</span>
@@ -311,20 +340,36 @@
 							</div>
 						{/if}
 
-						<div class="grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3 text-center">
-							<div>
-								<div class="font-data text-xl font-semibold text-[var(--fg)]">
+						<div class="grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3">
+							<div class="border border-[var(--border)] bg-[var(--surface)] p-3">
+								<div class="text-[11px] text-[var(--fg-muted)]">Schriftlich</div>
+								<div class="font-editorial mt-0.5 text-2xl font-bold text-[var(--fg)] tabular-nums">
 									{formatGrade(calculatedWrittenGrade)}
 								</div>
-								<div class="text-[11px] text-[var(--fg-muted)]">Schriftlich</div>
 							</div>
-							<div>
-								<div class="font-data text-xl font-semibold text-[var(--accent)]">
+							<div
+								class="border border-t-[3px] border-[var(--border)] border-t-[var(--accent)] bg-[var(--surface)] p-3"
+							>
+								<div class="text-[11px] text-[var(--fg-muted)]">Endnote</div>
+								<div
+									class="font-editorial mt-0.5 text-2xl font-bold text-[var(--accent)] tabular-nums"
+								>
 									{formatGrade(calculatedFinalGrade)}
 								</div>
-								<div class="text-[11px] text-[var(--fg-muted)]">Endnote</div>
 							</div>
 						</div>
+
+						{#if calculatedFinalGrade !== null}
+							<p
+								class={`text-xs font-semibold ${
+									calculatedFinalGrade >= 4 ? 'text-[var(--success)]' : 'text-[var(--danger)]'
+								}`}
+							>
+								{calculatedFinalGrade >= 4
+									? 'Bestanden (Note 4.0 oder besser)'
+									: 'Nicht bestanden (Note unter 4.0)'}
+							</p>
+						{/if}
 
 						<div>
 							<label for="attempt-notes" class="field-label">Reflexion</label>
@@ -348,20 +393,23 @@
 					</div>
 				</section>
 
-				<!-- Attempts History -->
+				<!-- Attempts history -->
 				<section class="border-t border-[var(--border-strong)] pt-4">
-					<h2 class="font-editorial pb-3 text-lg font-semibold text-[var(--fg)]">
-						Bisherige Versuche
-					</h2>
+					<h2 class="font-editorial pb-3 text-lg font-bold text-[var(--fg)]">Bisherige Versuche</h2>
 					{#if exam.attempts.length === 0}
 						<p class="text-xs text-[var(--fg-muted)]">Noch keine Versuche erfasst.</p>
 					{:else}
 						<ul class="divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
 							{#each exam.attempts as a (a.id)}
-								<li class="flex items-start justify-between gap-2 py-2.5 text-xs">
-									<div>
-										<div class="font-data font-medium text-[var(--fg)]">
-											{formatDateCh(a.started_at)} · {formatDuration(a.elapsed_seconds)}
+								<li class="flex items-start justify-between gap-3 py-3 text-xs">
+									<div class="min-w-0">
+										<div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+											<span class="font-editorial text-lg font-bold text-[var(--fg)] tabular-nums">
+												{formatGrade(a.final_grade)}
+											</span>
+											<span class="text-[var(--fg-secondary)]">
+												{formatDateCh(a.started_at)} · {formatDuration(a.elapsed_seconds)}
+											</span>
 										</div>
 										<div class="mt-0.5 text-[var(--fg-secondary)]">
 											Schriftl.: {formatGrade(a.written_grade)}
@@ -376,7 +424,7 @@
 									</div>
 									<button
 										type="button"
-										class="text-[var(--fg-muted)] hover:text-[var(--danger)]"
+										class="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-transparent text-[var(--fg-muted)] hover:border-[var(--border)] hover:text-[var(--danger)]"
 										aria-label="Versuch löschen"
 										onclick={() => void removeAttempt(a.id)}
 									>

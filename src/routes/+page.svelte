@@ -147,6 +147,10 @@
 			null
 	);
 
+	const currentGuidedIdx = $derived(
+		gamificationStore.guided?.steps.findIndex((s) => !s.completed) ?? -1
+	);
+
 	$effect(() => {
 		void load();
 	});
@@ -197,81 +201,86 @@
 
 <svelte:window onkeydown={handleEsc} />
 
-<div class="mx-auto max-w-[1200px] px-4 py-6 md:px-8 md:py-9">
-	<!-- Editorial Masthead + Compact Countdown & Bestehensnorm Pills -->
-	<header class="border-b border-[var(--border-strong)] pb-5">
-		<div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-			<div>
-				<h1 class="font-editorial text-3xl font-medium tracking-tight text-[var(--fg)] sm:text-4xl">
-					Atelier-Übersicht
+<div class="mx-auto max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
+	<!-- Masthead: where you are, how long is left, and the one status that matters -->
+	<header
+		class="flex flex-col gap-5 border-b-2 border-[var(--fg)] pb-5 lg:flex-row lg:items-end lg:justify-between"
+	>
+		<div class="min-w-0">
+			<p class="text-[11px] font-semibold text-[var(--accent)]">
+				Passerelle 2027 · Sommersession SBFI / SMK
+			</p>
+			<div class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+				<h1
+					class="font-editorial text-4xl leading-none font-extrabold text-[var(--fg)] sm:text-5xl"
+				>
+					Heute<span class="sr-only"> – Atelier-Übersicht</span>
 				</h1>
-				<p class="mt-1 text-sm text-[var(--fg-secondary)]">
-					Passerelle Sommersession 2027 · Fokus:
+				<p class="text-sm text-[var(--fg-secondary)]">
+					Fokus:
 					<strong class="font-semibold whitespace-nowrap text-[var(--fg)]">
 						Regionalgeografie {data?.exam_dates.regional_geo_focus ??
 							DEFAULT_EXAM_DATES.regional_geo_focus}
 					</strong>
 				</p>
 			</div>
-
-			{#if data}
-				<div class="flex flex-wrap items-center gap-2">
-					<span
-						class="font-data inline-flex items-baseline gap-1.5 rounded-[2px] border border-[var(--accent)]/45 bg-[var(--accent-soft)] px-2.5 py-1.5 text-xs"
-					>
-						<strong class="font-semibold text-[var(--accent)]">
-							{Math.max(0, daysUntil(data.exam_dates.written_start))} d
-						</strong>
-						<span class="text-[var(--fg-secondary)]">Schriftlich</span>
-					</span>
-					<span
-						class="font-data inline-flex items-baseline gap-1.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
-					>
-						<strong class="font-semibold text-[var(--fg)]">
-							{Math.max(0, daysUntil(data.exam_dates.oral_start))} d
-						</strong>
-						<span class="text-[var(--fg-secondary)]">Mündlich</span>
-					</span>
-					<span
-						class="font-data inline-flex items-baseline gap-1.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
-					>
-						<strong class="font-semibold text-[var(--fg)]">
-							{Math.max(0, daysUntil(data.exam_dates.registration_close))} d
-						</strong>
-						<span class="text-[var(--fg-secondary)]">Anmeldung</span>
-					</span>
-
-					<button
-						type="button"
-						class={`touch-target font-data inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-							data.bestehensnorm.passed
-								? 'border-[var(--success)]/45 bg-[var(--success-soft)] text-[var(--success)] hover:border-[var(--success)]'
-								: 'border-[var(--danger)]/45 bg-[var(--danger-soft)] text-[var(--danger)] hover:border-[var(--danger)]'
-						}`}
-						onclick={() => (normModalOpen = true)}
-					>
-						<Calculator size={13} strokeWidth={1.8} />
-						<span>
-							Bestehensnorm: {formatGrade(data.bestehensnorm.sum)} Pkt ·
-							{data.bestehensnorm.passed ? 'Bestanden' : 'Offen'}
-						</span>
-						<span class="hidden sm:inline">— Simulieren</span>
-					</button>
-
-					<div class="hidden md:block">
-						<FocusTimer align="right" />
-					</div>
-				</div>
-			{/if}
 		</div>
+
+		{#if data}
+			<div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+				<div class="flex items-baseline gap-4">
+					<span class="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+						<strong class="font-editorial text-xl font-bold text-[var(--accent)] tabular-nums">
+							{Math.max(0, daysUntil(data.exam_dates.written_start))}&nbsp;d
+						</strong>
+						<span class="text-[11px] text-[var(--fg-muted)]">Schriftlich</span>
+					</span>
+					<span class="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+						<strong class="font-editorial text-xl font-bold text-[var(--fg)] tabular-nums">
+							{Math.max(0, daysUntil(data.exam_dates.oral_start))}&nbsp;d
+						</strong>
+						<span class="text-[11px] text-[var(--fg-muted)]">Mündlich</span>
+					</span>
+					<span class="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+						<strong class="font-editorial text-xl font-bold text-[var(--fg)] tabular-nums">
+							{Math.max(0, daysUntil(data.exam_dates.registration_close))}&nbsp;d
+						</strong>
+						<span class="text-[11px] text-[var(--fg-muted)]">Anmeldung</span>
+					</span>
+				</div>
+
+				<button
+					type="button"
+					class={`btn btn-secondary text-xs ${
+						data.bestehensnorm.passed ? '!border-[var(--success)]' : '!border-[var(--danger)]'
+					}`}
+					onclick={() => (normModalOpen = true)}
+				>
+					<Calculator
+						size={14}
+						strokeWidth={1.8}
+						class={data.bestehensnorm.passed ? 'text-[var(--success)]' : 'text-[var(--danger)]'}
+					/>
+					<span>
+						Bestehensnorm: {formatGrade(data.bestehensnorm.sum)} Pkt ·
+						{data.bestehensnorm.passed ? 'Bestanden' : 'Offen'}
+					</span>
+					<span class="hidden sm:inline">— Simulieren</span>
+				</button>
+
+				<div class="hidden md:block">
+					<FocusTimer align="right" />
+				</div>
+			</div>
+		{/if}
 	</header>
 
 	{#if loading}
 		<div class="space-y-6 py-8">
-			<div class="h-44 animate-pulse rounded-[2px] bg-[var(--surface)]"></div>
+			<div class="h-56 animate-pulse bg-[var(--surface)]"></div>
 			<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				{#each [1, 2, 3, 4, 5, 6] as n (n)}
-					<div class="h-28 animate-pulse rounded-[2px] bg-[var(--surface)]"></div>
+					<div class="h-28 animate-pulse bg-[var(--surface)]"></div>
 				{/each}
 			</div>
 		</div>
@@ -280,53 +289,50 @@
 			<ErrorState message={errorMsg} onRetry={load} />
 		</div>
 	{:else if data}
-		<!-- Hero: Hand-Holding Guided Study Coach — "Heute für dich bereit" -->
-		<section class="mt-6 grid gap-4 lg:grid-cols-[1fr_320px]">
-			<div
-				class="flex flex-col justify-between border border-t-[3px] border-[var(--border-strong)] border-t-[var(--accent)] bg-[var(--surface-elevated)] p-5 sm:p-6"
-			>
-				<div>
+		<!-- The red thread: one guided route for today -->
+		<section
+			class="mt-6 border border-t-[4px] border-[var(--border)] border-t-[var(--accent)] bg-[var(--surface-elevated)]"
+		>
+			<div class="grid lg:grid-cols-[minmax(0,1fr)_290px]">
+				<div class="p-5 sm:p-6">
 					<div class="flex flex-wrap items-center justify-between gap-2">
-						<p class="font-data text-xs font-semibold text-[var(--accent)]">
+						<p class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent)]">
+							<span class="inline-block h-2 w-2 bg-[var(--accent)]" aria-hidden="true"></span>
 							Heute für dich bereit
 						</p>
 						<button
 							type="button"
-							class="font-data text-[11px] text-[var(--fg-muted)] underline-offset-2 hover:text-[var(--accent)] hover:underline"
+							class="text-[11px] font-medium text-[var(--fg-muted)] underline-offset-2 hover:text-[var(--fg)] hover:underline"
 							onclick={() => (gamificationStore.onboardingOpen = true)}
 						>
 							Plan anpassen
 						</button>
 					</div>
 
-					<div class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-						<div>
+					<div class="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+						<div class="min-w-0">
 							{#if firstGuidedStep}
 								<h2
-									class="font-editorial text-2xl leading-tight font-semibold text-[var(--fg)] sm:text-[1.75rem]"
+									class="font-editorial text-3xl leading-[1.05] font-bold text-[var(--fg)] sm:text-4xl"
 								>
 									{firstGuidedStep.title}
 								</h2>
-								<p class="mt-1 text-sm text-[var(--fg-secondary)]">
+								<p class="mt-2 text-sm text-[var(--fg-secondary)]">
 									{firstGuidedStep.subtitle}
 								</p>
 							{:else if resumeChapter}
-								<h2
-									class="font-editorial text-2xl leading-tight font-semibold text-[var(--fg)] sm:text-[1.75rem]"
-								>
+								<h2 class="font-editorial text-3xl leading-tight font-bold text-[var(--fg)]">
 									{resumeChapter.title}
 								</h2>
 							{:else if prioritySubject}
-								<h2
-									class="font-editorial text-2xl font-semibold text-[var(--fg)] sm:text-[1.75rem]"
-								>
+								<h2 class="font-editorial text-3xl leading-tight font-bold text-[var(--fg)]">
 									Starte mit {prioritySubject.name}
 								</h2>
 							{/if}
 						</div>
 
-						{#if firstGuidedStep}
-							<div class="flex shrink-0 flex-wrap items-center gap-2">
+						<div class="flex shrink-0 flex-wrap items-center gap-2">
+							{#if firstGuidedStep}
 								<SprintDrillModal />
 								<a
 									href={firstGuidedStep.href}
@@ -335,57 +341,84 @@
 									Jetzt starten
 									<ArrowRight size={16} strokeWidth={2} />
 								</a>
-							</div>
-						{:else if resumeChapter}
-							<a
-								href={`/kapitel/${encodeURIComponent(resumeChapter.slug)}`}
-								class="btn btn-primary shrink-0"
-							>
-								<BookOpen size={15} strokeWidth={1.8} />
-								Weiterlernen
-							</a>
-						{/if}
+							{:else if resumeChapter}
+								<a
+									href={`/kapitel/${encodeURIComponent(resumeChapter.slug)}`}
+									class="btn btn-primary shrink-0"
+								>
+									<BookOpen size={15} strokeWidth={1.8} />
+									Weiterlernen
+								</a>
+							{/if}
+						</div>
 					</div>
 
-					<!-- Today's 3 Guided Micro-Steps -->
+					<!-- Today's route: waypoints strung on one red line -->
 					{#if gamificationStore.guided && gamificationStore.guided.steps.length > 0}
-						<ol class="mt-5 grid gap-2 sm:grid-cols-3">
+						<ol class="relative mt-6 grid gap-4 sm:grid-cols-3 sm:gap-3">
+							<span
+								class="pointer-events-none absolute top-[13px] right-3 left-3 hidden h-0.5 bg-[var(--accent)] sm:block"
+								aria-hidden="true"
+							></span>
 							{#each gamificationStore.guided.steps as step, idx (step.id)}
-								<li>
+								{@const isCurrent = !step.completed && idx === currentGuidedIdx}
+								<li class="relative">
 									<a
 										href={step.href}
-										class={`group flex h-full flex-col justify-between border p-3 transition-colors ${
-											step.completed
-												? 'border-[var(--success)]/45 bg-[var(--success-soft)]/50'
-												: idx === 0 && !firstGuidedStep?.completed
-													? 'border-[var(--accent)]/50 bg-[var(--surface)] hover:border-[var(--accent)]'
-													: 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]'
+										class={`group block h-full border-t border-[var(--border)] bg-[var(--surface)] p-3 transition-colors sm:border-t-0 sm:bg-transparent sm:p-0 ${
+											isCurrent ? 'border-[var(--accent)]' : ''
 										}`}
 									>
-										<div>
-											<div class="flex items-center justify-between gap-1">
-												<span
-													class={`font-data text-[10px] font-semibold ${
-														step.completed ? 'text-[var(--success)]' : 'text-[var(--accent)]'
-													}`}
-												>
-													{step.completed ? '✓ Erledigt' : `Schritt ${idx + 1}`}
-												</span>
-												<span class="font-data text-[10px] text-[var(--fg-muted)]">
-													{step.duration_min} Min · +{step.xp_reward} XP
-												</span>
-											</div>
-											<p
-												class={`mt-1.5 text-xs leading-snug font-semibold group-hover:text-[var(--accent)] ${
+										<span class="relative z-10 flex items-center justify-between gap-2">
+											<span
+												class={`font-editorial flex h-7 w-7 shrink-0 items-center justify-center border-2 text-xs font-bold ${
 													step.completed
-														? 'text-[var(--fg-muted)] line-through'
-														: 'text-[var(--fg)]'
+														? 'border-[var(--success)] bg-[var(--success)] text-[var(--surface-elevated)]'
+														: isCurrent
+															? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
+															: 'border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--fg-muted)]'
 												}`}
 											>
-												{step.title}
-											</p>
-										</div>
-										<span class="font-data mt-2 text-[10px] text-[var(--fg-muted)]">
+												{#if step.completed}
+													<Check size={14} strokeWidth={2.6} />
+												{:else}
+													{idx + 1}
+												{/if}
+											</span>
+											<span
+												class="bg-[var(--surface)] pl-2 text-[11px] whitespace-nowrap text-[var(--fg-muted)] sm:bg-[var(--surface-elevated)]"
+											>
+												{step.duration_min} Min · +{step.xp_reward} XP
+											</span>
+										</span>
+										<span
+											class={`mt-2 block text-[11px] font-semibold ${
+												step.completed
+													? 'text-[var(--success)]'
+													: isCurrent
+														? 'text-[var(--accent)]'
+														: 'text-[var(--fg-muted)]'
+											}`}
+										>
+											{step.completed
+												? 'Erledigt'
+												: isCurrent
+													? 'Jetzt dran'
+													: `Schritt ${idx + 1}`}
+										</span>
+										<span
+											class={`mt-1 block text-sm leading-snug font-semibold group-hover:text-[var(--accent)] ${
+												step.completed
+													? 'text-[var(--fg-secondary)] line-through'
+													: 'text-[var(--fg)]'
+											}`}
+										>
+											{step.title}
+										</span>
+										<span class="mt-1 block text-xs text-[var(--fg-secondary)]">
+											{step.subtitle}
+										</span>
+										<span class="mt-1.5 block text-[11px] text-[var(--fg-muted)]">
 											{step.reason}
 										</span>
 									</a>
@@ -393,126 +426,123 @@
 							{/each}
 						</ol>
 					{/if}
-				</div>
 
-				{#if resumeChapter}
-					<div
-						class="mt-4 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3 text-xs text-[var(--fg-secondary)]"
-					>
-						<a
-							href={`/kapitel/${encodeURIComponent(resumeChapter.slug)}`}
-							class="inline-flex items-center gap-1.5 hover:text-[var(--accent)]"
+					{#if resumeChapter}
+						<div
+							class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--fg-secondary)]"
 						>
-							<SubjectMark slug={resumeChapter.subject_slug} size="xs" />
-							<span>
-								Zuletzt: <strong>{resumeChapter.title}</strong> ({Math.round(
-									resumeChapter.scroll_pct
-								)}%)
-							</span>
-						</a>
-						{#if resumeChapter.labId}
 							<a
-								href={`/labore?lab=${encodeURIComponent(resumeChapter.labId)}`}
-								class="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
+								href={`/kapitel/${encodeURIComponent(resumeChapter.slug)}`}
+								class="inline-flex items-center gap-1.5 hover:text-[var(--fg)]"
 							>
-								<Box size={12} strokeWidth={1.8} /> 3D-Labor
+								<SubjectMark slug={resumeChapter.subject_slug} size="xs" />
+								<span>
+									Zuletzt: <strong class="font-semibold">{resumeChapter.title}</strong>
+									({Math.round(resumeChapter.scroll_pct)}%)
+								</span>
 							</a>
-						{/if}
-						<a
-							href="/ueben"
-							class="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
-						>
-							Drill-Generator
-						</a>
-						<a
-							href="/probetests/muendlich"
-							class="inline-flex items-center gap-1 hover:text-[var(--accent)]"
-						>
-							Mündlich
-						</a>
-						<a
-							href="/werkzeuge?tab=karten"
-							class="ml-auto inline-flex items-center gap-1 hover:text-[var(--accent)]"
-						>
-							<Layers size={12} strokeWidth={1.7} />
-							{data.totals.flashcards_due} Karten fällig
-						</a>
-					</div>
-				{/if}
-			</div>
-
-			<!-- Inline Podcast Focus Card -->
-			<div
-				class="flex flex-col justify-between border border-[var(--border)] bg-[var(--surface)] p-5"
-			>
-				<div>
-					<div class="flex items-center justify-between text-xs text-[var(--fg-muted)]">
-						<span class="inline-flex items-center gap-1.5 font-medium">
-							<Headphones size={14} strokeWidth={1.7} />
-							Weiterhören
-						</span>
-						{#if resumePodcast}
-							<span class="font-data">{formatDuration(resumePodcast.position_seconds)}</span>
-						{/if}
-					</div>
-
-					{#if resumePodcast}
-						<div class="mt-3 flex items-center gap-2">
-							<span
-								class="font-data rounded-[2px] border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]"
+							{#if resumeChapter.labId}
+								<a
+									href={`/labore?lab=${encodeURIComponent(resumeChapter.labId)}`}
+									class="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+								>
+									<Box size={12} strokeWidth={1.8} /> 3D-Labor
+								</a>
+							{/if}
+							<a
+								href="/ueben"
+								class="inline-flex items-center gap-1 font-medium text-[var(--fg)] hover:text-[var(--accent)] hover:underline"
 							>
-								{resumePodcast.cleanCode}
-							</span>
+								Drill-Generator
+							</a>
+							<a
+								href="/probetests/muendlich"
+								class="inline-flex items-center gap-1 hover:text-[var(--fg)]"
+							>
+								Mündlich
+							</a>
+							<a
+								href="/werkzeuge?tab=karten"
+								class="ml-auto inline-flex items-center gap-1 hover:text-[var(--fg)]"
+							>
+								<Layers size={12} strokeWidth={1.7} />
+								{data.totals.flashcards_due} Karten fällig
+							</a>
 						</div>
-						<h3 class="font-editorial mt-2 text-lg leading-snug font-medium text-[var(--fg)]">
-							{resumePodcast.cleanTitle}
-						</h3>
-						<div class="mt-3">
-							<ProgressBar
-								value={resumePodcast.position_seconds}
-								max={resumePodcast.duration_seconds || 1}
-								height={4}
-								label="Podcast-Fortschritt"
-							/>
-						</div>
-					{:else}
-						<p class="mt-3 text-sm text-[var(--fg-secondary)]">
-							25 kompakte Lernpodcasts mit Lina & Alex für unterwegs.
-						</p>
 					{/if}
 				</div>
 
-				<div class="mt-5 flex items-center gap-2">
-					{#if resumePodcast}
-						<button type="button" class="btn btn-secondary flex-1" onclick={toggleResumePodcast}>
-							{#if isResumePodcastPlaying}
-								<Pause size={15} strokeWidth={2} /> Pausieren
-							{:else}
-								<Play size={15} strokeWidth={2} /> Anhören
-							{/if}
-						</button>
-						<a
-							href={`/podcasts/${encodeURIComponent(resumePodcast.slug)}`}
-							class="btn btn-ghost text-xs"
+				<!-- Podcast: keep listening without leaving the route -->
+				<div
+					class="flex flex-col justify-between border-t border-[var(--border)] p-5 lg:border-t-0 lg:border-l"
+				>
+					<div>
+						<div
+							class="flex items-center justify-between text-[11px] font-semibold text-[var(--fg-muted)]"
 						>
-							Skript
-						</a>
-					{:else}
-						<a href="/podcasts" class="btn btn-secondary w-full">Podcasts öffnen</a>
-					{/if}
+							<span class="inline-flex items-center gap-1.5">
+								<Headphones size={13} strokeWidth={1.8} />
+								Weiterhören
+							</span>
+							{#if resumePodcast}
+								<span class="font-data">{formatDuration(resumePodcast.position_seconds)}</span>
+							{/if}
+						</div>
+
+						{#if resumePodcast}
+							<p class="mt-3 text-[11px] font-semibold text-[var(--accent)]">
+								{resumePodcast.cleanCode}
+							</p>
+							<h3 class="font-editorial mt-1 text-lg leading-snug font-semibold text-[var(--fg)]">
+								{resumePodcast.cleanTitle}
+							</h3>
+							<div class="mt-3">
+								<ProgressBar
+									value={resumePodcast.position_seconds}
+									max={resumePodcast.duration_seconds || 1}
+									height={4}
+									label="Podcast-Fortschritt"
+								/>
+							</div>
+						{:else}
+							<p class="mt-3 text-sm text-[var(--fg-secondary)]">
+								25 kompakte Lernpodcasts mit Lina & Alex für unterwegs.
+							</p>
+						{/if}
+					</div>
+
+					<div class="mt-5 flex items-center gap-2">
+						{#if resumePodcast}
+							<button type="button" class="btn btn-secondary flex-1" onclick={toggleResumePodcast}>
+								{#if isResumePodcastPlaying}
+									<Pause size={15} strokeWidth={2} /> Pausieren
+								{:else}
+									<Play size={15} strokeWidth={2} /> Anhören
+								{/if}
+							</button>
+							<a
+								href={`/podcasts/${encodeURIComponent(resumePodcast.slug)}`}
+								class="btn btn-ghost text-xs"
+							>
+								Skript
+							</a>
+						{:else}
+							<a href="/podcasts" class="btn btn-secondary w-full">Podcasts öffnen</a>
+						{/if}
+					</div>
 				</div>
 			</div>
 		</section>
 
-		<!-- Compact KPI Strip -->
+		<!-- Flat progress strip: your stand on the route -->
 		<section
-			class="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-b border-[var(--border)] py-5 lg:grid-cols-4"
+			class="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-[var(--border)] pt-5 lg:grid-cols-4"
 		>
 			<div>
 				<p class="text-xs text-[var(--fg-muted)]">Kapitel gemeistert</p>
-				<p class="font-data mt-0.5 text-2xl font-semibold text-[var(--fg)]">
+				<p class="font-editorial mt-1 text-3xl font-bold text-[var(--fg)] tabular-nums">
 					{data.totals.chapters_mastered}
-					<span class="text-sm font-normal text-[var(--fg-muted)]">
+					<span class="text-sm font-medium text-[var(--fg-muted)]">
 						/ {data.totals.chapters_total}
 					</span>
 				</p>
@@ -527,9 +557,9 @@
 
 			<div>
 				<p class="text-xs text-[var(--fg-muted)]">Lernziele erledigt</p>
-				<p class="font-data mt-0.5 text-2xl font-semibold text-[var(--fg)]">
+				<p class="font-editorial mt-1 text-3xl font-bold text-[var(--fg)] tabular-nums">
 					{data.totals.objectives_checked}
-					<span class="text-sm font-normal text-[var(--fg-muted)]">
+					<span class="text-sm font-medium text-[var(--fg-muted)]">
 						/ {data.totals.objectives_total}
 					</span>
 				</p>
@@ -537,7 +567,6 @@
 					<ProgressBar
 						value={data.totals.objectives_checked}
 						max={data.totals.objectives_total}
-						color="var(--subject-bio)"
 						label="Lernziele erledigt"
 					/>
 				</div>
@@ -547,10 +576,10 @@
 				<p class="text-xs text-[var(--fg-muted)]">Karteikarten & Fehler</p>
 				<a
 					href="/werkzeuge?tab=karten"
-					class="font-data mt-0.5 inline-flex items-baseline gap-2 text-2xl font-semibold text-[var(--fg)] hover:text-[var(--accent)]"
+					class="font-editorial mt-1 inline-flex items-baseline gap-2 text-3xl font-bold text-[var(--fg)] tabular-nums hover:text-[var(--accent)]"
 				>
 					{data.totals.flashcards_due}
-					<span class="text-xs font-normal text-[var(--fg-muted)]">fällig</span>
+					<span class="text-xs font-medium text-[var(--fg-muted)]">fällig</span>
 				</a>
 				<p class="mt-1 text-xs text-[var(--fg-muted)]">
 					{data.totals.open_errors} offene Fehler
@@ -559,7 +588,7 @@
 
 			<div>
 				<p class="text-xs text-[var(--fg-muted)]">Verbleibende Lernzeit</p>
-				<p class="font-data mt-0.5 text-2xl font-semibold text-[var(--fg)]">
+				<p class="font-editorial mt-1 text-3xl font-bold text-[var(--fg)] tabular-nums">
 					{Math.round(data.totals.hours_remaining)} h
 				</p>
 				<p class="mt-1 text-xs text-[var(--fg-muted)]">
@@ -568,36 +597,38 @@
 			</div>
 		</section>
 
-		<!-- Interactive 3D- & Simulations-Atelier Spotlight Grid -->
+		<!-- 3D- & Simulations-Atelier -->
 		<section class="mt-10">
-			<div class="flex flex-wrap items-baseline justify-between gap-3 pb-3">
+			<div
+				class="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--border)] pb-3"
+			>
 				<div>
-					<h2 class="font-editorial text-2xl font-semibold text-[var(--fg)]">
+					<h2 class="font-editorial text-2xl font-bold text-[var(--fg)]">
 						3D- & Simulations-Atelier
 					</h2>
-					<p class="text-xs text-[var(--fg-secondary)]">
+					<p class="mt-0.5 text-xs text-[var(--fg-secondary)]">
 						Begreife komplexe Prüfungsmodelle direkt interaktiv im Browser.
 					</p>
 				</div>
 				<a
 					href="/labore"
-					class="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"
+					class="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline"
 				>
-					Alle 12 Labore <ArrowRight size={13} strokeWidth={1.8} />
+					Alle 12 Labore <ArrowRight size={13} strokeWidth={1.9} />
 				</a>
 			</div>
 
-			<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{#each spotlightLabs as lab (lab.id)}
 					<a
 						href={`/labore?lab=${encodeURIComponent(lab.id)}`}
-						class="group flex items-start justify-between gap-3 border border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--accent)]"
+						class="group flex items-start justify-between gap-3 bg-[var(--surface-elevated)] p-4 transition-colors hover:bg-[var(--surface)]"
 					>
 						<div class="min-w-0">
 							<div class="flex items-center gap-2">
 								<SubjectMark slug={lab.subject} size="xs" />
 								<span
-									class="font-data inline-flex items-center gap-1 text-[10px] font-medium text-[var(--fg-muted)]"
+									class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--fg-muted)]"
 								>
 									{#if lab.kind === '3d'}
 										<Box size={11} strokeWidth={1.8} /> 3D
@@ -613,45 +644,46 @@
 							</h3>
 							<p class="mt-1 text-xs text-[var(--fg-secondary)]">{lab.tagline}</p>
 						</div>
-						<span
-							class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] group-hover:border-[var(--accent)] group-hover:text-[var(--accent)]"
-							aria-hidden="true"
-						>
-							<ArrowRight size={14} strokeWidth={1.8} />
-						</span>
+						<ArrowRight
+							size={16}
+							strokeWidth={1.8}
+							class="mt-1 shrink-0 text-[var(--fg-muted)] transition-colors group-hover:text-[var(--accent)]"
+						/>
 					</a>
 				{/each}
 			</div>
 		</section>
 
-		<!-- Clickable Subject Progress Cards -->
+		<!-- Subjects: eight signposts -->
 		<section class="mt-10">
-			<div class="flex flex-wrap items-baseline justify-between gap-3 pb-3">
-				<h2 class="font-editorial text-2xl font-semibold text-[var(--fg)]">Deine 8 Fächer</h2>
+			<div
+				class="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--border)] pb-3"
+			>
+				<h2 class="font-editorial text-2xl font-bold text-[var(--fg)]">Deine 8 Fächer</h2>
 				<a
 					href="/faecher"
-					class="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"
+					class="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline"
 				>
-					Fachübersicht <ArrowRight size={13} strokeWidth={1.8} />
+					Fachübersicht <ArrowRight size={13} strokeWidth={1.9} />
 				</a>
 			</div>
 
-			<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+			<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				{#each data.subjects as subj (subj.slug)}
 					<a
 						href={`/faecher/${subj.slug}`}
-						class="group flex flex-col justify-between border border-t-2 border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--accent)]"
+						class="group flex flex-col justify-between border-t-[3px] bg-[var(--surface-elevated)] p-4 transition-colors hover:bg-[var(--surface)]"
 						style={`border-top-color: var(${subj.accent_token});`}
 					>
 						<div>
 							<div class="flex items-center justify-between gap-2">
 								<span
-									class="font-editorial flex items-center gap-2 text-lg font-semibold text-[var(--fg)] group-hover:text-[var(--accent)]"
+									class="font-editorial flex items-center gap-2 text-lg font-bold text-[var(--fg)] group-hover:text-[var(--accent)]"
 								>
 									<SubjectMark slug={subj.slug} size="xs" />
 									{subj.name}
 								</span>
-								<span class="font-data text-xs font-semibold text-[var(--fg)]">
+								<span class="font-editorial text-sm font-bold text-[var(--fg)] tabular-nums">
 									{subj.progress_pct}%
 								</span>
 							</div>
@@ -671,7 +703,7 @@
 								label={`Fortschritt ${subj.name}`}
 							/>
 							<div
-								class="font-data mt-2 flex items-center justify-between text-[11px] text-[var(--fg-muted)]"
+								class="mt-2 flex items-center justify-between text-[11px] text-[var(--fg-muted)]"
 							>
 								<span>{subj.chapters_mastered}/{subj.chapters_total} Kapitel</span>
 								<span>{Math.round(subj.hours_remaining)} h offen</span>
@@ -682,22 +714,26 @@
 			</div>
 		</section>
 
-		<!-- Gamification Strip (Streak, Daily XP Ring, Level) -->
+		<!-- Gamification: streak, heatmap, achievements -->
 		{#if gamificationStore.guided}
-			<section class="mt-4" aria-label="Lernfortschritt und Serie">
+			<section class="mt-10 border-t-[2px] border-[var(--fg)] pt-5">
 				<GamificationStrip state={gamificationStore.guided.gamification} />
+				<div class="mt-4 space-y-4">
+					<ConsistencyHeatmap days={gamificationStore.guided.gamification.heatmap} />
+					<AchievementsGallery achievements={gamificationStore.guided.gamification.achievements} />
+				</div>
 			</section>
 		{/if}
 
-		<!-- Calm Lower Section: Hauptmeilensteine -->
-		<section class="mt-10 border-t border-[var(--border-strong)] pt-6">
+		<!-- Milestones -->
+		<section class="mt-10 border-t border-[var(--border)] pt-5">
 			<div class="flex flex-wrap items-baseline justify-between gap-2 pb-3">
-				<h2 class="font-editorial text-xl font-semibold text-[var(--fg)]">Hauptmeilensteine</h2>
+				<h2 class="font-editorial text-xl font-bold text-[var(--fg)]">Hauptmeilensteine</h2>
 				<a
 					href="/zeitplan"
-					class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent)] hover:underline"
+					class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] hover:underline"
 				>
-					<Calendar size={13} strokeWidth={1.7} />
+					<Calendar size={13} strokeWidth={1.8} />
 					34-Wochen-Zeitplan
 				</a>
 			</div>
@@ -721,7 +757,7 @@
 									{m.title}
 								</span>
 								{#if m.target_label}
-									<span class="font-data mt-0.5 block text-[11px] text-[var(--fg-muted)]">
+									<span class="mt-0.5 block text-[11px] text-[var(--fg-muted)]">
 										{m.target_label}
 									</span>
 								{/if}
@@ -735,17 +771,9 @@
 			</ul>
 		</section>
 
-		<!-- Consistency Heatmap & Achievements -->
-		{#if gamificationStore.guided}
-			<section class="mt-10 space-y-4 border-t border-[var(--border-strong)] pt-6">
-				<ConsistencyHeatmap days={gamificationStore.guided.gamification.heatmap} />
-				<AchievementsGallery achievements={gamificationStore.guided.gamification.achievements} />
-			</section>
-		{/if}
-
 		<GuidedOnboardingModal dashboard={data} />
 
-		<!-- Expandable Bestehensnorm-Simulator Modal -->
+		<!-- Bestehensnorm-Simulator modal -->
 		{#if normModalOpen}
 			<div
 				class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F1012]/60 p-4"
@@ -755,22 +783,23 @@
 			>
 				<button
 					type="button"
+					tabindex="-1"
 					class="fixed inset-0 cursor-default"
 					aria-label="Simulator schliessen"
 					onclick={() => (normModalOpen = false)}
 				></button>
 				<div
 					use:focusTrap
-					class="relative z-10 w-full max-w-lg rounded-[6px] bg-[var(--surface-elevated)] p-6"
+					class="relative z-10 w-full max-w-lg border-t-[4px] border-[var(--accent)] bg-[var(--surface-elevated)] p-6"
 					style="box-shadow: var(--shadow-floating);"
 				>
 					<button
 						type="button"
-						class="touch-target absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-[2px] text-[var(--fg-muted)] hover:bg-[var(--surface)] hover:text-[var(--fg)]"
+						class="touch-target absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center text-[var(--fg-muted)] hover:bg-[var(--surface)] hover:text-[var(--fg)]"
 						aria-label="Schliessen"
 						onclick={() => (normModalOpen = false)}
 					>
-						<X size={18} strokeWidth={1.7} />
+						<X size={18} strokeWidth={1.8} />
 					</button>
 					<BestehensnormWidget initialAreas={data.bestehensnorm.areas} />
 					<p class="mt-4 text-xs text-[var(--fg-muted)]">

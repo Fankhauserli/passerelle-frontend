@@ -365,8 +365,8 @@
 						ctx.arc(origin.sx, origin.sy, r, 0, Math.PI * 2);
 						ctx.fill();
 						ctx.stroke();
-						ctx.fillStyle = '#faf8f3';
-						ctx.font = '600 13px "IBM Plex Sans", sans-serif';
+						ctx.fillStyle = '#ffffff';
+						ctx.font = '600 13px "Public Sans", sans-serif';
 						ctx.textAlign = 'center';
 						ctx.textBaseline = 'middle';
 						ctx.fillText(mol.centerEl, origin.sx, origin.sy);
@@ -399,8 +399,8 @@
 							ctx.arc(pt.sx, pt.sy, r, 0, Math.PI * 2);
 							ctx.fill();
 							ctx.stroke();
-							ctx.fillStyle = bond.el === 'H' ? '#1a1917' : '#faf8f3';
-							ctx.font = '600 11px "IBM Plex Sans", sans-serif';
+							ctx.fillStyle = bond.el === 'H' ? '#0f1518' : '#ffffff';
+							ctx.font = '600 11px "Public Sans", sans-serif';
 							ctx.textAlign = 'center';
 							ctx.textBaseline = 'middle';
 							ctx.fillText(bond.el, pt.sx, pt.sy);

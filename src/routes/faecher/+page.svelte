@@ -38,20 +38,25 @@
 	});
 </script>
 
-<div class="mx-auto max-w-[1200px] px-4 py-6 md:px-8 md:py-9">
-	<header class="border-b border-[var(--border-strong)] pb-5">
-		<div class="flex flex-wrap items-baseline justify-between gap-4">
-			<div>
-				<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">Fächer & Lernmodule</h1>
-				<p class="mt-1 text-sm text-[var(--fg-secondary)]">
-					8 Prüfungsfächer · 69 interaktive Kapitel mit Lernzielen, Übungen, Musterlösungen und
-					3D-Laboren.
-				</p>
-			</div>
-			<a href="/labore" class="btn btn-secondary text-xs">
-				<Box size={15} strokeWidth={1.7} /> Alle 12 Labore öffnen
-			</a>
+<div class="mx-auto max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
+	<header
+		class="flex flex-col gap-4 border-b-2 border-[var(--fg)] pb-5 sm:flex-row sm:items-end sm:justify-between"
+	>
+		<div>
+			<p class="text-[11px] font-semibold text-[var(--accent)]">Dein roter Faden · Station 2</p>
+			<h1
+				class="font-editorial mt-1 text-4xl leading-none font-extrabold text-[var(--fg)] sm:text-5xl"
+			>
+				Lernen<span class="sr-only"> – Fächer & Lernmodule</span>
+			</h1>
+			<p class="mt-2 text-sm text-[var(--fg-secondary)]">
+				Fächer & Lernmodule: 8 Prüfungsfächer · 69 interaktive Kapitel mit Lernzielen, Übungen,
+				Musterlösungen und 3D-Laboren.
+			</p>
 		</div>
+		<a href="/labore" class="btn btn-secondary shrink-0 self-start text-xs sm:self-auto">
+			<Box size={15} strokeWidth={1.8} /> Alle 12 Labore öffnen
+		</a>
 	</header>
 
 	{#if loading}
@@ -73,9 +78,10 @@
 				{@const labCount = subjectLabCounts[subj.slug] ?? 0}
 				<a
 					href={`/faecher/${subj.slug}`}
-					class="group flex flex-col overflow-hidden border border-[var(--border)] bg-[var(--surface-elevated)] transition-colors hover:border-[var(--accent)]"
+					class="group flex flex-col overflow-hidden border-t-[3px] bg-[var(--surface-elevated)] transition-colors hover:bg-[var(--surface)]"
+					style={`border-top-color: var(${subj.accent_token});`}
 				>
-					<!-- Editorial Subject Plate Illustration (archival matting in Light & Dark) -->
+					<!-- Subject illustration: cool plate, quiet hover -->
 					<div
 						class="editorial-plate-frame relative aspect-[16/9] overflow-hidden border-b border-[var(--border)]"
 					>
@@ -115,7 +121,7 @@
 						<div class="flex items-center gap-2">
 							<SubjectMark slug={subj.slug} size="xs" />
 							<h2
-								class="font-editorial text-xl font-semibold text-[var(--fg)] group-hover:text-[var(--accent)]"
+								class="font-editorial text-xl font-bold text-[var(--fg)] group-hover:text-[var(--accent)]"
 							>
 								{subj.name}
 							</h2>

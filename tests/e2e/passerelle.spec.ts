@@ -166,7 +166,7 @@ const mockDashboard = {
 		regional_geo_focus: 'China'
 	},
 	totals: {
-		chapters_total: 63,
+		chapters_total: 69,
 		chapters_mastered: 12,
 		chapters_in_progress: 8,
 		chapters_review: 2,
@@ -331,7 +331,7 @@ const mockDashboard = {
 		{
 			id: 'm3',
 			milestone_key: 'm3',
-			title: 'Grundlagenphase abgeschlossen (alle 63 Kapitel 1×)',
+			title: 'Grundlagenphase abgeschlossen (alle 69 Kapitel 1×)',
 			target_label: 'März 2027',
 			due_date: '2027-03-31',
 			completed: false
@@ -356,10 +356,89 @@ async function setTheme(page: Page, mode: 'light' | 'dark') {
 	await page.waitForTimeout(320);
 }
 
+async function expectFocusTrap(page: Page, dialogLabel: string) {
+	for (let i = 0; i < 12; i++) {
+		await page.keyboard.press('Tab');
+		const inside = await page.evaluate((label) => {
+			const dialog = document.querySelector(`[role="dialog"][aria-label="${label}"]`);
+			return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+		}, dialogLabel);
+		expect(inside, `focus escaped dialog "${dialogLabel}" on Tab #${i + 1}`).toBe(true);
+	}
+}
+
+async function pickDrillFamily(page: Page, mode: string, familyLabel: string) {
+	if (mode === 'desktop') {
+		const rail = page.getByRole('complementary', { name: 'Themen' });
+		await expect(rail).toBeVisible();
+		await rail.getByRole('tab', { name: familyLabel, exact: true }).click();
+	} else {
+		await page.getByRole('button', { name: /Thema wechseln/ }).click();
+		const sheet = page.getByRole('dialog', { name: 'Thema wählen' });
+		await expect(sheet).toBeVisible();
+		await sheet.getByRole('tab', { name: familyLabel, exact: true }).click();
+		await expect(sheet).toHaveCount(0);
+	}
+}
+
+/** Bio Stammbaum (Basis) is always multiple-choice with three text-distinct variants. */
+async function answerBioBasisQuestion(
+	page: Page,
+	opts: { correct: boolean }
+): Promise<'correct' | 'wrong'> {
+	const article = page.locator('article[aria-labelledby="drill-question-title"]');
+	const prompt = await article.innerText();
+	let expected = 'Autosomal-rezessiv';
+	if (/Genotypen der Eltern/.test(prompt)) expected = 'Aa × Aa (beide Konduktoren)';
+	else if (/Bestimme anhand des abgebildeten Stammbaums/.test(prompt))
+		expected = 'Autosomal-dominant';
+	const choices = article.getByRole('group', { name: 'Antwortmöglichkeiten' }).getByRole('button');
+	const texts = (await choices.allInnerTexts()).map((t) => t.trim());
+	const target = opts.correct ? expected : texts.find((t) => t !== expected);
+	if (!target)
+		throw new Error(`No choice available (expected ${expected}, got ${texts.join(' | ')})`);
+	await article.getByRole('button', { name: target, exact: true }).click();
+	return opts.correct ? 'correct' : 'wrong';
+}
+
+async function collectSmallTouchTargets(page: Page) {
+	return page.evaluate(() => {
+		const selector =
+			'a[href],button,input:not([type="hidden"]),select,textarea,summary,[role="tab"],[role="button"],[role="checkbox"],[tabindex]:not([tabindex="-1"])';
+		const out: Array<{ text: string; w: number; h: number }> = [];
+		for (const el of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
+			const cs = getComputedStyle(el);
+			if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+			if (el.closest('[aria-hidden="true"]')) continue;
+			if (el.tagName === 'A' && el.closest('.editorial-prose')) continue;
+			let rectEl: Element = el;
+			if (el.matches('input[type="checkbox"], input[type="radio"]')) {
+				rectEl = el.closest('label') ?? el;
+			}
+			const r = rectEl.getBoundingClientRect();
+			if (r.width <= 0 || r.height <= 0) continue;
+			if (r.width < 43.5 || r.height < 43.5) {
+				out.push({
+					text: (el.getAttribute('aria-label') || el.innerText || '').trim().slice(0, 40),
+					w: Math.round(r.width * 10) / 10,
+					h: Math.round(r.height * 10) / 10
+				});
+			}
+		}
+		return out;
+	});
+}
+
+async function hasHorizontalOverflow(page: Page) {
+	return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+}
+
 async function installApiMocks(page: Page, seenMutationHeaders: Record<string, string>[]) {
 	await page.route('**/api/**', async (route) => {
 		const req = route.request();
 		const url = new URL(req.url());
+		// In Vite dev, client modules are served from /src/lib/api/** — let those through.
+		if (!url.pathname.startsWith('/api/')) return route.fallback();
 		if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method())) {
 			seenMutationHeaders.push(req.headers());
 		}
@@ -867,6 +946,26 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 					}
 				});
 			}
+			if (/titelmarkdown/i.test(q)) {
+				return route.fulfill({
+					json: {
+						query: q,
+						total: 1,
+						engine: 'opensearch',
+						results: [
+							{
+								kind: 'chapter',
+								slug: '03_Differentialrechnung_und_Kurvendiskussion',
+								title: '## **Kettenregel** im `Bogen` und __Grenzwert__',
+								subject_slug: 'mathematik',
+								snippet:
+									'Die <mark>Kettenregel</mark> <script>window.__xssTitle=1</script>für zusammengesetzte Funktionen.',
+								rank: 1.0
+							}
+						]
+					}
+				});
+			}
 			return route.fulfill({
 				json: {
 					query: 'Kettenregel',
@@ -903,12 +1002,206 @@ test('login page uses Zitadel SSO only without fake password inputs', async ({ p
 	await page.goto('/login');
 	await expect(page.getByRole('button', { name: /Zitadel SSO/i })).toBeVisible();
 	await expect(page.locator('input[type="password"]')).toHaveCount(0);
+	await expect(page.getByText(/69 Kapitel/).first()).toBeVisible();
+	await expect(page.getByRole('complementary', { name: 'Hauptnavigation' })).toHaveCount(0);
+	await expect(page.getByRole('navigation', { name: 'Mobile Navigation' })).toHaveCount(0);
 });
 
-test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs, podcasts, probetests, CSRF & XSS', async ({
+test('Roter Faden: station rail/tabs, dashboard route waypoints and chapter Lernpfad', async ({
 	page
 }, testInfo) => {
 	const mutationHeaders: Record<string, string>[] = [];
+	await installApiMocks(page, mutationHeaders);
+	const mode = testInfo.project.name;
+
+	await page.goto('/');
+
+	if (mode === 'desktop') {
+		const rail = page.getByRole('complementary', { name: 'Hauptnavigation' });
+		await expect(rail).toBeVisible();
+		const stations = [
+			{ href: '/', label: 'Heute' },
+			{ href: '/faecher', label: 'Lernen' },
+			{ href: '/ueben', label: 'Üben' },
+			{ href: '/probetests', label: 'Prüfen' }
+		];
+		const numbers = rail.locator('nav[aria-label="Bereiche"] ol > li > span[aria-hidden="true"]');
+		await expect(numbers).toHaveText(['1', '2', '3', '4']);
+		for (const station of stations) {
+			const link = rail.locator(`nav[aria-label="Bereiche"] a[href="${station.href}"]`).first();
+			await expect(link).toBeVisible();
+			await expect(link).toContainText(station.label);
+		}
+		// Active station carries aria-current
+		await expect(rail.locator('nav[aria-label="Bereiche"] a[href="/"]').first()).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		for (const station of stations.slice(1)) {
+			await page.goto(station.href);
+			const active = rail.locator(`nav[aria-label="Bereiche"] a[href="${station.href}"]`).first();
+			await expect(active).toHaveAttribute('aria-current', 'page');
+			await expect(rail.locator('nav[aria-label="Bereiche"] a[aria-current="page"]')).toHaveCount(
+				1
+			);
+		}
+		// Werkstatt links live beside the route
+		for (const label of ['3D-Labore', 'Podcasts', 'Zeitplan', 'Werkzeuge']) {
+			await expect(rail.getByRole('link', { name: label })).toBeVisible();
+		}
+	} else {
+		const nav = page.getByRole('navigation', { name: 'Mobile Navigation' });
+		await expect(nav).toBeVisible();
+		for (const label of ['Heute', 'Lernen', 'Üben', 'Prüfen']) {
+			await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
+		}
+		await expect(nav.getByRole('link', { name: 'Heute', exact: true })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		const mehr = nav.getByRole('button', { name: 'Mehr' });
+		await expect(mehr).toBeVisible();
+		await mehr.click();
+		for (const label of ['3D-Labore', 'Podcasts', 'Zeitplan', 'Werkzeuge']) {
+			await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
+		}
+		await mehr.click();
+		await page.goto('/ueben');
+		await expect(nav.getByRole('link', { name: 'Üben', exact: true })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+	}
+
+	// Dashboard: guided 3-step route, waypoint links and a route link to /ueben
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 1, name: /Heute/ })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Atelier-Übersicht');
+	await expect(page.getByText('Heute für dich bereit')).toBeVisible();
+	const hero = page.locator('main section').filter({ hasText: 'Heute für dich bereit' }).first();
+	const waypoints = hero.locator('ol a');
+	await expect(waypoints).toHaveCount(3);
+	for (const text of [
+		'5 Karteikarten zur Auffrischung',
+		'Differentialrechnung & Kurvendiskussion',
+		'3D-Vektorgeometrie im Raum',
+		'Jetzt dran'
+	]) {
+		await expect(waypoints.filter({ hasText: text })).toHaveCount(1);
+	}
+	await expect(waypoints.filter({ hasText: 'Jetzt dran' })).toBeVisible();
+	const startLink = hero.getByRole('link', { name: /Jetzt starten/i });
+	await expect(startLink).toBeVisible();
+	await expect(startLink).toHaveAttribute(
+		'href',
+		'/kapitel/03_Differentialrechnung_und_Kurvendiskussion'
+	);
+	const uebenLink = page.locator('main a[href="/ueben"]').first();
+	await expect(uebenLink).toBeVisible();
+	await expect(uebenLink).toContainText(/Drill-Generator/i);
+
+	// Chapter: 5-waypoint Geführter Lernpfad, labels without numeric prefixes
+	await page.goto('/kapitel/03_Differentialrechnung_und_Kurvendiskussion');
+	const path = page.getByRole('navigation', { name: 'Geführter Lernpfad' });
+	await expect(path).toBeVisible();
+	await expect(path.getByText('Dein roter Faden in diesem Kapitel')).toBeVisible();
+	await expect(path.locator('li button > span[aria-hidden="true"]')).toHaveText([
+		'1',
+		'2',
+		'3',
+		'4',
+		'5'
+	]);
+	await expect(path.locator('li button > span:last-child')).toHaveText([
+		'Einstieg',
+		'Konzept',
+		'3D-Labor',
+		'Üben',
+		'Meistern'
+	]);
+	for (const [i, label] of ['Einstieg', 'Konzept', '3D-Labor', 'Üben', 'Meistern'].entries()) {
+		const step = path.getByRole('button', { name: label, exact: true });
+		await expect(step).toHaveCount(1);
+		expect(label, `step ${i + 1} label has no numeric prefix`).not.toMatch(/^\d+[.)]\s*/);
+	}
+	await expect(path.locator('[aria-current="step"]')).toHaveCount(1);
+	const studioTablist = page.getByRole('tablist', { name: 'Lernatelier' });
+	await path.getByRole('button', { name: 'Üben', exact: true }).click();
+	await expect(studioTablist.getByRole('tab', { name: /Üben/ })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(path.getByRole('button', { name: 'Üben', exact: true })).toHaveAttribute(
+		'aria-current',
+		'step'
+	);
+	// Embedded contextual drill appears inside Üben & Recall
+	await expect(
+		page.getByRole('heading', { level: 2, name: 'Kurvendiskussion & Tangenten', exact: true })
+	).toBeVisible();
+	await expect(page.locator('article[aria-labelledby="drill-question-title"]')).toBeVisible();
+	await path.getByRole('button', { name: '3D-Labor', exact: true }).click();
+	await expect(studioTablist.getByRole('tab', { name: /3D/ })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(path.getByRole('button', { name: '3D-Labor', exact: true })).toHaveAttribute(
+		'aria-current',
+		'step'
+	);
+	const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+	await expect(breadcrumb).toBeVisible();
+	await expect(breadcrumb.getByRole('link', { name: 'Fächer' })).toBeVisible();
+});
+
+test('Suche: transcript grouping stays resilient and cleans Markdown titles safely', async ({
+	page
+}) => {
+	const consoleErrors: string[] = [];
+	const duplicateWarnings: string[] = [];
+	page.on('pageerror', (err) => consoleErrors.push(err.message));
+	page.on('console', (msg) => {
+		const text = msg.text();
+		if (msg.type() === 'error') consoleErrors.push(text);
+		if (/each_key_duplicate|duplicate key|duplicate-key/i.test(text)) duplicateWarnings.push(text);
+	});
+	await installApiMocks(page, []);
+
+	await page.goto('/suche?q=Photosynthese');
+	await expect(page.getByText('2 Treffer')).toBeVisible();
+	await expect(page.locator('.search-snippet mark').first()).toHaveText('Photosynthese');
+	expect(await page.locator('.search-snippet').count()).toBeGreaterThanOrEqual(1);
+	const xssPhotosynthese = await page.evaluate(() =>
+		Boolean((window as unknown as { __xssSearch?: number }).__xssSearch)
+	);
+	expect(xssPhotosynthese).toBe(false);
+
+	await page.goto('/suche?q=Kettenregel');
+	await expect(page.getByText(/OpenSearch/i)).toBeVisible();
+	await expect(page.locator('.search-snippet mark').first()).toHaveText('Kettenregel');
+	const xssKettenregel = await page.evaluate(() =>
+		Boolean((window as unknown as { __xssSearch?: number }).__xssSearch)
+	);
+	expect(xssKettenregel).toBe(false);
+
+	await page.goto('/suche?q=Titelmarkdown');
+	await expect(page.getByText('Kettenregel im Bogen und Grenzwert')).toBeVisible();
+	const mainText = await page.locator('main').innerText();
+	expect(mainText).not.toContain('## **');
+	expect(mainText).not.toContain('`Bogen`');
+	expect(mainText).not.toContain('__Grenzwert__');
+	const xssTitle = await page.evaluate(() =>
+		Boolean(
+			(window as unknown as { __xssTitle?: number }).__xssTitle ||
+			(window as unknown as { __xssSearch?: number }).__xssSearch
+		)
+	);
+	expect(xssTitle).toBe(false);
+	expect(duplicateWarnings).toEqual([]);
+	expect(consoleErrors).toEqual([]);
+});
+
+test('Kapitel: eingebetteter ChapterDrill im Üben & Recall Tab', async ({ page }) => {
 	const consoleErrors: string[] = [];
 	const cspErrors: string[] = [];
 	page.on('pageerror', (err) => consoleErrors.push(err.message));
@@ -919,6 +1212,252 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 			if (/file:\/\/|not allowed to load local resource/i.test(text)) consoleErrors.push(text);
 		}
 	});
+	await installApiMocks(page, []);
+	await page.goto('/kapitel/03_Differentialrechnung_und_Kurvendiskussion');
+	await expect(
+		page.getByRole('heading', { name: 'Differentialrechnung und Kurvendiskussion', exact: true })
+	).toBeVisible();
+
+	const studioTabs = page.getByRole('tablist', { name: 'Lernatelier' });
+	await studioTabs.getByRole('tab', { name: /Üben/ }).click();
+	// Contextual family for this chapter: Kurvendiskussion → 'Kurvendiskussion & Tangenten'
+	await expect(
+		page.getByRole('heading', { level: 2, name: 'Kurvendiskussion & Tangenten', exact: true })
+	).toBeVisible();
+	const article = page.locator('article[aria-labelledby="drill-question-title"]');
+	await expect(article).toBeVisible();
+	await expect(page.locator('#drill-question-title')).not.toBeEmpty();
+	await expect(page.getByRole('progressbar', { name: 'Rundenfortschritt' })).toHaveAttribute(
+		'aria-valuenow',
+		'1'
+	);
+	expect(await page.locator('.katex-error').count()).toBe(0);
+
+	// Answer the embedded question (numeric input or multiple choice) and advance
+	const numeric = article.locator('#drill-input');
+	if ((await numeric.count()) > 0) {
+		await numeric.fill('999999');
+		await article.getByRole('button', { name: 'Antwort prüfen' }).click();
+	} else {
+		const choices = article
+			.getByRole('group', { name: 'Antwortmöglichkeiten' })
+			.getByRole('button');
+		await expect(choices.first()).toBeVisible();
+		await choices.first().click();
+	}
+	const feedback = article.getByRole('status');
+	await expect(feedback).toBeVisible();
+	await expect(feedback).toContainText(/Richtig gelöst|Noch nicht richtig/);
+
+	const nextBtn = page.getByRole('button', { name: 'Nächste Aufgabe' });
+	if ((await nextBtn.count()) === 0) {
+		await page.getByRole('button', { name: 'Ganzen Weg zeigen' }).click();
+	}
+	await expect(nextBtn).toBeVisible();
+	const firstTitle = await page.locator('#drill-question-title').innerText();
+	await nextBtn.click();
+	await expect(page.getByRole('progressbar', { name: 'Rundenfortschritt' })).toHaveAttribute(
+		'aria-valuenow',
+		'2'
+	);
+	await expect(page.locator('#drill-question-title')).toBeVisible();
+	await expect(page.locator('#drill-question-title')).toBeFocused();
+	expect(firstTitle.length).toBeGreaterThan(0);
+	expect(consoleErrors).toEqual([]);
+	expect(cspErrors).toEqual([]);
+});
+
+test('Drill-Generator: Themen, Schwierigkeit, Lösungsweg-Waypoints, Scratchpad & Runde', async ({
+	page
+}, testInfo) => {
+	testInfo.setTimeout(90_000);
+	const consoleErrors: string[] = [];
+	const duplicateWarnings: string[] = [];
+	page.on('pageerror', (err) => consoleErrors.push(err.message));
+	page.on('console', (msg) => {
+		const text = msg.text();
+		if (msg.type() === 'error') consoleErrors.push(text);
+		if (/each_key_duplicate|duplicate key|duplicate-key/i.test(text)) duplicateWarnings.push(text);
+	});
+	await installApiMocks(page, []);
+	const mode = testInfo.project.name;
+	const article = page.locator('article[aria-labelledby="drill-question-title"]');
+	const progress = page.getByRole('progressbar', { name: 'Rundenfortschritt' });
+
+	// Seed the client RNG so randomly generated drill variants are reproducible
+	// (the variety assertion then checks real generator variety, not luck).
+	await page.addInitScript(() => {
+		let seed = 20271207;
+		Math.random = () => {
+			seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+			return seed / 4294967296;
+		};
+	});
+
+	await page.goto('/ueben');
+	await expect(page.getByRole('heading', { level: 1, name: /Üben/ })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Drill-Generator');
+	await expect(progress).toHaveAttribute('aria-valuenow', '1');
+	await expect(page.getByText('Runde 1', { exact: true })).toBeVisible();
+	expect(await page.locator('.katex-error').count()).toBe(0);
+
+	// Scratchpad is visible by default in the workspace
+	const scratchToggle = page.getByRole('button', { name: /Skizzenblock/ });
+	await expect(scratchToggle).toHaveAttribute('aria-expanded', 'true');
+	const scratchPad = page.locator('section[aria-label^="Skizzenblock"]');
+	await expect(scratchPad).toBeVisible();
+	await expect(scratchPad.locator('canvas')).toBeVisible();
+
+	if (mode === 'mobile') {
+		expect(await hasHorizontalOverflow(page), 'no 390px overflow on /ueben').toBe(false);
+		const smallWorkspace = await collectSmallTouchTargets(page);
+		expect(
+			smallWorkspace,
+			`touch-target violations on /ueben workspace: ${JSON.stringify(smallWorkspace)}`
+		).toEqual([]);
+	}
+
+	// Theme picker: desktop rail list, mobile "Thema wechseln" sheet
+	if (mode === 'desktop') {
+		const rail = page.getByRole('complementary', { name: 'Themen' });
+		await expect(rail).toBeVisible();
+		await expect(rail.getByRole('heading', { name: 'Themen' })).toBeVisible();
+		await expect(rail.getByRole('tab')).toHaveCount(11);
+	} else {
+		await expect(page.getByRole('complementary', { name: 'Themen' })).toBeHidden();
+		await page.getByRole('button', { name: /Thema wechseln/ }).click();
+		const sheet = page.getByRole('dialog', { name: 'Thema wählen' });
+		await expect(sheet).toBeVisible();
+		await expect(sheet.getByRole('tab')).toHaveCount(11);
+		await page.keyboard.press('Escape');
+		await expect(sheet).toHaveCount(0);
+	}
+
+	// Q1 (Ableitungen, Prüfung): answer, reveal solution, next → a different question of the same family
+	const q1Text = await article.innerText();
+	const q1Title = await page.locator('#drill-question-title').innerText();
+	const input = article.locator('#drill-input');
+	await expect(input).toBeVisible();
+	await input.fill('999999');
+	await article.getByRole('button', { name: 'Antwort prüfen' }).click();
+	await expect(article.getByRole('status')).toBeVisible();
+	const nextBtn = page.getByRole('button', { name: 'Nächste Aufgabe' });
+	if ((await nextBtn.count()) === 0) {
+		await page.getByRole('button', { name: 'Ganzen Weg zeigen' }).click();
+	}
+	await expect(nextBtn).toBeVisible();
+	await nextBtn.click();
+	await expect(progress).toHaveAttribute('aria-valuenow', '2');
+	const q2Text = await article.innerText();
+	const q2Title = await page.locator('#drill-question-title').innerText();
+	expect(
+		q2Text !== q1Text || q2Title !== q1Title,
+		'consecutive questions of the same family must vary'
+	).toBe(true);
+
+	// Families selectable via the theme picker
+	await pickDrillFamily(page, mode, 'Stammbaumanalyse');
+	await expect(
+		page.getByRole('heading', { level: 2, name: 'Stammbaumanalyse', exact: true })
+	).toBeVisible();
+
+	// Difficulty switches
+	const difficulty = page.getByRole('group', { name: 'Schwierigkeit' });
+	await expect(difficulty.getByRole('button', { name: 'Prüfung', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await difficulty.getByRole('button', { name: 'Basis', exact: true }).click();
+	await expect(difficulty.getByRole('button', { name: 'Basis', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(difficulty.getByRole('button', { name: 'Prüfung', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
+	await expect(article.getByRole('group', { name: 'Antwortmöglichkeiten' })).toBeVisible();
+
+	// Q2 (Stammbaum, Basis): wrong answer → step-by-step waypoint reveal → next
+	expect(await answerBioBasisQuestion(page, { correct: false })).toBe('wrong');
+	await expect(article.getByRole('status')).toContainText('Noch nicht richtig.');
+	const stepsList = page.locator('ol[aria-label="Lösungsschritte"]');
+	await page.getByRole('button', { name: 'Lösungsschritt zeigen' }).click();
+	await expect(stepsList.locator('li')).toHaveCount(1);
+	await expect(stepsList.locator('li > span.relative')).toHaveText(['1']);
+	await expect(stepsList.locator('.sr-only').first()).toHaveText('Schritt 1:');
+	const totalSteps = Number(
+		(await page.locator('#drill-solution-title').innerText()).match(/\/\s*(\d+)/)?.[1]
+	);
+	expect(totalSteps).toBeGreaterThanOrEqual(2);
+	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
+	await expect(stepsList.locator('li')).toHaveCount(2);
+	await page.getByRole('button', { name: 'Ganzen Weg zeigen' }).click();
+	await expect(stepsList.locator('li')).toHaveCount(totalSteps);
+	await expect(stepsList.locator('li > span.relative')).toHaveText(
+		Array.from({ length: totalSteps }, (_, i) => String(i + 1))
+	);
+	await expect(page.getByText('Ergebnis', { exact: true })).toBeVisible();
+	await nextBtn.click();
+	await expect(progress).toHaveAttribute('aria-valuenow', '3');
+
+	// Q3 (Stammbaum, Basis): correct answer auto-reveals solution and advances
+	await answerBioBasisQuestion(page, { correct: true });
+	await expect(article.getByRole('status')).toContainText('Richtig gelöst.');
+	await expect(page.getByText('Ergebnis', { exact: true })).toBeVisible();
+	await nextBtn.click();
+	await expect(progress).toHaveAttribute('aria-valuenow', '4');
+
+	// Q4 (Stammbaum, Basis): wrong answer + full solution → next
+	expect(await answerBioBasisQuestion(page, { correct: false })).toBe('wrong');
+	await expect(article.getByRole('status')).toContainText('Noch nicht richtig.');
+	await page.getByRole('button', { name: 'Ganzen Weg zeigen' }).click();
+	await nextBtn.click();
+	await expect(progress).toHaveAttribute('aria-valuenow', '5');
+
+	// Q5 (Stammbaum, Basis): finish the round of 5 → completion summary
+	expect(await answerBioBasisQuestion(page, { correct: false })).toBe('wrong');
+	await expect(article.getByRole('status')).toContainText('Noch nicht richtig.');
+	await page.getByRole('button', { name: 'Ganzen Weg zeigen' }).click();
+	await nextBtn.click();
+	await expect(
+		page.getByRole('heading', { level: 2, name: /Runde 1 abgeschlossen/ })
+	).toBeVisible();
+	await expect(
+		page.getByText('Fünf Aufgaben auf dem Weg. Dein Stand für diese Runde:')
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: /Noch eine Runde/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Weiterlernen/ })).toBeVisible();
+
+	if (mode === 'mobile') {
+		expect(await hasHorizontalOverflow(page), 'no 390px overflow on drill summary').toBe(false);
+		const smallSummary = await collectSmallTouchTargets(page);
+		expect(
+			smallSummary,
+			`touch-target violations on /ueben summary: ${JSON.stringify(smallSummary)}`
+		).toEqual([]);
+	}
+	expect(duplicateWarnings).toEqual([]);
+	expect(consoleErrors).toEqual([]);
+});
+
+test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs, podcasts, probetests, CSRF & XSS', async ({
+	page
+}, testInfo) => {
+	testInfo.setTimeout(90_000);
+	const mutationHeaders: Record<string, string>[] = [];
+	const consoleErrors: string[] = [];
+	const cspErrors: string[] = [];
+	const duplicateWarnings: string[] = [];
+	page.on('pageerror', (err) => consoleErrors.push(err.message));
+	page.on('console', (msg) => {
+		const text = msg.text();
+		if (msg.type() === 'error') {
+			if (/content security policy|refused to load/i.test(text)) cspErrors.push(text);
+			if (/file:\/\/|not allowed to load local resource/i.test(text)) consoleErrors.push(text);
+		}
+		if (/each_key_duplicate|duplicate key|duplicate-key/i.test(text)) duplicateWarnings.push(text);
+	});
 
 	await installApiMocks(page, mutationHeaders);
 	const mode = testInfo.project.name;
@@ -926,7 +1465,9 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	// 1. Dashboard Cockpit (Guided Coach Hero + Gamification Strip + Heatmap + Achievements)
 	await page.goto('/');
 	await setTheme(page, 'light');
+	await expect(page.getByRole('heading', { level: 1, name: /Heute/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Atelier-Übersicht' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Atelier-Übersicht');
 	await expect(page.getByText('Heute für dich bereit')).toBeVisible();
 	await expect(page.getByText('Jetzt starten')).toBeVisible();
 	await expect(page.getByText('3D- & Simulations-Atelier')).toBeVisible();
@@ -941,16 +1482,33 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	await page.getByRole('button', { name: /Bestehensnorm/i }).click();
 	const normDialog = page.getByRole('dialog', { name: 'Bestehensnorm-Simulator' });
 	await expect(normDialog).toBeVisible();
-	for (let i = 0; i < 12; i++) {
-		await page.keyboard.press('Tab');
-		const inside = await page.evaluate(
-			() =>
-				!!document.activeElement?.closest('[role="dialog"][aria-label="Bestehensnorm-Simulator"]')
-		);
-		expect(inside).toBe(true);
-	}
+	await expectFocusTrap(page, 'Bestehensnorm-Simulator');
 	await page.keyboard.press('Escape');
 	await expect(normDialog).toHaveCount(0);
+
+	// Guided onboarding modal traps Tab focus and closes on Escape
+	await page.getByRole('button', { name: 'Plan anpassen' }).click();
+	const guidedDialog = page.getByRole('dialog', { name: 'Geführter Lernstart' });
+	await expect(guidedDialog).toBeVisible();
+	await expectFocusTrap(page, 'Geführter Lernstart');
+	await page.keyboard.press('Escape');
+	await expect(guidedDialog).toHaveCount(0);
+
+	// 5-minute sprint modal traps Tab focus and closes on Escape
+	await page.getByRole('button', { name: /5-Min-Sprint/ }).click();
+	const sprintDialog = page.getByRole('dialog', { name: '5-Minuten-Sprint' });
+	await expect(sprintDialog).toBeVisible();
+	await expectFocusTrap(page, '5-Minuten-Sprint');
+	await page.keyboard.press('Escape');
+	await expect(sprintDialog).toHaveCount(0);
+
+	// Focus timer popover traps Tab focus and closes on Escape
+	await page.getByRole('button', { name: 'Fokus-Timer öffnen' }).click();
+	const timerDialog = page.getByRole('dialog', { name: 'Fokus-Timer' });
+	await expect(timerDialog).toBeVisible();
+	await expectFocusTrap(page, 'Fokus-Timer');
+	await page.keyboard.press('Escape');
+	await expect(timerDialog).toHaveCount(0);
 
 	// Verify CSRF header on milestone toggle
 	await page.getByLabel(/Grundlagenphase abgeschlossen/i).click();
@@ -1027,7 +1585,10 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 
 	// Switch to Üben & Recall tab on Mathe chapter
 	await page.goto('/kapitel/03_Differentialrechnung_und_Kurvendiskussion');
-	await page.getByRole('tab').nth(2).click();
+	await page
+		.getByRole('tablist', { name: 'Lernatelier' })
+		.getByRole('tab', { name: /Üben/ })
+		.click();
 	const revealBtn = page.getByRole('button', { name: /Musterlösung anzeigen/i }).first();
 	if ((await revealBtn.count()) > 0) {
 		await revealBtn.click();
@@ -1080,13 +1641,27 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 
 	// 5c. Drill-Generator (/ueben) including Bio Stammbaum SVG & Chemie IUPAC SVG
 	await page.goto('/ueben');
-	await expect(page.getByRole('heading', { name: 'Unendlicher Drill-Generator' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: /Üben/ })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Drill-Generator');
 	expect(await page.locator('.katex-error').count()).toBe(0);
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-ueben-light.png` });
-	await page.getByRole('tab', { name: /Stammbaumanalyse/i }).click();
+	const difficultyGroup = page.getByRole('group', { name: 'Schwierigkeit' });
+	await difficultyGroup.getByRole('button', { name: 'Basis', exact: true }).click();
+	await expect(difficultyGroup.getByRole('button', { name: 'Basis', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await pickDrillFamily(page, mode, 'Stammbaumanalyse');
 	await expect(page.locator('svg[aria-label*="Stammbaum"]')).toBeVisible();
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-ueben-stammbaum-light.png` });
-	await page.getByRole('tab', { name: /IUPAC/i }).click();
+	await pickDrillFamily(page, mode, 'IUPAC-Nomenklatur');
+	// Half of IUPAC basis variants carry a structure formula; re-roll until we hit one.
+	for (let attempt = 0; attempt < 20; attempt++) {
+		if ((await page.locator('svg[aria-label*="Skelett"]').count()) > 0) break;
+		await pickDrillFamily(page, mode, 'Ableitungen');
+		await pickDrillFamily(page, mode, 'IUPAC-Nomenklatur');
+		await page.waitForTimeout(80);
+	}
 	await expect(page.locator('svg[aria-label*="Skelett"]')).toBeVisible();
 
 	// 5d. Mündliche Prüfung Simulator (/probetests/muendlich)
@@ -1144,22 +1719,29 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 
 	await page.goto('/suche?q=Photosynthese');
 	await expect(page.getByText('2 Treffer')).toBeVisible();
-	await expect(page.locator('.search-snippet mark')).toHaveCount(2);
+	await expect(page.locator('.search-snippet mark').first()).toHaveText('Photosynthese');
+	expect(await page.locator('.search-snippet').count()).toBeGreaterThanOrEqual(1);
 
-	// 9. Command palette: focus trap, current chapter count copy, Escape close
+	// 9. Command palette: focus trap, quick-link copy, Escape close
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Atelier-Übersicht' })).toBeVisible();
 	await page.keyboard.press('Control+k');
 	const palette = page.getByRole('dialog', { name: 'Schnellsuche' });
 	await expect(palette).toBeVisible();
-	await expect(palette.getByText('Fächer & Kapitel (69)')).toBeVisible();
-	for (let i = 0; i < 12; i++) {
-		await page.keyboard.press('Tab');
-		const inside = await page.evaluate(
-			() => !!document.activeElement?.closest('[role="dialog"][aria-label="Schnellsuche"]')
-		);
-		expect(inside).toBe(true);
+	for (const label of [
+		'Heute',
+		'Fächer & Kapitel (69)',
+		'Üben: Drill-Generator',
+		'Probetests (5)',
+		'3D-Labore (12)',
+		'Podcasts (25)',
+		'Zeitplan (34 Wochen)',
+		'Werkzeuge & Karteikarten'
+	]) {
+		await expect(palette.getByRole('button', { name: label, exact: true })).toHaveCount(1);
 	}
+	await expect(palette.getByText('Fächer & Kapitel (69)')).toBeVisible();
+	await expectFocusTrap(page, 'Schnellsuche');
 	await page.keyboard.press('Escape');
 	await expect(palette).toHaveCount(0);
 
@@ -1170,39 +1752,17 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 			'/kapitel/03_Differentialrechnung_und_Kurvendiskussion',
 			'/zeitplan',
 			'/podcasts',
+			'/suche?q=Photosynthese',
 			'/labore?lab=cell-3d'
 		]) {
 			await page.goto(route);
 			await page.waitForTimeout(route.includes('/labore') ? 1000 : 500);
-			const small = await page.evaluate(() => {
-				const selector =
-					'a[href],button,input:not([type="hidden"]),select,textarea,summary,[role="tab"],[role="button"],[role="checkbox"],[tabindex]:not([tabindex="-1"])';
-				const out: Array<{ text: string; w: number; h: number }> = [];
-				for (const el of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
-					const cs = getComputedStyle(el);
-					if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
-					if (el.closest('[aria-hidden="true"]')) continue;
-					if (el.tagName === 'A' && el.closest('.editorial-prose')) continue;
-					let rectEl: Element = el;
-					if (el.matches('input[type="checkbox"], input[type="radio"]')) {
-						rectEl = el.closest('label') ?? el;
-					}
-					const r = rectEl.getBoundingClientRect();
-					if (r.width <= 0 || r.height <= 0) continue;
-					if (r.width < 43.5 || r.height < 43.5) {
-						out.push({
-							text: (el.getAttribute('aria-label') || el.innerText || '').trim().slice(0, 40),
-							w: Math.round(r.width * 10) / 10,
-							h: Math.round(r.height * 10) / 10
-						});
-					}
-				}
-				return out;
-			});
+			const small = await collectSmallTouchTargets(page);
 			expect(small, `touch-target violations on ${route}: ${JSON.stringify(small)}`).toEqual([]);
 		}
 	}
 
 	expect(consoleErrors).toEqual([]);
 	expect(cspErrors).toEqual([]);
+	expect(duplicateWarnings).toEqual([]);
 });

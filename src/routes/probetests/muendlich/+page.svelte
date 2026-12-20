@@ -96,6 +96,18 @@
 		{ range: '13–15 min', label: 'Fazit & Einordnung' }
 	];
 
+	const SUBJECT_TABS = [
+		['mathematik', 'Mathematik'],
+		['deutsch', 'Deutsch'],
+		['englisch', 'Englisch']
+	] as const;
+
+	const PHASE_STEPS = [
+		['prep', 'Vorbereitung'],
+		['exam', 'Gespräch'],
+		['rubric', 'Bewertung']
+	] as const;
+
 	const PHASE_SECONDS = 15 * 60;
 
 	let subject = $state<OralSubject>('mathematik');
@@ -118,6 +130,7 @@
 		Math.round(((critContent + critStructure + critLanguage + critTransfer) / 4) * 2) / 2
 	);
 	const elapsedInPhase = $derived(PHASE_SECONDS - remainingSec);
+	const phaseIndex = $derived(PHASE_STEPS.findIndex(([key]) => key === phase));
 
 	$effect(() => {
 		if (!running) return;
@@ -182,20 +195,28 @@
 		<span class="text-[var(--fg)]">Mündliche Prüfung</span>
 	</nav>
 
-	<header class="border-b border-[var(--border-strong)] pb-5">
-		<h1 class="font-editorial text-3xl font-medium text-[var(--fg)] sm:text-4xl">
+	<header class="border-b-2 border-[var(--fg)] pb-5">
+		<p class="text-[11px] font-semibold text-[var(--accent)]">Prüfen · Station 4</p>
+		<h1
+			class="font-editorial mt-1 text-4xl leading-none font-extrabold text-[var(--fg)] sm:text-5xl"
+		>
 			Mündliche Prüfung Simulator
 		</h1>
-		<p class="mt-1 text-sm text-[var(--fg-secondary)]">
+		<p class="mt-2 text-sm text-[var(--fg-secondary)]">
 			Authentischer SBFI-Ablauf: 15 Min Vorbereitung + 15 Min Prüfungsgespräch mit Selbstbewertung.
 		</p>
 
-		<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-			<div class="inline-flex border border-[var(--border-strong)] bg-[var(--surface)] p-0.5">
-				{#each [['mathematik', 'Mathematik'], ['deutsch', 'Deutsch'], ['englisch', 'Englisch']] as const as [slug, label] (slug)}
+		<div class="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+			<div
+				class="inline-flex w-fit border border-[var(--border-strong)] bg-[var(--surface)] p-0.5"
+				role="group"
+				aria-label="Prüfungsfach"
+			>
+				{#each SUBJECT_TABS as [slug, label] (slug)}
 					<button
 						type="button"
-						class={`touch-target rounded-[2px] px-3.5 py-1.5 text-xs font-medium ${
+						aria-pressed={subject === slug}
+						class={`touch-target px-3.5 py-1.5 text-sm font-semibold transition-colors ${
 							subject === slug
 								? 'bg-[var(--fg)] text-[var(--bg)]'
 								: 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
@@ -207,33 +228,57 @@
 				{/each}
 			</div>
 
-			<div class="inline-flex gap-1.5 text-xs">
-				{#each [['prep', '1. Vorbereitung'], ['exam', '2. Gespräch'], ['rubric', '3. Bewertung']] as const as [p, label] (p)}
-					<button
-						type="button"
-						class={`touch-target font-data rounded-[2px] border px-2.5 py-1 ${
-							phase === p
-								? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
-								: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)]'
-						}`}
-						onclick={() => switchPhase(p)}
-					>
-						{label}
-					</button>
+			<!-- Three phases strung on the red thread -->
+			<ol class="flex flex-wrap items-center gap-y-2" aria-label="Prüfungsphasen">
+				{#each PHASE_STEPS as [key, label], i (key)}
+					<li class="flex items-center">
+						<button
+							type="button"
+							aria-current={phase === key ? 'step' : undefined}
+							aria-pressed={phase === key}
+							class={`touch-target inline-flex items-center gap-2 px-1 py-1 text-xs font-semibold ${
+								phase === key
+									? 'text-[var(--fg)]'
+									: 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
+							}`}
+							onclick={() => switchPhase(key)}
+						>
+							<span
+								class={`font-editorial flex h-5 w-5 items-center justify-center border-2 text-[10px] font-bold ${
+									phase === key
+										? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
+										: i < phaseIndex
+											? 'border-[var(--accent)] bg-[var(--surface-elevated)] text-[var(--accent)]'
+											: 'border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--fg-muted)]'
+								}`}
+								aria-hidden="true"
+							>
+								{i + 1}
+							</span>
+							<span><span class="sr-only">Schritt {i + 1}: </span>{label}</span>
+						</button>
+						{#if i < PHASE_STEPS.length - 1}
+							<span class="mx-0.5 h-0.5 w-4 bg-[var(--accent)] sm:w-6" aria-hidden="true"></span>
+						{/if}
+					</li>
 				{/each}
-			</div>
+			</ol>
 		</div>
 	</header>
 
 	<!-- Dual-Phase Timer Bar -->
 	{#if phase !== 'rubric'}
-		<section class="mt-6 border border-[var(--border-strong)] bg-[var(--surface)]">
-			<div class="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
+		<section
+			class="mt-6 border border-t-[3px] border-[var(--border)] border-t-[var(--accent)] bg-[var(--surface-elevated)]"
+		>
+			<div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
 				<div>
-					<p class="font-data text-xs font-semibold text-[var(--accent)]">
-						{phase === 'prep' ? 'Phase 1: Vorbereitungszeit' : 'Phase 2: Prüfungsgespräch'}
+					<p class="text-xs font-semibold text-[var(--accent)]">
+						{phase === 'prep' ? 'Phase 1 · Vorbereitungszeit' : 'Phase 2 · Prüfungsgespräch'}
 					</p>
-					<p class="font-data text-3xl font-medium text-[var(--fg)]">
+					<p
+						class="font-editorial mt-1 text-4xl leading-none font-bold text-[var(--fg)] tabular-nums sm:text-5xl"
+					>
 						{formatDuration(remainingSec)}
 					</p>
 				</div>
@@ -273,19 +318,21 @@
 	{/if}
 
 	<!-- Prompt Bank Selector + Active Prompt -->
-	<section class="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-		<div class="space-y-5">
+	<section class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+		<div class="min-w-0 space-y-6">
 			<article
-				class="border border-t-[3px] border-[var(--border-strong)] border-t-[var(--accent)] bg-[var(--surface-elevated)] p-5"
+				class="border border-t-[3px] border-[var(--border)] border-t-[var(--accent)] bg-[var(--surface-elevated)] p-5"
 			>
-				<div class="mb-3 flex flex-wrap gap-1.5">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="mr-1 text-xs font-semibold text-[var(--fg-muted)]">Aufgabenpool</span>
 					{#each PROMPTS[subject] as item, i (item.id)}
 						<button
 							type="button"
-							class={`touch-target font-data rounded-[2px] border px-2 py-1 text-[11px] ${
+							aria-pressed={promptIdx === i}
+							class={`touch-target border px-3 py-1 text-xs font-semibold transition-colors ${
 								promptIdx === i
-									? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
-									: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)]'
+									? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+									: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]'
 							}`}
 							onclick={() => (promptIdx = i)}
 						>
@@ -293,16 +340,23 @@
 						</button>
 					{/each}
 				</div>
-				<h2 class="font-editorial text-xl font-semibold text-[var(--fg)]">{activePrompt.title}</h2>
-				<p class="mt-2 text-sm leading-relaxed text-[var(--fg)]">{activePrompt.prompt}</p>
-				<p class="font-data mt-3 text-xs text-[var(--fg-muted)]">Fokus: {activePrompt.focus}</p>
+				<h2 class="font-editorial mt-4 text-2xl leading-snug font-bold text-[var(--fg)]">
+					{activePrompt.title}
+				</h2>
+				<p class="mt-2 text-[0.95rem] leading-relaxed text-[var(--fg)]">{activePrompt.prompt}</p>
+				<p class="mt-3 border-t border-[var(--border)] pt-3 text-xs text-[var(--fg-secondary)]">
+					<span class="font-semibold text-[var(--fg)]">Fokus:</span>
+					{activePrompt.focus}
+				</p>
 			</article>
 
 			{#if phase === 'prep'}
 				<div class="space-y-3">
-					<div class="flex items-center justify-between">
-						<label for="cue-notes" class="font-editorial text-lg font-semibold text-[var(--fg)]">
-							Stichwort-Karteikarte
+					<div
+						class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2"
+					>
+						<label for="cue-notes" class="font-editorial text-lg font-bold text-[var(--fg)]">
+							Stichwortkarte
 						</label>
 						<button
 							type="button"
@@ -331,7 +385,7 @@
 				</div>
 			{:else if phase === 'exam'}
 				<div class="border border-[var(--border)] bg-[var(--surface-elevated)] p-5">
-					<h3 class="font-editorial text-lg font-semibold text-[var(--fg)]">Deine Stichworte</h3>
+					<h3 class="font-editorial text-lg font-bold text-[var(--fg)]">Deine Stichworte</h3>
 					<p class="mt-2 text-sm whitespace-pre-wrap text-[var(--fg-secondary)]">
 						{cueNotes.trim() || 'Keine Stichworte notiert — frei vortragen!'}
 					</p>
@@ -339,22 +393,24 @@
 			{:else}
 				<!-- Self-Rubric (SMK 1–6) -->
 				<section
-					class="space-y-4 border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-5"
+					class="space-y-5 border border-t-[3px] border-[var(--border)] border-t-[var(--accent)] bg-[var(--surface-elevated)] p-5"
 				>
-					<div class="flex items-baseline justify-between border-b border-[var(--border)] pb-3">
-						<h3 class="font-editorial text-xl font-semibold text-[var(--fg)]">
+					<div
+						class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[var(--border)] pb-3"
+					>
+						<h3 class="font-editorial text-xl font-bold text-[var(--fg)]">
 							SMK-Selbsteinschätzung (1–6)
 						</h3>
-						<span class="font-data text-2xl font-semibold text-[var(--accent)]">
+						<span class="font-editorial text-2xl font-bold text-[var(--accent)] tabular-nums">
 							Note {formatGrade(avgGrade)}
 						</span>
 					</div>
 
 					{#each [{ id: 'oral-c1', label: 'Fachliche Korrektheit & Tiefe', val: critContent, setVal: (v: number) => (critContent = v) }, { id: 'oral-c2', label: 'Struktur & roter Faden', val: critStructure, setVal: (v: number) => (critStructure = v) }, { id: 'oral-c3', label: 'Sprache & Fachbegriffe', val: critLanguage, setVal: (v: number) => (critLanguage = v) }, { id: 'oral-c4', label: 'Transfer & Nachfragen', val: critTransfer, setVal: (v: number) => (critTransfer = v) }] as crit (crit.id)}
-						<div class="space-y-1">
-							<div class="flex justify-between text-sm">
-								<label for={crit.id} class="text-[var(--fg)]">{crit.label}</label>
-								<span class="font-data font-semibold text-[var(--fg)]">
+						<div class="space-y-1.5">
+							<div class="flex items-baseline justify-between gap-3 text-sm">
+								<label for={crit.id} class="font-medium text-[var(--fg)]">{crit.label}</label>
+								<span class="font-editorial text-lg font-bold text-[var(--fg)] tabular-nums">
 									{formatGrade(crit.val)}
 								</span>
 							</div>
@@ -372,7 +428,9 @@
 						</div>
 					{/each}
 
-					<div class="flex items-center justify-end gap-2 border-t border-[var(--border)] pt-4">
+					<div
+						class="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--border)] pt-4"
+					>
 						{#if saved}
 							<span
 								class="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--success)]"
@@ -390,12 +448,12 @@
 		</div>
 
 		<!-- Pacing Checkpoints Rail -->
-		<aside class="space-y-4">
+		<aside class="min-w-0 space-y-4">
 			<section class="border border-[var(--border)] bg-[var(--surface)] p-4">
-				<h3 class="font-editorial text-base font-semibold text-[var(--fg)]">
+				<h3 class="font-editorial text-base font-bold text-[var(--fg)]">
 					Zeit-Checkpoints (Gespräch)
 				</h3>
-				<ol class="mt-3 space-y-2">
+				<ol class="relative mt-4 space-y-2 border-l-2 border-[var(--accent)] pb-1 pl-4">
 					{#each CHECKPOINTS as cp (cp.range)}
 						{@const rangeStart = Number(cp.range.split('–')[0]) * 60}
 						{@const active =
@@ -403,14 +461,24 @@
 							elapsedInPhase >= rangeStart &&
 							elapsedInPhase < rangeStart + 7 * 60}
 						<li
-							class={`border-l-2 px-3 py-2 text-xs ${
-								active
-									? 'border-[var(--accent)] bg-[var(--accent-soft)]/60 text-[var(--fg)]'
-									: 'border-[var(--border-strong)] text-[var(--fg-secondary)]'
-							}`}
+							class={`relative py-1.5 ${active ? 'text-[var(--fg)]' : 'text-[var(--fg-secondary)]'}`}
 						>
-							<span class="font-data block font-semibold">{cp.range}</span>
-							<span>{cp.label}</span>
+							<span
+								class={`absolute top-2.5 -left-[21px] h-2.5 w-2.5 border-2 ${
+									active
+										? 'border-[var(--accent)] bg-[var(--accent)]'
+										: 'border-[var(--accent)] bg-[var(--surface)]'
+								}`}
+								aria-hidden="true"
+							></span>
+							<span
+								class={`block text-xs font-semibold tabular-nums ${
+									active ? 'text-[var(--accent)]' : 'text-[var(--fg-muted)]'
+								}`}
+							>
+								{cp.range}
+							</span>
+							<span class="block text-xs">{cp.label}</span>
 						</li>
 					{/each}
 				</ol>

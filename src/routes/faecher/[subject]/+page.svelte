@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Box, Headphones, Play } from '@lucide/svelte';
+	import { ArrowRight, Box, Headphones, Play } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
 	import { cleanChapterTitle, cleanPodcastTitle } from '$lib/domain/format';
 	import { inferLabIdsForChapter } from '$lib/markdown/studio-parser';
@@ -40,15 +40,17 @@
 
 <div class="mx-auto max-w-[1160px] px-4 py-6 md:px-8 md:py-9">
 	<nav class="mb-3 text-xs text-[var(--fg-muted)]" aria-label="Breadcrumb">
-		<a href="/faecher" class="hover:text-[var(--accent)]">Fächer</a>
+		<a href="/faecher" class="touch-target inline-flex items-center hover:text-[var(--accent)]">
+			Fächer
+		</a>
 		<span class="mx-1.5">/</span>
 		<span class="text-[var(--fg)]">{subject?.name ?? slug}</span>
 	</nav>
 
 	{#if loading}
 		<div class="space-y-4 py-6">
-			<div class="h-44 animate-pulse rounded-[2px] bg-[var(--surface)]"></div>
-			<div class="h-72 animate-pulse rounded-[2px] bg-[var(--surface)]"></div>
+			<div class="h-44 animate-pulse bg-[var(--surface)]"></div>
+			<div class="h-72 animate-pulse bg-[var(--surface)]"></div>
 		</div>
 	{:else if errorMsg}
 		<ErrorState message={errorMsg} onRetry={() => load(slug)} />
@@ -62,16 +64,38 @@
 			style={`border-top-color: var(${subject.accent_token});`}
 		>
 			<div>
-				<div class="flex items-center gap-3">
+				<p class="text-[11px] font-semibold text-[var(--accent)]">
+					Dein roter Faden · Station 2 · Lernen
+				</p>
+				<div class="mt-1 flex items-center gap-3">
 					<SubjectMark slug={subject.slug} showCode size="md" />
-					<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">{subject.name}</h1>
+					<h1
+						class="font-editorial text-4xl leading-none font-extrabold text-[var(--fg)] sm:text-5xl"
+					>
+						{subject.name}
+					</h1>
 				</div>
-				<div class="font-data mt-3 flex flex-wrap gap-5 text-xs text-[var(--fg-secondary)]">
-					<span>{mastered}/{total} gemeistert</span>
-					<span>{totalHours} Std.</span>
-					<span>BM-Gap: {subject.bm_gap_summary}</span>
+				<div
+					class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--fg-secondary)]"
+				>
+					<span class="inline-flex items-baseline gap-1.5">
+						<strong class="font-editorial text-base font-bold text-[var(--fg)] tabular-nums">
+							{mastered}/{total}
+						</strong>
+						gemeistert
+					</span>
+					<span class="inline-flex items-baseline gap-1.5">
+						<strong class="font-editorial text-base font-bold text-[var(--fg)] tabular-nums">
+							{totalHours}
+						</strong>
+						Std.
+					</span>
+					<span class="inline-flex items-baseline gap-1.5">
+						<span class="text-[var(--fg-muted)]">BM-Gap</span>
+						<strong class="font-semibold text-[var(--fg)]">{subject.bm_gap_summary}</strong>
+					</span>
 				</div>
-				<div class="mt-4 max-w-md">
+				<div class="mt-3 max-w-md">
 					<ProgressBar
 						value={mastered}
 						max={total}
@@ -96,78 +120,121 @@
 
 		<div class="grid min-w-0 gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_320px]">
 			<section class="min-w-0">
-				<h2 class="font-editorial pb-3 text-xl font-semibold text-[var(--fg)]">Kapitel</h2>
-				<div class="grid gap-3 sm:grid-cols-2">
-					{#each subject.chapters as ch (ch.slug)}
-						{@const labs = inferLabIdsForChapter(ch.slug)}
-						{@const cleaned = cleanChapterTitle(ch.title, ch.slug)}
-						<a
-							href={`/kapitel/${encodeURIComponent(ch.slug)}`}
-							class="group flex min-w-0 flex-col justify-between overflow-hidden border border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--accent)]"
-						>
-							<div>
-								<div class="flex items-center justify-between gap-2">
-									<div class="flex items-center gap-2">
-										{#if cleaned.number || ch.chapter_number}
-											<span class="font-data text-[11px] font-medium text-[var(--fg-muted)]">
-												{String(ch.chapter_number ?? cleaned.number).padStart(2, '0')}
-											</span>
-										{/if}
-										<StatusBadge status={ch.status} />
-									</div>
-									{#if labs.length > 0}
-										<span
-											class="font-data inline-flex items-center gap-1 text-[10px] font-medium text-[var(--accent)]"
-										>
-											<Box size={11} strokeWidth={1.8} />
-											3D / Labor
-										</span>
-									{/if}
-								</div>
-								<h3
-									class="font-editorial mt-2.5 text-lg leading-snug font-medium text-[var(--fg)] group-hover:text-[var(--accent)]"
-								>
-									{cleaned.title}
-								</h3>
-							</div>
-
-							<div
-								class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 text-[11px] text-[var(--fg-muted)]"
-							>
-								<span class="font-data">
-									{ch.objectives_checked}/{ch.objectives_total} Lernziele
-								</span>
-								<span class="font-data">
-									{ch.estimated_hours ?? '–'} h
-								</span>
-							</div>
-						</a>
-					{/each}
+				<div class="flex items-baseline justify-between gap-3 border-b border-[var(--border)] pb-3">
+					<h2 class="font-editorial text-2xl font-bold text-[var(--fg)]">Kapitel</h2>
+					<span class="text-xs text-[var(--fg-muted)]">
+						{subject.chapters.length} Kapitel
+					</span>
 				</div>
+
+				{#if subject.chapters.length === 0}
+					<p class="border-b border-[var(--border)] py-8 text-sm text-[var(--fg-muted)]">
+						Noch keine Kapitel erfasst.
+					</p>
+				{:else}
+					<ul class="divide-y divide-[var(--border)]">
+						{#each subject.chapters as ch (ch.slug)}
+							{@const labs = inferLabIdsForChapter(ch.slug)}
+							{@const cleaned = cleanChapterTitle(ch.title, ch.slug)}
+							{@const chapterNumber = ch.chapter_number ?? cleaned.number}
+							{@const gapTone =
+								ch.bm_gap === 'sehr hoch'
+									? 'text-[var(--danger)]'
+									: ch.bm_gap === 'hoch'
+										? 'text-[var(--warning)]'
+										: 'text-[var(--fg-muted)]'}
+							<li>
+								<a
+									href={`/kapitel/${encodeURIComponent(ch.slug)}`}
+									class="group flex flex-col gap-2.5 py-4 transition-colors hover:bg-[var(--surface)] sm:flex-row sm:items-start sm:gap-4"
+								>
+									<span
+										class="font-editorial shrink-0 text-2xl leading-none font-bold text-[var(--fg-muted)] tabular-nums group-hover:text-[var(--accent)] sm:w-12 sm:pt-0.5"
+									>
+										{chapterNumber ? String(chapterNumber).padStart(2, '0') : '–'}
+									</span>
+
+									<div class="min-w-0 flex-1">
+										<div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+											<h3
+												class="font-editorial text-lg leading-snug font-bold text-[var(--fg)] group-hover:text-[var(--accent)]"
+											>
+												{cleaned.title}
+											</h3>
+											<StatusBadge status={ch.status} />
+										</div>
+
+										<div
+											class="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-[var(--fg-secondary)]"
+										>
+											<div class="inline-flex items-center gap-2">
+												<div class="w-20 shrink-0 sm:w-24">
+													<ProgressBar
+														value={ch.objectives_checked}
+														max={ch.objectives_total || 1}
+														height={3}
+														color={`var(${subject.accent_token})`}
+														label={`Lernziele ${cleaned.title}`}
+													/>
+												</div>
+												<span class="tabular-nums">
+													{ch.objectives_checked}/{ch.objectives_total} Lernziele
+												</span>
+											</div>
+											<span class="tabular-nums">{ch.estimated_hours ?? '–'} Std.</span>
+											{#if ch.bm_gap}
+												<span class={`font-medium ${gapTone}`}>BM-Gap: {ch.bm_gap}</span>
+											{/if}
+											{#if labs.length > 0}
+												<span
+													class="inline-flex items-center gap-1 font-medium text-[var(--accent)]"
+												>
+													<Box size={11} strokeWidth={1.8} />
+													{labs.length === 1 ? '3D-Labor' : `${labs.length} Labore`}
+												</span>
+											{/if}
+										</div>
+									</div>
+
+									<ArrowRight
+										size={16}
+										strokeWidth={1.8}
+										class="hidden shrink-0 self-center text-[var(--fg-muted)] transition-colors group-hover:text-[var(--accent)] sm:block"
+									/>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			</section>
 
-			<aside class="min-w-0 space-y-8">
+			<aside class="min-w-0 space-y-8 lg:sticky lg:top-8 lg:self-start">
 				{#if subject.podcasts.length > 0}
 					<section class="border-t border-[var(--border-strong)] pt-4">
-						<h2 class="font-editorial flex items-center gap-2 pb-3 text-lg font-semibold">
-							<Headphones size={16} strokeWidth={1.7} /> Podcasts
-						</h2>
-						<ul class="divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
+						<div
+							class="flex items-baseline justify-between gap-2 border-b border-[var(--border)] pb-2"
+						>
+							<h2 class="font-editorial flex items-center gap-2 text-lg font-bold">
+								<Headphones size={16} strokeWidth={1.7} /> Podcasts
+							</h2>
+							<span class="text-xs text-[var(--fg-muted)]">{subject.podcasts.length}</span>
+						</div>
+						<ul class="divide-y divide-[var(--border)]">
 							{#each subject.podcasts as p (p.slug)}
 								{@const ep = cleanPodcastTitle(p.episode_code, p.title)}
 								<li class="flex items-center justify-between gap-2 py-2.5">
 									<a
 										href={`/podcasts/${encodeURIComponent(p.slug)}`}
-										class="flex min-w-0 flex-1 items-baseline gap-1 text-sm hover:text-[var(--accent)]"
+										class="flex min-w-0 flex-1 items-baseline gap-2 text-sm hover:text-[var(--accent)]"
 									>
-										<span class="font-data shrink-0 text-xs font-semibold text-[var(--accent)]">
+										<span class="font-editorial shrink-0 text-xs font-bold text-[var(--accent)]">
 											{ep.code}
 										</span>
 										<span class="min-w-0 truncate">{ep.title}</span>
 									</a>
 									<button
 										type="button"
-										class="touch-target inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+										class="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
 										aria-label={`${ep.code} abspielen`}
 										onclick={() =>
 											void playerStore.loadAndPlay(
@@ -191,12 +258,15 @@
 
 				{#if subject.diagrams.length > 0}
 					<section class="border-t border-[var(--border-strong)] pt-4">
-						<h2 class="font-editorial pb-3 text-lg font-semibold">Grafiken & Fotos</h2>
-						<div class="grid grid-cols-2 gap-2">
+						<h2 class="font-editorial border-b border-[var(--border)] pb-2 text-lg font-bold">
+							Grafiken & Fotos
+						</h2>
+						<div class="mt-3 grid grid-cols-2 gap-2">
 							{#each subject.diagrams.slice(0, 6) as d (d.filename)}
 								<button
 									type="button"
-									class="overflow-hidden rounded-[2px] border border-[var(--border)] bg-[var(--surface-sunken)] hover:border-[var(--accent)]"
+									class="overflow-hidden border border-[var(--border)] bg-[var(--surface-sunken)] transition-colors hover:border-[var(--accent)]"
+									aria-label={`${d.title || d.filename} vergrössern`}
 									onclick={() =>
 										uiStore.openLightbox({
 											src: d.url,

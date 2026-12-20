@@ -29,6 +29,7 @@
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import PencilCanvas from '$lib/components/PencilCanvas.svelte';
 	import ExternalAidsChecklist from '$lib/components/ExternalAidsChecklist.svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
@@ -48,7 +49,8 @@
 	let activeTab = $state<TabKey>('karten');
 
 	$effect(() => {
-		const t = page.url.searchParams.get('tab') as TabKey | null;
+		const raw = page.url.searchParams.get('tab');
+		const t = (raw === 'grafik' ? 'grafiken' : raw) as TabKey | null;
 		if (t && tabs.some((x) => x.key === t)) {
 			activeTab = t;
 		}
@@ -306,42 +308,61 @@
 </script>
 
 <div class="mx-auto max-w-[1160px] px-4 py-6 md:px-8 md:py-9">
-	<header class="border-b border-[var(--border-strong)] pb-4">
-		<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">Lernwerkzeuge</h1>
-		<p class="mt-1 text-sm text-[var(--fg-secondary)]">
+	<header class="border-b-2 border-[var(--fg)] pb-5">
+		<p class="text-[11px] font-semibold text-[var(--accent)]">
+			Werkstatt · Karten, Fehler, Lektüre
+		</p>
+		<h1
+			class="font-editorial mt-1 text-4xl leading-none font-extrabold text-[var(--fg)] sm:text-5xl"
+		>
+			Lernwerkzeuge
+		</h1>
+		<p class="mt-2 text-sm text-[var(--fg-secondary)]">
 			Karteikarten nach SM-2, Fehlerprotokoll, Lektüreliste, Wochenreview und Grafiken-Atlas.
 		</p>
-
-		<div class="mt-5 flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Werkzeuge">
-			{#each tabs as t (t.key)}
-				{@const Icon = t.icon}
-				<button
-					type="button"
-					role="tab"
-					aria-selected={activeTab === t.key}
-					class={`inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${
-						activeTab === t.key
-							? 'border-[var(--accent)] text-[var(--accent)]'
-							: 'border-transparent text-[var(--fg-secondary)] hover:text-[var(--fg)]'
-					}`}
-					onclick={() => selectTab(t.key)}
-				>
-					<Icon size={15} strokeWidth={1.7} />
-					{t.label}
-				</button>
-			{/each}
-		</div>
 	</header>
 
-	<div class="py-8">
+	<div
+		class="mt-4 flex gap-1 overflow-x-auto border-b border-[var(--border)]"
+		role="tablist"
+		aria-label="Werkzeuge"
+	>
+		{#each tabs as t (t.key)}
+			{@const Icon = t.icon}
+			<button
+				type="button"
+				role="tab"
+				aria-selected={activeTab === t.key}
+				class={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+					activeTab === t.key
+						? 'border-[var(--accent)] text-[var(--accent)]'
+						: 'border-transparent text-[var(--fg-secondary)] hover:text-[var(--fg)]'
+				}`}
+				onclick={() => selectTab(t.key)}
+			>
+				<Icon size={15} strokeWidth={1.7} />
+				{t.label}
+			</button>
+		{/each}
+	</div>
+
+	<div class="py-6">
 		<!-- TAB: Karteikarten SM-2 -->
 		{#if activeTab === 'karten'}
-			<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-				<div class="flex items-center gap-2">
+			<div
+				class="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] pb-3"
+			>
+				<div>
+					<h2 class="font-editorial text-2xl font-bold text-[var(--fg)]">Karteikarten</h2>
+					<p class="mt-0.5 text-xs text-[var(--fg-secondary)]">
+						Active Recall nach SM-2 — fällige Karten zuerst.
+					</p>
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
 					<select
 						aria-label="Fach filtern"
 						bind:value={cardSubjectFilter}
-						class="field-select w-48 text-xs"
+						class="field-select w-44 text-xs"
 						onchange={() => void loadDueCards()}
 					>
 						<option value="">Alle Fächer</option>
@@ -349,22 +370,23 @@
 							<option value={s.slug}>{s.name}</option>
 						{/each}
 					</select>
-					<span class="font-data text-xs text-[var(--fg-muted)]">{dueTotal} fällig / neu</span>
+					<span class="text-xs text-[var(--fg-muted)] tabular-nums">{dueTotal} fällig / neu</span>
+					<button
+						type="button"
+						class="btn btn-secondary text-xs"
+						onclick={() => (showNewCard = !showNewCard)}
+					>
+						<Plus size={14} strokeWidth={1.7} /> Eigene Karte
+					</button>
 				</div>
-				<button
-					type="button"
-					class="btn btn-secondary text-xs"
-					onclick={() => (showNewCard = !showNewCard)}
-				>
-					<Plus size={14} strokeWidth={1.7} /> Eigene Karte
-				</button>
 			</div>
 
 			{#if showNewCard}
 				<form
-					class="mb-6 space-y-3 border-t border-b border-[var(--border-strong)] bg-[var(--surface)] p-4"
+					class="mb-6 space-y-3 border border-t-[3px] border-[var(--border)] border-t-[var(--accent)] bg-[var(--surface-elevated)] p-4"
 					onsubmit={addCustomCard}
 				>
+					<h3 class="font-editorial text-lg font-bold text-[var(--fg)]">Eigene Karteikarte</h3>
 					<div class="grid gap-3 sm:grid-cols-2">
 						<div>
 							<label for="nc-subj" class="field-label">Fach</label>
@@ -404,15 +426,17 @@
 				/>
 			{:else}
 				<div
-					class="mx-auto max-w-2xl rounded-[6px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6 md:p-8"
+					class="mx-auto max-w-2xl border border-t-[3px] border-[var(--border-strong)] border-t-[var(--accent)] bg-[var(--surface-elevated)] p-6 md:p-8"
 				>
-					<div class="mb-4 flex items-center justify-between text-xs text-[var(--fg-muted)]">
-						<span class="flex items-center gap-2">
+					<div
+						class="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]"
+					>
+						<span class="flex min-w-0 items-center gap-2">
 							<SubjectMark slug={activeCard.subject_slug} showCode size="xs" />
 							{#if activeCard.document_slug}
 								<a
 									href={`/kapitel/${encodeURIComponent(activeCard.document_slug)}`}
-									class="hover:text-[var(--accent)] hover:underline"
+									class="min-w-0 truncate hover:text-[var(--accent)] hover:underline"
 								>
 									{cleanChapterTitle(activeCard.document_slug).title}
 								</a>
@@ -446,11 +470,11 @@
 								{@const next = computeNextSm2(state, btn.rating)}
 								<button
 									type="button"
-									class={`flex flex-col items-center rounded-[2px] border bg-[var(--surface)] px-3 py-2.5 text-sm font-medium hover:bg-[var(--surface-sunken)] ${btn.tone}`}
+									class={`flex flex-col items-center gap-0.5 border bg-[var(--surface-elevated)] px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-[var(--surface-sunken)] ${btn.tone}`}
 									onclick={() => void rateCard(btn.rating)}
 								>
 									<span>{btn.label}</span>
-									<span class="font-data text-[10px] text-[var(--fg-muted)]">
+									<span class="text-[10px] font-normal text-[var(--fg-muted)] tabular-nums">
 										{formatIntervalLabel(next.interval_days)}
 									</span>
 								</button>
@@ -462,8 +486,14 @@
 
 			<!-- TAB: Fehlerprotokoll -->
 		{:else if activeTab === 'fehler'}
+			<div class="mb-5 border-b border-[var(--border)] pb-3">
+				<h2 class="font-editorial text-2xl font-bold text-[var(--fg)]">Fehlerprotokoll</h2>
+				<p class="mt-0.5 text-xs text-[var(--fg-secondary)]">
+					Was schiefging, wird hier zur Merkregel — aus Übungen und Probetests.
+				</p>
+			</div>
 			<form
-				class="mb-8 grid gap-3 border-t border-b border-[var(--border-strong)] bg-[var(--surface)] p-4 md:grid-cols-3"
+				class="mb-8 grid gap-3 border border-[var(--border)] bg-[var(--surface-elevated)] p-4 md:grid-cols-3"
 				onsubmit={addFehler}
 			>
 				<div>
@@ -520,31 +550,38 @@
 			{#if fehler.length === 0}
 				<EmptyState
 					title="Noch keine Fehler protokolliert"
-					description="Erfasse Wissenslücken, Flüchtigkeitsfehler oder Zeitprobleme aus Übungen und Probetests."
+					description="Erfasse Wissenslücken, Flüchtigkeitsfehler oder Zeitprobleme aus Übungen und Probetests — hier wird daraus eine Merkregel."
 				/>
 			{:else}
 				<ul class="divide-y divide-[var(--border)] border-t border-b border-[var(--border-strong)]">
 					{#each fehler as entry (entry.id)}
-						<li class="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
-							<div class="min-w-0 flex-1 space-y-1">
+						<li
+							class={`flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between ${
+								entry.resolved ? 'opacity-70' : ''
+							}`}
+						>
+							<div class="min-w-0 flex-1 space-y-1.5">
 								<div class="flex flex-wrap items-center gap-2 text-xs">
 									<SubjectMark slug={entry.subject_slug} showCode size="xs" />
 									<span class="font-semibold text-[var(--fg)]">{entry.task_ref}</span>
 									<span
-										class="rounded-[2px] border border-[var(--border)] px-1.5 py-0.5 text-[var(--fg-secondary)]"
+										class="border border-[var(--border)] px-1.5 py-0.5 text-[var(--fg-secondary)]"
 									>
 										{ERROR_CATEGORY_LABELS[entry.error_category]}
 									</span>
-									<span class="font-data text-[var(--fg-muted)]">
+									<span class="text-[var(--fg-muted)]">
 										{formatDateCh(entry.occurred_on)}
 									</span>
 								</div>
 								<p class="text-sm text-[var(--fg-secondary)]">{entry.what_went_wrong}</p>
-								<p class="text-sm font-medium text-[var(--success)]">→ {entry.correct_principle}</p>
+								<p class="text-sm font-medium text-[var(--success)]">
+									<span aria-hidden="true">→ </span>{entry.correct_principle}
+								</p>
 							</div>
-							<div class="flex shrink-0 items-center gap-2">
+							<div class="flex shrink-0 items-center gap-1">
 								<button
 									type="button"
+									aria-pressed={entry.resolved}
 									class={`btn text-xs ${entry.resolved ? 'btn-secondary' : 'btn-ghost'}`}
 									onclick={() => void toggleFehlerResolved(entry)}
 								>
@@ -553,7 +590,7 @@
 								</button>
 								<button
 									type="button"
-									class="inline-flex h-8 w-8 items-center justify-center text-[var(--fg-muted)] hover:text-[var(--danger)]"
+									class="inline-flex h-9 w-9 items-center justify-center border border-transparent text-[var(--fg-muted)] hover:border-[var(--border)] hover:text-[var(--danger)]"
 									aria-label="Eintrag löschen"
 									onclick={() => void removeFehler(entry.id)}
 								>
@@ -567,8 +604,14 @@
 
 			<!-- TAB: Lektüre -->
 		{:else if activeTab === 'lektuere'}
+			<div class="mb-5 border-b border-[var(--border)] pb-3">
+				<h2 class="font-editorial text-2xl font-bold text-[var(--fg)]">Lektüre</h2>
+				<p class="mt-0.5 text-xs text-[var(--fg-secondary)]">
+					Deine Werke der offiziellen SBFI-Werklisten für Deutsch und Englisch.
+				</p>
+			</div>
 			<form
-				class="mb-8 grid gap-3 border-t border-b border-[var(--border-strong)] bg-[var(--surface)] p-4 sm:grid-cols-2 lg:grid-cols-5"
+				class="mb-8 grid gap-3 border border-[var(--border)] bg-[var(--surface-elevated)] p-4 sm:grid-cols-2 lg:grid-cols-5"
 				onsubmit={addBook}
 			>
 				<select bind:value={bSubject} aria-label="Fach" class="field-select text-sm">
@@ -610,11 +653,11 @@
 					{#each books as b (b.id)}
 						<li class="flex flex-wrap items-center justify-between gap-3 py-3.5">
 							<div class="min-w-0">
-								<div class="flex items-center gap-2">
+								<div class="flex flex-wrap items-center gap-2">
 									<SubjectMark slug={b.subject_slug} showCode size="xs" />
-									<span class="font-editorial text-lg font-medium text-[var(--fg)]">{b.title}</span>
+									<span class="font-editorial text-lg font-bold text-[var(--fg)]">{b.title}</span>
 								</div>
-								<p class="text-xs text-[var(--fg-secondary)]">
+								<p class="mt-0.5 text-xs text-[var(--fg-secondary)]">
 									{b.author}{b.epoch ? ` · ${b.epoch}` : ''}
 								</p>
 							</div>
@@ -622,7 +665,7 @@
 								<select
 									aria-label={`Status ${b.title}`}
 									value={b.status}
-									class="field-select w-32 text-xs"
+									class="field-select w-36 text-xs"
 									onchange={(e) =>
 										void updateBookStatus(
 											b,
@@ -636,7 +679,7 @@
 								</select>
 								<button
 									type="button"
-									class="inline-flex h-8 w-8 items-center justify-center text-[var(--fg-muted)] hover:text-[var(--danger)]"
+									class="inline-flex h-9 w-9 items-center justify-center border border-transparent text-[var(--fg-muted)] hover:border-[var(--border)] hover:text-[var(--danger)]"
 									aria-label="Werk löschen"
 									onclick={() => void removeBook(b.id)}
 								>
@@ -650,8 +693,14 @@
 
 			<!-- TAB: Wochenreview -->
 		{:else if activeTab === 'review'}
+			<div class="mb-5 border-b border-[var(--border)] pb-3">
+				<h2 class="font-editorial text-2xl font-bold text-[var(--fg)]">Wochenreview</h2>
+				<p class="mt-0.5 text-xs text-[var(--fg-secondary)]">
+					Zeitaufwand, Fortschritt und Prioritäten der Woche festhalten.
+				</p>
+			</div>
 			<form
-				class="mb-8 space-y-3 border-t border-b border-[var(--border-strong)] bg-[var(--surface)] p-4"
+				class="mb-8 space-y-3 border border-[var(--border)] bg-[var(--surface-elevated)] p-4"
 				onsubmit={saveReview}
 			>
 				<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -726,29 +775,39 @@
 				>
 					{#each reviews as rev (`${rev.iso_year}-${rev.iso_week}`)}
 						<article class="py-4">
-							<div class="flex items-baseline justify-between gap-2">
-								<h3 class="font-editorial text-lg font-semibold text-[var(--fg)]">
+							<div class="flex flex-wrap items-baseline justify-between gap-2">
+								<h3 class="font-editorial text-lg font-bold text-[var(--fg)]">
 									KW {rev.iso_week} / {rev.iso_year}
 								</h3>
-								<span class="font-data text-xs text-[var(--fg-secondary)]">
+								<span class="text-xs font-medium text-[var(--fg-secondary)] tabular-nums">
 									{rev.hours_logged} / {rev.hours_target} Std.
 								</span>
 							</div>
+							{#if rev.hours_target > 0}
+								<div class="mt-2 max-w-xs">
+									<ProgressBar
+										value={rev.hours_logged}
+										max={rev.hours_target}
+										height={3}
+										label={`Wochenstunden KW ${rev.iso_week}`}
+									/>
+								</div>
+							{/if}
 							{#if rev.went_well}
-								<p class="mt-1 text-sm text-[var(--fg-secondary)]">
-									<strong>Gut:</strong>
+								<p class="mt-2 text-sm text-[var(--fg-secondary)]">
+									<strong class="font-semibold text-[var(--fg)]">Gut:</strong>
 									{rev.went_well}
 								</p>
 							{/if}
 							{#if rev.hurdles}
 								<p class="mt-0.5 text-sm text-[var(--fg-secondary)]">
-									<strong>Hürden:</strong>
+									<strong class="font-semibold text-[var(--fg)]">Hürden:</strong>
 									{rev.hurdles}
 								</p>
 							{/if}
 							{#if rev.priorities_json?.prio1}
 								<p class="mt-0.5 text-sm text-[var(--accent)]">
-									<strong>Fokus:</strong>
+									<strong class="font-semibold">Fokus:</strong>
 									{rev.priorities_json.prio1}
 								</p>
 							{/if}
@@ -759,47 +818,58 @@
 
 			<!-- TAB: Grafiken-Atlas -->
 		{:else if activeTab === 'grafiken'}
-			<div class="mb-5 flex flex-wrap gap-2">
-				<select
-					aria-label="Fach filtern"
-					bind:value={dSubject}
-					class="field-select w-44 text-xs"
-					onchange={() => void loadDiagrams()}
-				>
-					<option value="">Alle Fächer</option>
-					{#each SUBJECTS as s (s.slug)}
-						<option value={s.slug}>{s.name}</option>
-					{/each}
-				</select>
-				<select
-					aria-label="Typ filtern"
-					bind:value={dCategory}
-					class="field-select w-36 text-xs"
-					onchange={() => void loadDiagrams()}
-				>
-					<option value="">Alle Typen</option>
-					<option value="grafik">Infografiken</option>
-					<option value="foto">Fotos</option>
-				</select>
-				<span class="font-data self-center text-xs text-[var(--fg-muted)]">
-					{diagrams.length} Abbildungen
-				</span>
+			<div
+				class="mb-5 flex flex-col gap-3 border-b border-[var(--border)] pb-3 sm:flex-row sm:items-end sm:justify-between"
+			>
+				<div>
+					<h2 class="font-editorial text-2xl font-bold text-[var(--fg)]">Grafiken-Atlas</h2>
+					<p class="mt-0.5 text-xs text-[var(--fg-secondary)]">
+						Skizzen, Infografiken und Fotos aus den Lerninhalten.
+					</p>
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
+					<select
+						aria-label="Fach filtern"
+						bind:value={dSubject}
+						class="field-select w-44 text-xs"
+						onchange={() => void loadDiagrams()}
+					>
+						<option value="">Alle Fächer</option>
+						{#each SUBJECTS as s (s.slug)}
+							<option value={s.slug}>{s.name}</option>
+						{/each}
+					</select>
+					<select
+						aria-label="Typ filtern"
+						bind:value={dCategory}
+						class="field-select w-36 text-xs"
+						onchange={() => void loadDiagrams()}
+					>
+						<option value="">Alle Typen</option>
+						<option value="grafik">Infografiken</option>
+						<option value="foto">Fotos</option>
+					</select>
+					<span class="self-center text-xs text-[var(--fg-muted)] tabular-nums">
+						{diagrams.length} Abbildungen
+					</span>
+				</div>
 			</div>
 
 			{#if diagrams.length === 0}
 				<EmptyState
 					title="Keine Grafiken gefunden"
-					description="Für diesen Filter sind keine Skizzen oder Fotos vorhanden."
+					description="Für diesen Filter sind keine Skizzen oder Fotos vorhanden. Setze die Filter zurück, um alle Abbildungen zu sehen."
 				/>
 			{:else}
 				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					{#each diagrams as d (d.filename)}
 						<figure
-							class="overflow-hidden rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)]"
+							class="overflow-hidden border border-[var(--border)] bg-[var(--surface-elevated)] transition-colors hover:border-[var(--border-strong)]"
 						>
 							<button
 								type="button"
 								class="block w-full cursor-zoom-in bg-[var(--surface-sunken)]"
+								aria-label={`${d.title || d.filename} vergrössern`}
 								onclick={() =>
 									uiStore.openLightbox({
 										src: d.url,
@@ -824,11 +894,14 @@
 				</div>
 			{/if}
 		{:else if activeTab === 'skizzen'}
-			<div class="space-y-3">
-				<p class="text-sm text-[var(--fg-secondary)]">
-					Freier Zeichen- und Herleitungsblock mit Apple-Pencil-Unterstützung (120Hz,
-					Druckempfindlichkeit & Palm Rejection).
-				</p>
+			<div class="space-y-4">
+				<div class="border-b border-[var(--border)] pb-3">
+					<h2 class="font-editorial text-2xl font-bold text-[var(--fg)]">Skizzenblock</h2>
+					<p class="mt-0.5 text-xs text-[var(--fg-secondary)]">
+						Freier Zeichen- und Herleitungsblock mit Apple-Pencil-Unterstützung (120 Hz,
+						Druckempfindlichkeit & Palm Rejection).
+					</p>
+				</div>
 				<PencilCanvas
 					scope="scratch"
 					itemKey="atelier-notizblock"

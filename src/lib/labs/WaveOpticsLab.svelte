@@ -88,7 +88,7 @@
 			ctx.fillRect(0, 0, w, h);
 
 			// Top interference fringe screen strip
-			ctx.fillStyle = '#131416';
+			ctx.fillStyle = '#0b1013';
 			ctx.fillRect(padL, padT, plotW, stripH);
 
 			const cols = Math.floor(plotW);

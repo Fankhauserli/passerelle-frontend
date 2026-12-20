@@ -147,6 +147,7 @@
 	>
 		<button
 			type="button"
+			tabindex="-1"
 			class="flex-1 cursor-default"
 			aria-label="Formelsammlung schliessen"
 			onclick={() => (open = false)}

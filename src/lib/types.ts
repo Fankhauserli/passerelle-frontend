@@ -358,12 +358,22 @@ export interface SearchResult {
 	subject_slug: string | null;
 	snippet: string;
 	rank: number;
+	/** Collapsed transcript turns for this episode (backend-provided, optional). */
+	group_count?: number;
+}
+
+export interface SearchFacets {
+	/** Raw match counts per kind, ignoring the active kind filter but respecting subject. */
+	kinds?: Record<string, number>;
+	/** Raw match counts per subject slug for the current query. */
+	subjects?: Record<string, number>;
 }
 
 export interface SearchResponse {
 	query: string;
 	total: number;
 	engine?: 'opensearch' | 'postgres' | string;
+	facets?: SearchFacets;
 	results: SearchResult[];
 }
 

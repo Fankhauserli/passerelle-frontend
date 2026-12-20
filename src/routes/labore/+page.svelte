@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { Activity, ArrowLeft, Box } from '@lucide/svelte';
+	import { Activity, ArrowLeft, Box, Play } from '@lucide/svelte';
 	import { SUBJECTS } from '$lib/domain/subjects';
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
 	import LabEmbed from '$lib/components/LabEmbed.svelte';
@@ -170,12 +170,12 @@
 	{#if activeLab}
 		<!-- Single crisp active-lab header (zero duplicate titles; puts 3D canvas edge-to-edge on mobile!) -->
 		<header
-			class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-strong)] px-4 pb-3 md:px-0"
+			class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--fg)] px-4 pb-3 md:px-0"
 		>
 			<div class="flex min-w-0 items-center gap-2.5">
 				<button
 					type="button"
-					class="btn btn-ghost !min-h-[40px] shrink-0 !px-2 text-xs"
+					class="btn btn-ghost shrink-0 px-2 text-xs"
 					onclick={closeLab}
 					aria-label="Alle Labore"
 				>
@@ -184,29 +184,41 @@
 				</button>
 				<span class="text-[var(--border-strong)]" aria-hidden="true">/</span>
 				<SubjectMark slug={activeLab.subject} showCode size="xs" />
-				<h1 class="font-editorial truncate text-lg font-semibold text-[var(--fg)] sm:text-2xl">
+				<h1 class="font-editorial truncate text-lg font-bold text-[var(--fg)] sm:text-2xl">
 					{activeLab.title}
 				</h1>
 			</div>
 
-			{#if activeLab.chapterSlugs[0]}
-				<a
-					href={`/kapitel/${encodeURIComponent(activeLab.chapterSlugs[0])}`}
-					class="btn btn-secondary shrink-0 text-xs"
-				>
-					Zum Kapitel
-				</a>
-			{/if}
+			<div class="flex shrink-0 items-center gap-3">
+				<span class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--fg-muted)]">
+					{#if activeLab.kind === '3d'}
+						<Box size={12} strokeWidth={1.8} /> 3D-Modell
+					{:else}
+						<Activity size={12} strokeWidth={1.8} /> 2D-Simulation
+					{/if}
+				</span>
+				{#if activeLab.chapterSlugs[0]}
+					<a
+						href={`/kapitel/${encodeURIComponent(activeLab.chapterSlugs[0])}`}
+						class="btn btn-secondary shrink-0 text-xs"
+					>
+						Zum Kapitel
+					</a>
+				{/if}
+			</div>
 		</header>
 
 		<LabEmbed labId={activeLab.id} compact />
 	{:else}
-		<header class="border-b border-[var(--border-strong)] pb-5">
-			<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">
+		<header class="border-b-2 border-[var(--fg)] pb-5">
+			<p class="text-[11px] font-semibold text-[var(--accent)]">Werkstatt · 3D & Simulation</p>
+			<h1
+				class="font-editorial mt-1 text-4xl leading-none font-extrabold text-[var(--fg)] sm:text-5xl"
+			>
 				Interaktive 3D- & Simulations-Labore
 			</h1>
-			<p class="mt-1 text-sm text-[var(--fg-secondary)]">
-				12 interaktive Experimente für Mathematik, Physik, Chemie, Biologie, Geografie und
+			<p class="mt-2 text-sm text-[var(--fg-secondary)]">
+				{labs.length} interaktive Experimente für Mathematik, Physik, Chemie, Biologie, Geografie und
 				Geschichte.
 			</p>
 
@@ -222,11 +234,12 @@
 					{/each}
 				</select>
 
-				<div class="inline-flex border border-[var(--border-strong)]">
-					{#each [{ k: 'all' as const, label: 'Alle (12)' }, { k: '3d' as const, label: '3D-Modelle' }, { k: '2d' as const, label: '2D-Simulationen' }] as opt (opt.k)}
+				<div class="inline-flex border border-[var(--border-strong)] bg-[var(--surface)]">
+					{#each [{ k: 'all' as const, label: `Alle (${labs.length})` }, { k: '3d' as const, label: '3D-Modelle' }, { k: '2d' as const, label: '2D-Simulationen' }] as opt (opt.k)}
 						<button
 							type="button"
-							class={`touch-target px-3 py-1.5 text-xs font-medium ${
+							aria-pressed={kindFilter === opt.k}
+							class={`touch-target px-3 py-1.5 text-xs font-semibold transition-colors ${
 								kindFilter === opt.k
 									? 'bg-[var(--accent)] text-[var(--accent-fg)]'
 									: 'bg-[var(--surface)] text-[var(--fg-secondary)] hover:text-[var(--fg)]'
@@ -237,6 +250,10 @@
 						</button>
 					{/each}
 				</div>
+
+				<span class="text-xs text-[var(--fg-muted)] sm:ml-auto">
+					{filtered.length} von {labs.length} Laboren
+				</span>
 			</div>
 		</header>
 
@@ -244,7 +261,7 @@
 			<div class="py-8">
 				<EmptyState
 					title="Keine Labore im gewählten Filter"
-					description="Setze den Fach- oder Typ-Filter zurück, um alle 12 Labore zu sehen."
+					description="Setze den Fach- oder Typ-Filter zurück, um alle Labore zu sehen."
 					actionLabel="Filter zurücksetzen"
 					onAction={() => {
 						subjectFilter = '';
@@ -255,27 +272,30 @@
 		{:else}
 			<div class="grid gap-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
 				{#each filtered as lab (lab.id)}
+					{@const subjectColor =
+						SUBJECTS.find((s) => s.slug === lab.subject)?.colorVar ?? 'var(--border-strong)'}
 					<article
-						class="flex flex-col justify-between border border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--border-strong)]"
+						class="flex flex-col justify-between border border-t-[3px] border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--border-strong)]"
+						style={`border-top-color: ${subjectColor};`}
 					>
 						<div>
 							<div class="flex items-center justify-between gap-2">
 								<SubjectMark slug={lab.subject} showCode size="xs" />
 								<span
-									class="font-data inline-flex items-center gap-1 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--fg-secondary)]"
+									class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--fg-muted)]"
 								>
 									{#if lab.kind === '3d'}
-										<Box size={11} strokeWidth={1.8} /> 3D
+										<Box size={12} strokeWidth={1.8} /> 3D-Modell
 									{:else}
-										<Activity size={11} strokeWidth={1.8} /> 2D
+										<Activity size={12} strokeWidth={1.8} /> 2D-Simulation
 									{/if}
 								</span>
 							</div>
 
-							<h2 class="font-editorial mt-3 text-xl font-semibold text-[var(--fg)]">
+							<h2 class="font-editorial mt-3 text-xl leading-snug font-bold text-[var(--fg)]">
 								{lab.title}
 							</h2>
-							<p class="mt-1.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
+							<p class="mt-1.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
 								{lab.summary}
 							</p>
 						</div>
@@ -283,13 +303,19 @@
 						<div
 							class="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3"
 						>
-							<button type="button" class="btn btn-primary text-xs" onclick={() => openLab(lab.id)}>
+							<button
+								type="button"
+								class="btn btn-primary text-xs"
+								aria-label={`${lab.title} starten`}
+								onclick={() => openLab(lab.id)}
+							>
+								<Play size={13} strokeWidth={1.8} />
 								Starten
 							</button>
 							{#if lab.chapterSlugs[0]}
 								<a
 									href={`/kapitel/${encodeURIComponent(lab.chapterSlugs[0])}`}
-									class="text-xs text-[var(--fg-muted)] hover:text-[var(--accent)] hover:underline"
+									class="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--accent)] hover:underline"
 								>
 									Zum Kapitel
 								</a>

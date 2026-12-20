@@ -43,7 +43,7 @@ class ThemeStore {
 
 		if (isNativePlatform()) {
 			void StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
-			void StatusBar.setBackgroundColor({ color: isDark ? '#131416' : '#F6F3EC' }).catch(() => {});
+			void StatusBar.setBackgroundColor({ color: isDark ? '#0B1013' : '#EDF0EE' }).catch(() => {});
 		}
 	}
 }

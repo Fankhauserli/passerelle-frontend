@@ -252,7 +252,7 @@
 									? 'var(--subject-gs)'
 									: 'color-mix(in srgb, var(--subject-gs) 22%, var(--surface-elevated))'}; color: {selectedId ===
 								item.id
-									? '#FAF8F3'
+									? '#FFFFFF'
 									: 'var(--fg)'}; border-color: {selectedId === item.id
 									? 'var(--accent)'
 									: 'var(--subject-gs)'};"
@@ -281,7 +281,7 @@
 									? 'var(--subject-de)'
 									: 'color-mix(in srgb, var(--subject-de) 20%, var(--surface-elevated))'}; color: {selectedId ===
 								item.id
-									? '#FAF8F3'
+									? '#FFFFFF'
 									: 'var(--fg)'}; border-color: {selectedId === item.id
 									? 'var(--accent)'
 									: 'var(--subject-de)'};"

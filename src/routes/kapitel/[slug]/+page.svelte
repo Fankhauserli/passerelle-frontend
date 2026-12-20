@@ -38,6 +38,7 @@
 	import { getSubjectMeta, STATUS_LABELS } from '$lib/domain/subjects';
 	import { parseSectionBlocks } from '$lib/markdown/blocks';
 	import { parseStructuredChapter } from '$lib/markdown/studio-parser';
+	import { drillFamilyForChapter } from '$lib/drills/context';
 	import {
 		DISCIPLINE_META,
 		disciplineForSubject,
@@ -47,6 +48,7 @@
 	import BlockRenderer from '$lib/blocks/BlockRenderer.svelte';
 	import InlineLabTeaser from '$lib/blocks/InlineLabTeaser.svelte';
 	import FocusTimer from '$lib/components/FocusTimer.svelte';
+	import ChapterDrill from '$lib/components/drill/ChapterDrill.svelte';
 	import FundamentumDrawer from '$lib/components/FundamentumDrawer.svelte';
 	import PencilCanvas from '$lib/components/PencilCanvas.svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
@@ -272,18 +274,18 @@
 	const lernpfadSteps = $derived.by(() => {
 		const hasLab = (studio?.lab_ids.length ?? 0) > 0;
 		const items: Array<{ key: string; label: string; tab: StudioTab }> = [
-			{ key: 'einstieg', label: '1. Einstieg', tab: 'modul' },
-			{ key: 'konzept', label: '2. Konzept', tab: 'modul' },
-			...(hasLab ? [{ key: 'labor', label: '3. 3D-Labor', tab: 'labor' as StudioTab }] : []),
-			{ key: 'ueben', label: hasLab ? '4. Üben' : '3. Üben', tab: 'ueben' },
-			{
-				key: 'ziele',
-				label: hasLab ? '5. Meistern' : '4. Meistern',
-				tab: 'ziele'
-			}
+			{ key: 'einstieg', label: 'Einstieg', tab: 'modul' },
+			{ key: 'konzept', label: 'Konzept', tab: 'modul' },
+			...(hasLab ? [{ key: 'labor', label: '3D-Labor', tab: 'labor' as StudioTab }] : []),
+			{ key: 'ueben', label: 'Üben', tab: 'ueben' },
+			{ key: 'ziele', label: 'Meistern', tab: 'ziele' }
 		];
 		return items;
 	});
+
+	const chapterDrillFamily = $derived(
+		chapter ? drillFamilyForChapter(chapter.subject_slug, chapter.slug, chapter.title) : null
+	);
 
 	const nextGuidedAction = $derived.by((): { label: string; run: () => void } | null => {
 		if (!studio) return null;
@@ -507,12 +509,22 @@
 				class="flex min-w-0 items-center gap-1.5 text-xs text-[var(--fg-muted)]"
 				aria-label="Breadcrumb"
 			>
-				<a href="/faecher" class="shrink-0 hover:text-[var(--accent)]">Fächer</a>
-				<span>/</span>
+				<a
+					href="/faecher"
+					class="inline-flex min-h-[44px] shrink-0 items-center hover:text-[var(--accent)] md:min-h-0"
+				>
+					Fächer
+				</a>
+				<span class="inline-flex min-h-[44px] items-center md:min-h-0" aria-hidden="true">/</span>
 				{#if subjectMeta}
-					<SubjectMark slug={subjectMeta.slug} size="xs" />
-					<a href={`/faecher/${subjectMeta.slug}`} class="truncate hover:text-[var(--accent)]">
-						{subjectMeta.name}
+					<span class="inline-flex min-h-[44px] shrink-0 items-center md:min-h-0">
+						<SubjectMark slug={subjectMeta.slug} size="xs" />
+					</span>
+					<a
+						href={`/faecher/${subjectMeta.slug}`}
+						class="inline-flex min-h-[44px] min-w-0 items-center hover:text-[var(--accent)] md:min-h-0"
+					>
+						<span class="min-w-0 truncate">{subjectMeta.name}</span>
 					</a>
 				{/if}
 			</nav>
@@ -585,29 +597,51 @@
 			</div>
 		{/if}
 
-		<!-- Guided 5-Step Lernpfad Stepper -->
-		<nav
-			class="mb-3 flex flex-wrap items-center gap-1.5 text-[11px]"
-			aria-label="Geführter Lernpfad"
-		>
-			<span class="font-data mr-1 font-semibold text-[var(--fg-muted)]"> Lernpfad </span>
-			{#each lernpfadSteps as step (step.key)}
-				{@const active =
-					(step.key === 'einstieg' && activeTab === 'modul' && readProgressPct < 15) ||
-					(step.key === 'konzept' && activeTab === 'modul' && readProgressPct >= 15) ||
-					(step.key !== 'einstieg' && step.key !== 'konzept' && activeTab === step.tab)}
-				<button
-					type="button"
-					class={`touch-target font-data min-h-[44px] rounded-[2px] border px-2.5 py-0.5 transition-colors md:min-h-0 md:px-2 ${
-						active
-							? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
-							: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--accent)]'
-					}`}
-					onclick={() => (activeTab = step.tab)}
-				>
-					{step.label}
-				</button>
-			{/each}
+		<!-- Roter Faden: guided chapter route -->
+		<nav class="mb-4" aria-label="Geführter Lernpfad">
+			<p class="mb-2 text-[11px] font-semibold text-[var(--accent)]">
+				Dein roter Faden in diesem Kapitel
+			</p>
+			<ol class="relative grid grid-cols-5 gap-0">
+				<span
+					class="pointer-events-none absolute top-[13px] right-[10%] left-[10%] h-0.5 bg-[var(--accent)]"
+					aria-hidden="true"
+				></span>
+				{#each lernpfadSteps as step, idx (step.key)}
+					{@const active =
+						(step.key === 'einstieg' && activeTab === 'modul' && readProgressPct < 15) ||
+						(step.key === 'konzept' && activeTab === 'modul' && readProgressPct >= 15) ||
+						(step.key !== 'einstieg' && step.key !== 'konzept' && activeTab === step.tab)}
+					<li class="relative min-w-0">
+						<button
+							type="button"
+							class="group flex min-h-[44px] w-full flex-col items-start gap-1 px-0.5 text-left"
+							onclick={() => (activeTab = step.tab)}
+							aria-current={active ? 'step' : undefined}
+						>
+							<span
+								class={`font-editorial relative z-10 flex h-7 w-7 items-center justify-center border-2 text-xs font-bold transition-colors ${
+									active
+										? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
+										: 'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg-muted)] group-hover:border-[var(--accent)] group-hover:text-[var(--fg)]'
+								}`}
+								aria-hidden="true"
+							>
+								{idx + 1}
+							</span>
+							<span
+								class={`text-[11px] leading-tight font-semibold sm:text-xs ${
+									active
+										? 'text-[var(--fg)]'
+										: 'text-[var(--fg-secondary)] group-hover:text-[var(--fg)]'
+								}`}
+							>
+								{step.label}
+							</span>
+						</button>
+					</li>
+				{/each}
+			</ol>
 		</nav>
 
 		<!-- Toggleable Apple Pencil / Skizzenblock Drawer -->
@@ -743,12 +777,12 @@
 								3D-Labor
 							</button>
 						{/if}
-						{#if ['mathematik', 'physik', 'chemie', 'biologie'].includes(chapter.subject_slug || '')}
+						{#if chapterDrillFamily}
 							<a
-								href={`/ueben?family=${chapter.subject_slug === 'biologie' ? 'bio-stammbaum' : chapter.subject_slug === 'chemie' ? 'chemie-stoech' : chapter.subject_slug === 'physik' ? 'physik-mech' : 'ableitung'}`}
-								class="font-data inline-flex items-center gap-1 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+								href={`/ueben?family=${chapterDrillFamily}`}
+								class="inline-flex items-center gap-1 border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
 							>
-								Endlos-Drill →
+								Drill üben →
 							</a>
 						{/if}
 					</div>
@@ -1048,6 +1082,12 @@
 			<!-- TAB 3: ÜBEN & RECALL -->
 		{:else if activeTab === 'ueben'}
 			<div class="space-y-10 py-6">
+				<ChapterDrill
+					subjectSlug={chapter?.subject_slug}
+					chapterSlug={chapter?.slug}
+					chapterTitle={chapter?.title}
+				/>
+
 				<!-- Exercise Progress Header -->
 				{#if totalExercises > 0}
 					<section class="border-b border-[var(--border)] pb-4">
@@ -1282,7 +1322,7 @@
 							>
 								<div class={`flashcard-inner ${cardFlipped ? 'is-flipped' : ''}`}>
 									<div
-										class="flashcard-face flex min-h-[170px] flex-col justify-between rounded-[6px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6"
+										class="flashcard-face flex min-h-[170px] flex-col justify-between rounded-none border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6"
 									>
 										<span class="font-data text-[10px] font-semibold text-[var(--fg-muted)]">
 											Frage · tippen zum Drehen
@@ -1294,7 +1334,7 @@
 									</div>
 
 									<div
-										class="flashcard-face flashcard-back flex flex-col justify-between rounded-[6px] border border-[var(--accent)]/60 bg-[var(--accent-soft)] p-6"
+										class="flashcard-face flashcard-back flex flex-col justify-between rounded-none border border-[var(--accent)]/60 bg-[var(--accent-soft)] p-6"
 									>
 										<span class="font-data text-[10px] font-semibold text-[var(--accent)]">
 											Antwort
