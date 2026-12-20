@@ -54,6 +54,13 @@ export function cleanWikilinkLabel(alias: string, targetSlug?: string): string {
 		return `Fachübersicht ${subj?.name ?? rest}`;
 	}
 
+	const existingOverview = /^Fachübersicht[\s_-]+(.+)$/i.exec(raw);
+	if (existingOverview) {
+		const rest = existingOverview[1].trim();
+		const subj = getSubjectMeta(rest.toLowerCase());
+		return `Fachübersicht ${subj?.name ?? rest.charAt(0).toUpperCase() + rest.slice(1)}`;
+	}
+
 	if (/^00[\s_-]+HOME/i.test(raw)) return 'Atelier-Übersicht';
 	if (/^03[\s_-]+Zeitplan/i.test(raw)) return 'Zeitplan 2027';
 

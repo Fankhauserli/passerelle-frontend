@@ -84,7 +84,7 @@
 <div class="relative">
 	<button
 		type="button"
-		class={`inline-flex h-8 items-center gap-1.5 rounded-[2px] border px-2 text-xs font-medium transition-colors ${
+		class={`touch-target inline-flex h-8 min-w-[36px] items-center justify-center gap-1.5 rounded-[2px] border px-2 text-xs font-medium transition-colors md:h-8 ${
 			running || breakNotice
 				? 'border-[var(--accent)]/60 bg-[var(--accent-soft)] text-[var(--accent)]'
 				: 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)]'

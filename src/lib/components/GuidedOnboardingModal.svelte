@@ -53,11 +53,7 @@
 		>
 			<div class="mb-4 flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
 				<div>
-					<p
-						class="font-data text-[11px] font-semibold tracking-wider text-[var(--accent)] uppercase"
-					>
-						30-Sekunden-Setup
-					</p>
+					<p class="font-data text-xs font-semibold text-[var(--accent)]">30-Sekunden-Setup</p>
 					<h2 class="font-editorial mt-0.5 text-2xl font-medium text-[var(--fg)]">
 						Dein persönlicher Lernrhythmus
 					</h2>

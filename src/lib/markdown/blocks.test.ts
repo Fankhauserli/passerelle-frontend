@@ -44,6 +44,57 @@ describe('parseSectionBlocks', () => {
 		expect(res.figuresUsed).toBe(1);
 	});
 
+	it('normalizes exact passerelle-backend structured.rs block payloads (no ids, renamed fields)', () => {
+		const backendBlocks = [
+			{ type: 'prose', markdown: 'Einleitung zu **Ableitungen**.' },
+			{ type: 'formula_plaque', label: 'Differentialquotient', latex: "f'(x_0) = \\lim_{h\\to 0}" },
+			{
+				type: 'timeline',
+				events: [
+					{ year: '1798', title: 'Helvetik', description: 'Zentralstaat' },
+					{ year: '1848', title: 'Bundesverfassung', description: 'Bundesstaat' }
+				]
+			},
+			{
+				type: 'worked_example',
+				title: 'Ableitung',
+				body_md: 'Leite $x^2$ ab.',
+				steps: ['Potenzregel', '$2x$']
+			},
+			{ type: 'mermaid', code: 'flowchart LR\nA-->B' },
+			{ type: 'figure_plate', filename: 'Grafik_Test.png', caption: '' }
+		] as unknown as StructuredSection['blocks'];
+
+		const { blocks, figuresUsed } = parseSectionBlocks(
+			makeSection('', { blocks: backendBlocks }),
+			0
+		);
+		expect(blocks).toHaveLength(6);
+		expect(blocks.every((b) => Boolean(b.id))).toBe(true);
+		expect(blocks[0]).toMatchObject({ type: 'prose', body_md: 'Einleitung zu **Ableitungen**.' });
+		expect(blocks[1]).toMatchObject({
+			type: 'formula_plaque',
+			label: 'Differentialquotient',
+			tex: "f'(x_0) = \\lim_{h\\to 0}"
+		});
+		expect(blocks[2]).toMatchObject({
+			type: 'timeline',
+			items: [
+				{ period: '1798', title: 'Helvetik', detail: 'Zentralstaat' },
+				{ period: '1848', title: 'Bundesverfassung', detail: 'Bundesstaat' }
+			]
+		});
+		expect(blocks[3]).toMatchObject({
+			type: 'worked_example',
+			title: 'Ableitung',
+			prompt_md: 'Leite $x^2$ ab.',
+			steps: ['Potenzregel', '$2x$']
+		});
+		expect(blocks[4].type).toBe('mermaid');
+		expect(blocks[4].id).toMatch(/^passerelle-mermaid-/);
+		expect(figuresUsed).toBe(1);
+	});
+
 	it('classifies formulas, exam traps, worked examples, quotes, figures, tables, timelines, and concept grids', () => {
 		const md = [
 			'**Produktregel**',

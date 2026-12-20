@@ -774,7 +774,13 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 }, testInfo) => {
 	const mutationHeaders: Record<string, string>[] = [];
 	const consoleErrors: string[] = [];
+	const cspErrors: string[] = [];
 	page.on('pageerror', (err) => consoleErrors.push(err.message));
+	page.on('console', (msg) => {
+		if (msg.type() === 'error' && /content security policy|refused to load/i.test(msg.text())) {
+			cspErrors.push(msg.text());
+		}
+	});
 
 	await installApiMocks(page, mutationHeaders);
 	const mode = testInfo.project.name;
@@ -854,10 +860,16 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	await setTheme(page, 'dark');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-discipline-bio-dark.png` });
 
-	// 3c. Humanities: Geschichte Chronik & Raumfolio
+	// 3c. Humanities: Geschichte Chronik & Raumfolio (+ verify Mermaid renders non-empty labels)
 	await setTheme(page, 'light');
 	await page.goto('/kapitel/04_Schweizer_Geschichte_1848_und_Moderne_Schweiz');
 	await expect(page.getByText(/Chronik & Raumfolio/i)).toBeVisible();
+	const mermaidPlates = page.locator('.mermaid-plate svg');
+	if ((await mermaidPlates.count()) > 0) {
+		await mermaidPlates.first().waitFor({ state: 'visible', timeout: 5000 });
+		const svgText = (await mermaidPlates.first().textContent()) || '';
+		expect(svgText.trim().length).toBeGreaterThan(0);
+	}
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-discipline-geschichte-light.png` });
 
 	// 3d. Languages: Deutsch Literarischer Salon
@@ -925,4 +937,5 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	expect(xssSearch).toBe(false);
 
 	expect(consoleErrors).toEqual([]);
+	expect(cspErrors).toEqual([]);
 });

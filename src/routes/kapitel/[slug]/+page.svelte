@@ -47,6 +47,7 @@
 	import BlockRenderer from '$lib/blocks/BlockRenderer.svelte';
 	import InlineLabTeaser from '$lib/blocks/InlineLabTeaser.svelte';
 	import FocusTimer from '$lib/components/FocusTimer.svelte';
+	import FundamentumDrawer from '$lib/components/FundamentumDrawer.svelte';
 	import PencilCanvas from '$lib/components/PencilCanvas.svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import type {
@@ -480,8 +481,8 @@
 		aria-hidden="true"
 	>
 		<div
-			class="h-full transition-[width] duration-75"
-			style={`width: ${readProgressPct.toFixed(1)}%; background-color: ${accentVar};`}
+			class="h-full origin-left transition-transform duration-75"
+			style={`transform: scaleX(${(readProgressPct / 100).toFixed(4)}); background-color: ${accentVar};`}
 		></div>
 	</div>
 {/if}
@@ -523,14 +524,14 @@
 
 				<!-- Font Size S / M / L -->
 				<div
-					class="inline-flex h-8 items-center border border-[var(--border)] bg-[var(--surface)] p-0.5"
+					class="inline-flex h-11 items-center border border-[var(--border)] bg-[var(--surface)] p-0.5 md:h-8"
 					role="group"
 					aria-label="Schriftgrösse"
 				>
 					{#each ['s', 'm', 'l'] as const as sz (sz)}
 						<button
 							type="button"
-							class={`font-data h-full min-w-[26px] rounded-[1px] px-1.5 text-[11px] font-semibold uppercase transition-colors ${
+							class={`touch-target font-data h-full min-w-[34px] rounded-[1px] px-1.5 text-[11px] font-semibold uppercase transition-colors md:min-w-[26px] ${
 								uiStore.fontSize === sz
 									? 'bg-[var(--fg)] text-[var(--bg)]'
 									: 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
@@ -544,9 +545,11 @@
 					{/each}
 				</div>
 
+				<FundamentumDrawer />
+
 				<button
 					type="button"
-					class={`inline-flex h-8 items-center gap-1.5 rounded-[2px] border px-2.5 text-xs font-medium transition-colors ${
+					class={`touch-target inline-flex h-11 items-center gap-1.5 rounded-[2px] border px-2.5 text-xs font-medium transition-colors md:h-8 ${
 						sketchDrawerOpen
 							? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
 							: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)]'
@@ -587,9 +590,7 @@
 			class="mb-3 flex flex-wrap items-center gap-1.5 text-[11px]"
 			aria-label="Geführter Lernpfad"
 		>
-			<span class="font-data mr-1 font-semibold tracking-wider text-[var(--fg-muted)] uppercase">
-				Lernpfad
-			</span>
+			<span class="font-data mr-1 font-semibold text-[var(--fg-muted)]"> Lernpfad </span>
 			{#each lernpfadSteps as step (step.key)}
 				{@const active =
 					(step.key === 'einstieg' && activeTab === 'modul' && readProgressPct < 15) ||
@@ -641,10 +642,7 @@
 						/^foto[_-]/i.test(heroSpecimen.filename) || /\.jpe?g$/i.test(heroSpecimen.filename)}
 					<div class="grid gap-5 pb-3 md:grid-cols-[1.15fr_0.85fr] md:items-center">
 						<div>
-							<p
-								class="font-data text-[11px] font-semibold tracking-wider uppercase"
-								style={`color: ${accentVar};`}
-							>
+							<p class="font-data text-xs font-semibold" style={`color: ${accentVar};`}>
 								{disciplineMeta.edition} · {eyebrowText}
 							</p>
 							<h1
@@ -679,10 +677,7 @@
 					</div>
 				{:else if discipline === 'languages'}
 					<div class="mx-auto max-w-2xl pb-3">
-						<p
-							class="font-data text-[11px] font-semibold tracking-[0.14em] uppercase"
-							style={`color: ${accentVar};`}
-						>
+						<p class="font-data text-xs font-semibold" style={`color: ${accentVar};`}>
 							{disciplineMeta.edition} · {eyebrowText}
 						</p>
 						<h1
@@ -702,10 +697,7 @@
 				{:else}
 					<div class="flex flex-wrap items-start justify-between gap-3">
 						<div>
-							<p
-								class="font-data text-[11px] font-semibold tracking-wider uppercase"
-								style={`color: ${accentVar};`}
-							>
+							<p class="font-data text-xs font-semibold" style={`color: ${accentVar};`}>
 								{disciplineMeta.edition} · {eyebrowText}
 							</p>
 							<h1
@@ -717,7 +709,7 @@
 							</h1>
 						</div>
 						<span
-							class="font-data hidden shrink-0 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)]/80 px-2.5 py-1 text-[10px] tracking-wider text-[var(--fg-muted)] uppercase sm:inline-block"
+							class="font-data hidden shrink-0 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)]/80 px-2.5 py-1 text-[11px] text-[var(--fg-muted)] sm:inline-block"
 						>
 							{disciplineMeta.motto}
 						</span>
@@ -765,7 +757,7 @@
 								type="button"
 								role="radio"
 								aria-checked={active}
-								class={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[2px] px-2 text-xs font-medium whitespace-nowrap transition-colors sm:min-h-[30px] sm:px-2.5 ${
+								class={`inline-flex min-h-[44px] items-center justify-center gap-1 rounded-[2px] px-2 text-xs font-medium whitespace-nowrap transition-colors sm:min-h-[30px] sm:px-2.5 ${
 									lastPoppedStatus === pill.key ? 'feedback-pop' : ''
 								} ${
 									active

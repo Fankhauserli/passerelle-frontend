@@ -9,11 +9,11 @@ import {
 describe('gamification domain helpers', () => {
 	it('maps XP accurately onto the 6 Swiss academic levels', () => {
 		expect(levelForXp(0)).toMatchObject({ level: 1, title: 'Lehrling' });
-		expect(levelForXp(150)).toMatchObject({ level: 2, title: 'Gymnasiast' });
-		expect(levelForXp(520)).toMatchObject({ level: 3, title: 'Kandidat' });
-		expect(levelForXp(850)).toMatchObject({ level: 4, title: 'Maturand' });
-		expect(levelForXp(1500)).toMatchObject({ level: 5, title: 'Passerelle-Profi' });
-		expect(levelForXp(2500)).toMatchObject({ level: 6, title: 'ETH-Bereit' });
+		expect(levelForXp(200)).toMatchObject({ level: 2, title: 'Gymnasiast' });
+		expect(levelForXp(650)).toMatchObject({ level: 3, title: 'Kandidat' });
+		expect(levelForXp(1500)).toMatchObject({ level: 4, title: 'Maturand' });
+		expect(levelForXp(3000)).toMatchObject({ level: 5, title: 'Passerelle-Profi' });
+		expect(levelForXp(5200)).toMatchObject({ level: 6, title: 'ETH-Bereit' });
 		expect(levelForXp(-50)).toMatchObject({ level: 1, title: 'Lehrling' });
 	});
 

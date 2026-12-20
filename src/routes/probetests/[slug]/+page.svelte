@@ -10,6 +10,7 @@
 	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import PencilCanvas from '$lib/components/PencilCanvas.svelte';
+	import FundamentumDrawer from '$lib/components/FundamentumDrawer.svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
@@ -206,6 +207,7 @@
 					>
 						<RotateCcw size={15} strokeWidth={1.7} />
 					</button>
+					<FundamentumDrawer />
 					<button
 						type="button"
 						class={`btn text-xs ${scratchOpen ? 'btn-primary' : 'btn-secondary'}`}

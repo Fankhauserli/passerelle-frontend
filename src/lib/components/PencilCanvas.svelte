@@ -353,7 +353,7 @@
 			>
 				<button
 					type="button"
-					class={`inline-flex h-7 items-center gap-1 rounded-[1px] px-2 text-xs font-medium ${
+					class={`touch-target inline-flex h-11 w-11 items-center justify-center rounded-[1px] text-xs font-medium md:h-7 md:w-auto md:px-2 ${
 						tool === 'pen' ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-secondary)]'
 					}`}
 					onclick={() => (tool = 'pen')}
@@ -365,7 +365,7 @@
 				</button>
 				<button
 					type="button"
-					class={`inline-flex h-7 items-center gap-1 rounded-[1px] px-2 text-xs font-medium ${
+					class={`touch-target inline-flex h-11 w-11 items-center justify-center rounded-[1px] text-xs font-medium md:h-7 md:w-auto md:px-2 ${
 						tool === 'highlighter'
 							? 'bg-[var(--fg)] text-[var(--bg)]'
 							: 'text-[var(--fg-secondary)]'
@@ -378,7 +378,7 @@
 				</button>
 				<button
 					type="button"
-					class={`inline-flex h-7 items-center gap-1 rounded-[1px] px-2 text-xs font-medium ${
+					class={`touch-target inline-flex h-11 w-11 items-center justify-center rounded-[1px] text-xs font-medium md:h-7 md:w-auto md:px-2 ${
 						tool === 'eraser' ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-secondary)]'
 					}`}
 					onclick={() => (tool = 'eraser')}
@@ -394,7 +394,7 @@
 				{#each INKS as ink (ink.id)}
 					<button
 						type="button"
-						class={`h-5 w-5 rounded-full border transition-transform ${
+						class={`touch-target h-9 w-9 rounded-full border transition-transform md:h-5 md:w-5 ${
 							inkId === ink.id
 								? 'scale-110 border-[var(--fg)] ring-1 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--surface)]'
 								: 'border-[var(--border-strong)]'
@@ -415,7 +415,7 @@
 				{#each ['s', 'm', 'l'] as const as sz (sz)}
 					<button
 						type="button"
-						class={`font-data h-6 w-6 rounded-[1px] text-[10px] font-semibold uppercase ${
+						class={`touch-target font-data h-9 w-9 rounded-[1px] text-[11px] font-semibold uppercase md:h-6 md:w-6 md:text-[10px] ${
 							strokeSize === sz ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-secondary)]'
 						}`}
 						onclick={() => (strokeSize = sz)}
@@ -443,7 +443,7 @@
 			<!-- Apple Pencil Palm Rejection Toggle -->
 			<button
 				type="button"
-				class={`inline-flex h-7 items-center gap-1 rounded-[2px] border px-2 text-[11px] font-medium transition-colors ${
+				class={`touch-target inline-flex h-11 items-center justify-center gap-1 rounded-[2px] border px-2.5 text-[11px] font-medium transition-colors md:h-7 md:px-2 ${
 					palmRejection
 						? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
 						: 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)]'
@@ -458,7 +458,7 @@
 
 			<button
 				type="button"
-				class="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg)] disabled:opacity-40"
+				class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg)] disabled:opacity-40 md:h-7 md:w-7"
 				disabled={strokes.length === 0}
 				onclick={undo}
 				aria-label="Rückgängig"
@@ -467,7 +467,7 @@
 			</button>
 			<button
 				type="button"
-				class="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg)] disabled:opacity-40"
+				class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg)] disabled:opacity-40 md:h-7 md:w-7"
 				disabled={redoStack.length === 0}
 				onclick={redo}
 				aria-label="Wiederholen"
@@ -476,7 +476,7 @@
 			</button>
 			<button
 				type="button"
-				class="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+				class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg)] md:h-7 md:w-7"
 				onclick={exportPng}
 				aria-label="Als PNG exportieren"
 				title="Als PNG exportieren"
@@ -485,7 +485,7 @@
 			</button>
 			<button
 				type="button"
-				class="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--danger)] hover:bg-[var(--danger-soft)]"
+				class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--danger)] hover:bg-[var(--danger-soft)] md:h-7 md:w-7"
 				onclick={() => void clearCanvas()}
 				aria-label="Skizze leeren"
 				title="Skizze leeren"

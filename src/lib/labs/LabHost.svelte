@@ -93,7 +93,7 @@
 </script>
 
 <section
-	class="lab-frame overflow-hidden rounded-[var(--radius-sm)] border border-border bg-surface-elevated"
+	class="lab-frame overflow-hidden border-y border-border bg-surface-elevated md:rounded-[var(--radius-sm)] md:border"
 	class:lab-expanded={expanded}
 	aria-label={meta ? `Labor: ${meta.title}` : 'Interaktives Labor'}
 >

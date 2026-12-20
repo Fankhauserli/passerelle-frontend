@@ -18,25 +18,26 @@ export interface LevelInfo {
 }
 
 export const SWISS_LEVELS: LevelInfo[] = [
-	{ level: 1, title: 'Lehrling', minXp: 0, nextXp: 150 },
-	{ level: 2, title: 'Gymnasiast', minXp: 150, nextXp: 400 },
-	{ level: 3, title: 'Kandidat', minXp: 400, nextXp: 800 },
-	{ level: 4, title: 'Maturand', minXp: 800, nextXp: 1400 },
-	{ level: 5, title: 'Passerelle-Profi', minXp: 1400, nextXp: 2300 },
-	{ level: 6, title: 'ETH-Bereit', minXp: 2300, nextXp: 3500 }
+	{ level: 1, title: 'Lehrling', minXp: 0, nextXp: 200 },
+	{ level: 2, title: 'Gymnasiast', minXp: 200, nextXp: 600 },
+	{ level: 3, title: 'Kandidat', minXp: 600, nextXp: 1400 },
+	{ level: 4, title: 'Maturand', minXp: 1400, nextXp: 2800 },
+	{ level: 5, title: 'Passerelle-Profi', minXp: 2800, nextXp: 5000 },
+	{ level: 6, title: 'ETH-Bereit', minXp: 5000, nextXp: 8000 }
 ];
 
+// Matches passerelle-backend/src/study/gamification.rs::xp_for_event exactly
 export const LOCAL_XP_FALLBACK: Record<GamificationEventKind, number> = {
-	lernziel: 10,
-	exercise: 20,
+	lernziel: 15,
+	exercise: 25,
 	flashcard: 5,
 	lab: 30,
-	podcast: 25,
+	podcast: 40,
 	chapter_mastered: 100,
 	probetest: 150,
-	sketch: 15,
-	daily_plan_complete: 50,
-	focus_block: 25
+	sketch: 10,
+	daily_plan_complete: 60,
+	focus_block: 35
 };
 
 export function levelForXp(xp: number): LevelInfo {

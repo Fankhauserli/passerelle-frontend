@@ -99,8 +99,8 @@
 					</p>
 					<div class="mt-1.5 h-1 w-full overflow-hidden rounded-[1px] bg-[var(--surface-sunken)]">
 						<div
-							class="h-full transition-[width] duration-300"
-							style={`width: ${pct}%; background-color: ${ach.unlocked ? 'var(--accent)' : 'var(--border-strong)'};`}
+							class="h-full origin-left transition-transform duration-300"
+							style={`transform: scaleX(${(pct / 100).toFixed(4)}); background-color: ${ach.unlocked ? 'var(--accent)' : 'var(--border-strong)'};`}
 						></div>
 					</div>
 				</div>

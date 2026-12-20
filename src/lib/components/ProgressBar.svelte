@@ -26,7 +26,7 @@
 	aria-valuemax={100}
 >
 	<div
-		class="h-full transition-[width] duration-200 ease-out"
-		style={`width: ${pct}%; background-color: ${color};`}
+		class="h-full origin-left transition-transform duration-200 ease-out"
+		style={`transform: scaleX(${(pct / 100).toFixed(4)}); background-color: ${color};`}
 	></div>
 </div>

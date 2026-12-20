@@ -166,11 +166,11 @@
 	}
 </script>
 
-<div class="mx-auto max-w-[1200px] px-4 py-4 md:px-8 md:py-8">
+<div class={`mx-auto max-w-[1200px] py-4 md:px-8 md:py-8 ${activeLab ? 'px-0' : 'px-4'}`}>
 	{#if activeLab}
-		<!-- Single crisp active-lab header (zero duplicate titles; puts 3D canvas above the fold!) -->
+		<!-- Single crisp active-lab header (zero duplicate titles; puts 3D canvas edge-to-edge on mobile!) -->
 		<header
-			class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-strong)] pb-3"
+			class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-strong)] px-4 pb-3 md:px-0"
 		>
 			<div class="flex min-w-0 items-center gap-2.5">
 				<button

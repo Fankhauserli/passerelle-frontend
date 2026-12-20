@@ -183,27 +183,188 @@ function looksChronologicalTable(headers: string[], rows: string[][]): boolean {
 	return headerLooksDate && datedRows >= Math.max(2, Math.floor(rows.length * 0.6));
 }
 
+/**
+ * Normalizes backend-emitted `StructuredBlock` JSON (passerelle-backend/src/content/structured.rs)
+ * as well as frontend `ContentBlock` JSON into the canonical `ContentBlock` union.
+ * Never throws on missing optional fields or absent `id`s.
+ */
+function normalizeRawBlock(
+	raw: Record<string, unknown>,
+	fallbackId: string,
+	nextFigNumber: () => number
+): ContentBlock | null {
+	const type = typeof raw.type === 'string' ? raw.type : '';
+	const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallbackId;
+
+	switch (type) {
+		case 'prose': {
+			const body_md =
+				typeof raw.body_md === 'string'
+					? raw.body_md
+					: typeof raw.markdown === 'string'
+						? raw.markdown
+						: '';
+			return body_md.trim() ? { type: 'prose', id, body_md } : null;
+		}
+		case 'concept_grid': {
+			const rawItems = Array.isArray(raw.items) ? raw.items : [];
+			const items: KeyConceptItem[] = rawItems
+				.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === 'object')
+				.map((x) => ({
+					term: String(x.term ?? ''),
+					description: String(x.description ?? '')
+				}))
+				.filter((x) => x.term.trim() || x.description.trim());
+			return items.length > 0
+				? {
+						type: 'concept_grid',
+						id,
+						title: typeof raw.title === 'string' ? raw.title : undefined,
+						items
+					}
+				: null;
+		}
+		case 'comparison_table': {
+			const headers = Array.isArray(raw.headers) ? raw.headers.map((h) => String(h ?? '')) : [];
+			const rows = Array.isArray(raw.rows)
+				? raw.rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? '')) : []))
+				: [];
+			return headers.length > 0
+				? {
+						type: 'comparison_table',
+						id,
+						title: typeof raw.title === 'string' ? raw.title : undefined,
+						headers,
+						rows
+					}
+				: null;
+		}
+		case 'timeline': {
+			const source = Array.isArray(raw.items)
+				? raw.items
+				: Array.isArray(raw.events)
+					? raw.events
+					: [];
+			const items: TimelineItem[] = source
+				.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === 'object')
+				.map((x) => ({
+					period: String(x.period ?? x.year ?? ''),
+					title: String(x.title ?? ''),
+					detail: String(x.detail ?? x.description ?? '')
+				}))
+				.filter((x) => x.period.trim() || x.title.trim());
+			return items.length > 0
+				? {
+						type: 'timeline',
+						id,
+						title: typeof raw.title === 'string' ? raw.title : undefined,
+						items
+					}
+				: null;
+		}
+		case 'formula_plaque': {
+			const tex =
+				typeof raw.tex === 'string' ? raw.tex : typeof raw.latex === 'string' ? raw.latex : '';
+			return tex.trim()
+				? {
+						type: 'formula_plaque',
+						id,
+						label: typeof raw.label === 'string' ? raw.label : undefined,
+						tex
+					}
+				: null;
+		}
+		case 'exam_trap':
+			return {
+				type: 'exam_trap',
+				id,
+				title: typeof raw.title === 'string' && raw.title.trim() ? raw.title : 'Prüfungsfalle',
+				body_md: typeof raw.body_md === 'string' ? raw.body_md : ''
+			};
+		case 'quote': {
+			const text = typeof raw.text === 'string' ? raw.text : '';
+			return text.trim()
+				? {
+						type: 'quote',
+						id,
+						text,
+						attribution: typeof raw.attribution === 'string' ? raw.attribution : undefined
+					}
+				: null;
+		}
+		case 'figure_plate': {
+			const filename = typeof raw.filename === 'string' ? raw.filename.trim() : '';
+			if (!filename) return null;
+			const figNum =
+				typeof raw.figureNumber === 'number' && raw.figureNumber > 0
+					? raw.figureNumber
+					: nextFigNumber();
+			return {
+				type: 'figure_plate',
+				id,
+				filename,
+				caption: cleanCaption(filename, typeof raw.caption === 'string' ? raw.caption : ''),
+				figureNumber: figNum
+			};
+		}
+		case 'worked_example': {
+			const steps = Array.isArray(raw.steps) ? raw.steps.map((s) => String(s ?? '')) : [];
+			const prompt_md =
+				typeof raw.prompt_md === 'string'
+					? raw.prompt_md
+					: typeof raw.body_md === 'string'
+						? raw.body_md
+						: undefined;
+			return {
+				type: 'worked_example',
+				id,
+				title: typeof raw.title === 'string' && raw.title.trim() ? raw.title : 'Musterbeispiel',
+				prompt_md: prompt_md && prompt_md.trim() ? prompt_md : undefined,
+				steps
+			};
+		}
+		case 'mermaid': {
+			const code = typeof raw.code === 'string' ? raw.code : '';
+			return code.trim()
+				? {
+						type: 'mermaid',
+						id: id.startsWith('passerelle-mermaid-') ? id : `passerelle-mermaid-${id}`,
+						code,
+						caption: typeof raw.caption === 'string' ? raw.caption : undefined
+					}
+				: null;
+		}
+		case 'callout':
+			return {
+				type: 'callout',
+				id,
+				kind: typeof raw.kind === 'string' ? raw.kind : 'note',
+				title: typeof raw.title === 'string' ? raw.title : '',
+				body_md: typeof raw.body_md === 'string' ? raw.body_md : '',
+				collapsible: Boolean(raw.collapsible)
+			};
+		default:
+			return null;
+	}
+}
+
 export function parseSectionBlocks(
 	section: StructuredSection,
 	figureOffset = 0
 ): { blocks: ContentBlock[]; figuresUsed: number } {
 	// Prefer backend-emitted structured blocks when available (passerelle-backend 0.1.0-pre.4+)
-	if (section.blocks && section.blocks.length > 0) {
+	if (Array.isArray(section.blocks) && section.blocks.length > 0) {
 		let figIdx = figureOffset;
-		const normalized = section.blocks.map((b, i) => {
-			const id = b.id || `${section.id}-b${i}`;
-			if (b.type === 'figure_plate') {
-				figIdx++;
-				return {
-					...b,
-					id,
-					caption: cleanCaption(b.filename, b.caption),
-					figureNumber: b.figureNumber ?? figIdx
-				};
-			}
-			return { ...b, id };
-		});
-		return { blocks: normalized, figuresUsed: figIdx - figureOffset };
+		const normalized: ContentBlock[] = [];
+		for (let i = 0; i < section.blocks.length; i++) {
+			const raw = section.blocks[i] as unknown as Record<string, unknown>;
+			if (!raw || typeof raw !== 'object') continue;
+			const block = normalizeRawBlock(raw, `${section.id}-b${i}`, () => ++figIdx);
+			if (block) normalized.push(block);
+		}
+		if (normalized.length > 0) {
+			return { blocks: normalized, figuresUsed: figIdx - figureOffset };
+		}
 	}
 
 	const raw = (section.body_md || '').trim();

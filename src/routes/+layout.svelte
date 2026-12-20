@@ -221,7 +221,7 @@
 			class="sticky top-0 z-20 flex h-[var(--mobile-header-h)] items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-3 md:hidden"
 			style="padding-top: env(safe-area-inset-top); height: calc(var(--mobile-header-h) + env(safe-area-inset-top));"
 		>
-			<a href="/" class="flex items-center gap-2">
+			<a href="/" class="inline-flex min-h-[44px] items-center gap-2 md:min-h-0">
 				<span class="inline-block h-4 w-1 bg-[var(--accent)]" aria-hidden="true"></span>
 				<span class="font-editorial text-base font-semibold text-[var(--fg)]">Passerelle 2027</span>
 			</a>
@@ -305,9 +305,7 @@
 
 		<!-- Main Content Area -->
 		<main
-			class={`min-h-screen transition-[padding] duration-200 ${
-				hideDesktopRail ? 'md:pl-0' : 'md:pl-[var(--rail-left)]'
-			} ${
+			class={`min-h-screen ${hideDesktopRail ? 'md:pl-0' : 'md:pl-[var(--rail-left)]'} ${
 				playerStore.track
 					? 'pb-[calc(var(--mobile-tabs-h)+var(--player-bar-h)+env(safe-area-inset-bottom)+1rem)] md:pb-[calc(var(--player-bar-h)+1.5rem)]'
 					: 'pb-[calc(var(--mobile-tabs-h)+env(safe-area-inset-bottom)+1rem)] md:pb-8'

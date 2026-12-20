@@ -75,6 +75,7 @@ export async function renderMermaidBlocks(
 			startOnLoad: false,
 			securityLevel: 'strict',
 			theme: 'base',
+			htmlLabels: false,
 			themeVariables: getThemeVars(theme),
 			flowchart: {
 				htmlLabels: false,

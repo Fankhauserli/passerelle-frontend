@@ -34,42 +34,54 @@
 		</p>
 	{/if}
 
-	<!-- Horizontal Scrollable Era Rail -->
-	<div class="relative overflow-x-auto pb-3" role="tablist" aria-label={title || 'Zeitachse'}>
-		<div class="relative flex min-w-max items-stretch gap-3">
-			<div
-				class="pointer-events-none absolute top-[14px] right-4 left-4 h-[2px] bg-[var(--border-strong)]"
-				aria-hidden="true"
-			></div>
+	<!-- Horizontal Scrollable Era Rail with right-edge scroll fade -->
+	<div class="relative">
+		<div
+			class="relative overflow-x-auto pr-8 pb-3"
+			role="tablist"
+			aria-label={title || 'Zeitachse'}
+		>
+			<div class="relative flex min-w-max items-stretch gap-3">
+				<div
+					class="pointer-events-none absolute top-[14px] right-4 left-4 h-[2px] bg-[var(--border-strong)]"
+					aria-hidden="true"
+				></div>
 
-			{#each items as item, idx (`${idx}-${item.period}`)}
-				{@const selected = idx === activeIndex}
-				<button
-					type="button"
-					role="tab"
-					aria-selected={selected}
-					class={`group relative flex max-w-[200px] min-w-[140px] flex-col items-start rounded-[2px] px-2 pt-0 pb-2 text-left transition-colors ${
-						selected ? 'text-[var(--fg)]' : 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
-					}`}
-					onclick={() => (activeIndex = idx)}
-				>
-					<span
-						class={`mb-2 inline-flex h-7 items-center rounded-[2px] border px-2 font-mono text-[11px] font-semibold transition-colors ${
-							selected
-								? 'border-transparent text-[#FAF8F3]'
-								: 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg-secondary)] group-hover:border-[var(--accent)]'
+				{#each items as item, idx (`${idx}-${item.period}`)}
+					{@const selected = idx === activeIndex}
+					<button
+						type="button"
+						role="tab"
+						aria-selected={selected}
+						class={`group relative flex max-w-[200px] min-w-[140px] flex-col items-start rounded-[2px] px-2 pt-0 pb-2 text-left transition-colors ${
+							selected ? 'text-[var(--fg)]' : 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
 						}`}
-						style={selected ? `background-color: ${accentVar};` : ''}
+						onclick={() => (activeIndex = idx)}
 					>
-						{plain(item.period)}
-					</span>
-					<span
-						class={`font-editorial text-sm leading-snug ${selected ? 'font-semibold' : 'font-medium'}`}
-					>
-						{plain(item.title)}
-					</span>
-				</button>
-			{/each}
+						<span
+							class={`mb-2 inline-flex h-7 items-center rounded-[2px] border px-2 font-mono text-[11px] font-semibold transition-colors ${
+								selected
+									? 'border-transparent text-[#FAF8F3]'
+									: 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg-secondary)] group-hover:border-[var(--accent)]'
+							}`}
+							style={selected ? `background-color: ${accentVar};` : ''}
+						>
+							{plain(item.period)}
+						</span>
+						<span
+							class={`font-editorial text-sm leading-snug ${selected ? 'font-semibold' : 'font-medium'}`}
+						>
+							{plain(item.title)}
+						</span>
+					</button>
+				{/each}
+			</div>
+		</div>
+		<div
+			class="pointer-events-none absolute top-0 right-0 bottom-3 flex w-10 items-start justify-end bg-gradient-to-l from-[var(--surface-elevated)] to-transparent pt-1.5 pr-1 text-[11px] text-[var(--fg-muted)]"
+			aria-hidden="true"
+		>
+			→
 		</div>
 	</div>
 
