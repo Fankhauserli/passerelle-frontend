@@ -13,6 +13,9 @@ def releaseStorePassword = System.getenv("PASSERELLE_KEYSTORE_PASSWORD") ?: keys
 def releaseKeyAlias = System.getenv("PASSERELLE_KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias")
 def releaseKeyPassword = System.getenv("PASSERELLE_KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword")
 
+def passerelleVersionCode = Integer.parseInt((project.findProperty("passerelleVersionCode") ?: "17").toString())
+def passerelleVersionName = (project.findProperty("passerelleVersionName") ?: "0.1.0-pre.19").toString()
+
 android {
     namespace = "ch.voyagera.passerelle"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -20,8 +23,8 @@ android {
         applicationId "ch.voyagera.passerelle"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (project.findProperty("passerelleVersionCode") ?: 17) as int
-        versionName (project.findProperty("passerelleVersionName") ?: "0.1.0-pre.19") as String
+        versionCode passerelleVersionCode
+        versionName passerelleVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
