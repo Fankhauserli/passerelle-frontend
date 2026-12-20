@@ -146,6 +146,9 @@ jobs:
 
   android:
     needs: prepare
+    # Never expose Android release-signing secrets to pull_request runs: same-repo PR
+    # branches can modify Gradle scripts; build Android artifacts only for push events.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -206,6 +209,7 @@ jobs:
       # still produces an installable artifact without failing.
       - name: Prepare Android release signing (optional)
         id: signing
+        if: github.event_name != 'pull_request'
         env:
           KEYSTORE_BASE64: ${{ secrets.PASSERELLE_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.PASSERELLE_KEYSTORE_PASSWORD }}
