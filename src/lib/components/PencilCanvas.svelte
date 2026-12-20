@@ -168,9 +168,9 @@
 
 	function canUseOfflineCache(): boolean {
 		const owner = getOfflineOwner();
-		if (!owner) return false;
 		const userId = sessionStore.user?.id;
-		return !userId || userId === owner;
+		// Require an authenticated session that matches the recorded cache owner.
+		return Boolean(owner && userId && userId === owner);
 	}
 
 	async function loadSketch(sc: SketchScope, key: string) {

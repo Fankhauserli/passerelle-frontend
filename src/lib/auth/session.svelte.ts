@@ -41,9 +41,14 @@ class SessionStore {
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				this.user = null;
-				await clearOfflineCacheForUser();
+				try {
+					await clearOfflineCacheForUser();
+				} catch {
+					// Marker stays in place when clearing fails; unauthenticated cache reads are blocked.
+				}
 				return null;
 			}
+			this.user = null;
 			this.error = err instanceof Error ? err.message : 'Verbindungsfehler';
 			return null;
 		} finally {
@@ -70,7 +75,12 @@ class SessionStore {
 	}
 
 	async logout(): Promise<void> {
-		await clearOfflineCacheForUser();
+		try {
+			await clearOfflineCacheForUser();
+		} catch {
+			// Marker is retained when clearing fails; the next login retries the clear.
+		}
+		this.user = null;
 		if (isNativePlatform()) {
 			await clearNativeTokens();
 			this.user = null;

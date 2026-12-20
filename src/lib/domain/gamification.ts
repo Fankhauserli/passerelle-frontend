@@ -163,14 +163,16 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
 	{
 		id: 'eth_horizon',
 		title: 'ETH-Horizont',
-		description: 'Level 6 durch konstante Arbeit erreicht.',
+		description: "Level 6 (ETH-Bereit) ab 5'000 XP durch konstante Arbeit erreicht.",
 		icon: 'graduation',
 		unlocked: false,
 		unlocked_at: null,
 		progress: 0,
-		target: 2300
+		target: SWISS_LEVELS[SWISS_LEVELS.length - 1].minXp
 	}
 ];
+
+const ETH_HORIZON_XP = SWISS_LEVELS[SWISS_LEVELS.length - 1].minXp;
 
 export const FOCUS_MODE_LABELS: Record<StudyFocusMode, { label: string; hint: string }> = {
 	tals_gaps: {
@@ -240,27 +242,41 @@ export function buildLocalGuidedFallback(
 			completed: false,
 			reason: prefs?.focus_mode === 'exam_sprint' ? 'Sprint-Fokus' : 'TALS-Lücke'
 		},
-		{
-			id: 'step-practice',
-			kind: prefs?.focus_mode === 'exam_sprint' ? 'probetest' : 'lab',
-			title:
-				prefs?.focus_mode === 'exam_sprint'
-					? 'Fehlerprotokoll & Kurztest'
-					: dash?.continue_listening
-						? `Podcast ${dash.continue_listening.episode_code} oder 3D-Labor`
-						: 'Interaktives 3D-Labor erkunden',
-			subtitle: 'Gelerntes visuell oder auditiv verankern',
-			duration_min: 10,
-			xp_reward: 30,
-			href:
-				prefs?.focus_mode === 'exam_sprint'
-					? '/probetests'
-					: dash?.continue_listening
-						? `/podcasts/${encodeURIComponent(dash.continue_listening.slug)}`
-						: '/labore',
-			completed: false,
-			reason: 'Transfer & Festigung'
-		}
+		prefs?.focus_mode === 'exam_sprint'
+			? {
+					id: 'step-errors',
+					kind: 'fehlerprotokoll',
+					title: 'Fehlerprotokoll & Kurztest',
+					subtitle: 'Offene Fehler gezielt nachlernen',
+					duration_min: 10,
+					xp_reward: 25,
+					href: '/werkzeuge?tab=fehler',
+					completed: false,
+					reason: 'Typische Prüfungsfehler vor dem nächsten Probetest schliessen'
+				}
+			: dash?.continue_listening
+				? {
+						id: 'step-podcast',
+						kind: 'podcast',
+						title: `Podcast ${dash.continue_listening.episode_code} oder 3D-Labor`,
+						subtitle: 'Gelerntes auditiv verankern',
+						duration_min: 14,
+						xp_reward: 40,
+						href: `/podcasts/${encodeURIComponent(dash.continue_listening.slug)}`,
+						completed: false,
+						reason: 'Spaced Repetition für unterwegs'
+					}
+				: {
+						id: 'step-lab',
+						kind: 'lab',
+						title: 'Interaktives 3D-Labor erkunden',
+						subtitle: 'Gelerntes visuell verankern',
+						duration_min: 8,
+						xp_reward: 30,
+						href: '/labore',
+						completed: false,
+						reason: 'Anschauliches Verstehen direkt nach der Theorie'
+					}
 	];
 
 	const achievements = DEFAULT_ACHIEVEMENTS.map((a) => {
@@ -272,7 +288,7 @@ export function buildLocalGuidedFallback(
 			return { ...a, progress: pc, unlocked: pc >= 5 };
 		}
 		if (a.id === 'eth_horizon') {
-			return { ...a, progress: totalXp, unlocked: totalXp >= 2300 };
+			return { ...a, progress: totalXp, unlocked: totalXp >= ETH_HORIZON_XP };
 		}
 		return a;
 	});

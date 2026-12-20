@@ -39,6 +39,48 @@ describe('gamification domain helpers', () => {
 		});
 		expect(fallback.steps).toHaveLength(3);
 		expect(fallback.steps.find((step) => step.kind === 'chapter')?.xp_reward).toBe(45);
+		expect(fallback.steps.find((step) => step.kind === 'lab')?.xp_reward).toBe(30);
 		expect(fallback.gamification.daily_xp_goal).toBe(200);
+	});
+
+	it('mirrors backend step-3 kinds/rewards and the Level 6 achievement threshold', () => {
+		const prefs = {
+			weekly_hours_goal: 22,
+			focus_mode: 'exam_sprint' as const,
+			daily_xp_goal: 200,
+			onboarding_completed: true
+		};
+		const sprint = buildLocalGuidedFallback(null, prefs);
+		const errors = sprint.steps.find((step) => step.kind === 'fehlerprotokoll');
+		expect(errors).toMatchObject({ xp_reward: 25, href: '/werkzeuge?tab=fehler' });
+
+		const dash = {
+			continue_reading: null,
+			continue_listening: { episode_code: 'EP01', slug: 'ep-01', title: 'Podcast' },
+			totals: { chapters_mastered: 0, objectives_checked: 0, flashcards_due: 0 }
+		} as unknown as Parameters<typeof buildLocalGuidedFallback>[0];
+		const podcast = buildLocalGuidedFallback(dash, {
+			...prefs,
+			focus_mode: 'tals_gaps'
+		});
+		expect(podcast.steps.find((step) => step.kind === 'podcast')?.xp_reward).toBe(40);
+
+		const achievement = DEFAULT_ACHIEVEMENTS.find((a) => a.id === 'eth_horizon');
+		expect(achievement?.target).toBe(5000);
+		expect(achievement?.description).toContain("5'000 XP");
+		const high = buildLocalGuidedFallback(
+			{
+				totals: {
+					chapters_mastered: 50,
+					objectives_checked: 0,
+					flashcards_due: 0,
+					podcasts_completed: 0
+				}
+			} as unknown as Parameters<typeof buildLocalGuidedFallback>[0],
+			prefs
+		);
+		expect(high.gamification.achievements?.find((a) => a.id === 'eth_horizon')?.unlocked).toBe(
+			true
+		);
 	});
 });

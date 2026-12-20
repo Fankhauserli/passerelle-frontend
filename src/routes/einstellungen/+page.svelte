@@ -50,9 +50,13 @@
 	}
 
 	async function purgeCache() {
-		await clearOfflineCache();
-		cachedChapters = 0;
-		uiStore.toast('Offline-Speicher geleert.', 'success');
+		try {
+			await clearOfflineCache();
+			cachedChapters = 0;
+			uiStore.toast('Offline-Speicher geleert.', 'success');
+		} catch {
+			uiStore.toast('Offline-Speicher konnte nicht geleert werden.', 'error');
+		}
 	}
 </script>
 
