@@ -22,7 +22,7 @@
 			<div class="mb-1.5 flex items-center gap-2">
 				<SubjectMark slug={meta.subject} size="xs" />
 				<span
-					class="font-data inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[var(--accent)] uppercase"
+					class="font-data inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[var(--accent)]"
 				>
 					{#if meta.kind === '3d'}
 						<Box size={11} strokeWidth={1.8} /> Interaktives 3D-Labor

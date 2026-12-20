@@ -110,7 +110,7 @@
 					></span>
 					<span class="font-medium text-fg">{SUBJECT_LABELS[meta.subject] ?? meta.subject}</span>
 					<span
-						class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] tracking-wider text-fg-secondary uppercase"
+						class="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] text-fg-secondary"
 					>
 						{#if meta.kind === '3d'}
 							<Box class="h-3 w-3" strokeWidth={1.6} />

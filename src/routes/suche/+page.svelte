@@ -434,7 +434,7 @@
 			</span>
 			<span class="flex min-w-0 flex-1 flex-col">
 				<span
-					class="font-data flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-semibold tracking-wide uppercase"
+					class="font-data flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-semibold"
 				>
 					<span class="text-[var(--accent)]">{kindLabel(r.kind)}</span>
 					{#if subject}
@@ -473,9 +473,7 @@
 	<header class="border-b-2 border-[var(--fg)] pb-5">
 		<div class="flex flex-wrap items-end justify-between gap-4">
 			<div class="min-w-0">
-				<p
-					class="flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-[var(--accent)] uppercase"
-				>
+				<p class="flex items-center gap-2 text-[11px] font-semibold text-[var(--accent)]">
 					<span class="h-[2px] w-6 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span>
 					Werkstatt · Finden
 				</p>
@@ -566,11 +564,7 @@
 			</div>
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 				<label class="flex min-w-0 items-center gap-2">
-					<span
-						class="font-data text-[10px] font-semibold tracking-[0.08em] text-[var(--fg-muted)] uppercase"
-					>
-						Fach
-					</span>
+					<span class="font-data text-[10px] font-semibold text-[var(--fg-muted)]"> Fach </span>
 					<select
 						value={subjectFilter}
 						onchange={handleSubjectChange}
@@ -645,23 +639,19 @@
 						</div>
 						<div class="mt-7 grid gap-2 sm:grid-cols-3">
 							<div class="border-l-2 border-[var(--accent)] bg-[var(--surface)] px-3 py-2.5">
-								<p class="font-data text-[10px] tracking-wide text-[var(--fg-muted)] uppercase">
-									Tippfehler
-								</p>
+								<p class="font-data text-[10px] tracking-wide text-[var(--fg-muted)]">Tippfehler</p>
 								<p class="mt-0.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
 									Tippfehler sind erlaubt — die Suche toleriert sie automatisch.
 								</p>
 							</div>
 							<div class="border-l-2 border-[var(--fg)] bg-[var(--surface)] px-3 py-2.5">
-								<p class="font-data text-[10px] tracking-wide text-[var(--fg-muted)] uppercase">
-									Filter
-								</p>
+								<p class="font-data text-[10px] tracking-wide text-[var(--fg-muted)]">Filter</p>
 								<p class="mt-0.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
 									Inhaltstypen mit Trefferzahlen filtern und gezielt eingrenzen.
 								</p>
 							</div>
 							<div class="border-l-2 border-[var(--fg)] bg-[var(--surface)] px-3 py-2.5">
-								<p class="font-data text-[10px] tracking-wide text-[var(--fg-muted)] uppercase">
+								<p class="font-data text-[10px] tracking-wide text-[var(--fg-muted)]">
 									Textstellen
 								</p>
 								<p class="mt-0.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
@@ -722,9 +712,7 @@
 									{/if}
 								</div>
 							{/if}
-							<p
-								class="font-data mt-6 text-[10px] font-semibold tracking-[0.08em] text-[var(--fg-muted)] uppercase"
-							>
+							<p class="font-data mt-6 text-[10px] font-semibold text-[var(--fg-muted)]">
 								Stattdessen versuchen
 							</p>
 							<div class="mt-2.5 flex flex-wrap gap-2">
@@ -764,9 +752,7 @@
 										({section.count})
 									</span>
 								</h2>
-								<span
-									class="font-data hidden text-[10px] tracking-wide text-[var(--fg-muted)] uppercase sm:inline"
-								>
+								<span class="font-data hidden text-[10px] text-[var(--fg-muted)] sm:inline">
 									nach Relevanz
 								</span>
 							</div>

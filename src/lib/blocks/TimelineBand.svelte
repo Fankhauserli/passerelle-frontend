@@ -41,9 +41,7 @@
 	class="my-6 border-t border-b border-[var(--border-strong)] bg-[var(--surface-elevated)] p-4 sm:p-5"
 >
 	{#if title}
-		<p
-			class="font-data mb-3 text-[11px] font-semibold tracking-wider text-[var(--fg-muted)] uppercase"
-		>
+		<p class="font-data mb-3 text-[11px] font-semibold tracking-wider text-[var(--fg-muted)]">
 			{title}
 		</p>
 	{/if}
