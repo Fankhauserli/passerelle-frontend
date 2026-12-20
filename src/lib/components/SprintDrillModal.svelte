@@ -143,32 +143,34 @@
 <svelte:window onkeydown={handleEsc} />
 
 <button type="button" class="btn btn-secondary text-xs" onclick={() => void startSprint()}>
-	<Zap size={14} strokeWidth={1.8} class="text-[var(--accent)]" />
+	<Zap size={14} strokeWidth={1.8} class="text-[var(--accent-2)]" />
 	5-Min-Sprint
 </button>
 
 {#if open}
 	<div
 		use:focusTrap
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+		class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#06110F]/75 p-4"
 		role="dialog"
 		aria-modal="true"
 		aria-label="5-Minuten-Sprint"
 	>
 		<div
-			class="w-full max-w-lg rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6"
+			class="my-auto w-full max-w-xl bg-[var(--surface-elevated)] p-6 sm:p-8"
 			style="box-shadow: var(--shadow-floating);"
 		>
-			<div class="mb-4 flex items-center justify-between border-b border-[var(--border)] pb-3">
+			<div class="mb-5 flex items-center justify-between gap-3 pb-4">
 				<div>
-					<p class="font-data text-xs font-semibold text-[var(--accent)]">5-Minuten-Sprint</p>
-					<h2 class="font-editorial text-xl font-semibold text-[var(--fg)]">
+					<p class="font-data text-[10px] tracking-[0.06em] text-[var(--accent-2)] uppercase">
+						5-Minuten-Sprint
+					</p>
+					<h2 class="font-editorial mt-1 text-2xl leading-tight font-medium text-[var(--fg)]">
 						Schnelle Wiederholung unterwegs
 					</h2>
 				</div>
 				<button
 					type="button"
-					class="touch-target inline-flex h-10 w-10 items-center justify-center rounded-[2px] text-[var(--fg-secondary)] hover:bg-[var(--surface)]"
+					class="touch-target inline-flex h-10 w-10 items-center justify-center text-[var(--fg-secondary)] hover:bg-[var(--surface-sunken)] hover:text-[var(--fg)]"
 					onclick={() => (open = false)}
 					aria-label="Schliessen"
 				>
@@ -177,33 +179,37 @@
 			</div>
 
 			{#if loading}
-				<p class="py-10 text-center text-sm text-[var(--fg-muted)]">Karten werden geladen…</p>
+				<p class="py-10 text-center text-sm text-[var(--fg-secondary)]">Karten werden geladen…</p>
 			{:else if finished}
 				<div class="py-6 text-center">
 					<span
-						class="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--success-soft)] text-[var(--success)]"
+						class="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--success-soft)] text-[var(--success)]"
 					>
 						<Check size={24} strokeWidth={2.2} />
 					</span>
-					<h3 class="font-editorial text-2xl font-semibold text-[var(--fg)]">Sprint erledigt</h3>
-					<p class="mt-1 text-sm text-[var(--fg-secondary)]">
+					<h3 class="font-editorial text-3xl font-medium text-[var(--fg)]">Sprint erledigt</h3>
+					<p class="mx-auto mt-2 max-w-sm text-sm text-[var(--fg-secondary)]">
 						5 Karten aktiv wiederholt — dein Gehirn verankert die Verbindungen.
 					</p>
-					<button type="button" class="btn btn-primary mt-5" onclick={() => (open = false)}>
-						Zurück zum Atelier
+					<button type="button" class="btn btn-primary mt-6" onclick={() => (open = false)}>
+						Zurück zum Faden
 					</button>
 				</div>
 			{:else if current}
-				<div class="mb-3 flex items-center justify-between text-xs text-[var(--fg-muted)]">
+				<div class="mb-3 flex items-center justify-between text-xs text-[var(--fg-secondary)]">
 					<span class="font-data">Karte {idx + 1} / {cards.length}</span>
 					<span class="font-data capitalize">{current.subject_slug ?? 'Passerelle'}</span>
 				</div>
 
-				<div class="min-h-[140px] border border-[var(--border-strong)] bg-[var(--surface)] p-5">
+				<div class="min-h-[150px] bg-[var(--surface-sunken)] p-5 sm:p-6">
 					<MarkdownView markdown={current.front_markdown} compact />
 					{#if revealed}
-						<div class="mt-4 border-t border-[var(--border)] pt-3">
-							<p class="font-data mb-1 text-[11px] font-semibold text-[var(--success)]">Antwort</p>
+						<div class="mt-4 border-t border-[var(--border-strong)] pt-3">
+							<p
+								class="font-data mb-1 text-[10px] font-medium tracking-[0.05em] text-[var(--success)] uppercase"
+							>
+								Antwort
+							</p>
 							<MarkdownView markdown={current.back_markdown} compact />
 						</div>
 					{/if}

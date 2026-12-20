@@ -125,10 +125,10 @@
 	let syncRedraw = () => {};
 
 	const BASE_COLORS: Record<Base, string> = {
-		A: '#C23B22',
-		T: '#2E527D',
-		G: '#2F6E4E',
-		C: '#8F5A2B'
+		A: '#1F4E6B',
+		T: '#2E6B75',
+		G: '#2F6F55',
+		C: '#5A4B6B'
 	};
 
 	onMount(() => {
@@ -442,16 +442,16 @@
 			class="pointer-events-none absolute bottom-2.5 left-2.5 flex flex-wrap gap-3 rounded-[var(--radius-sm)] border border-border bg-surface-elevated/95 px-2 py-1 font-mono text-[11px]"
 		>
 			<span class="flex items-center gap-1">
-				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#C23B22]"></span> A
+				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#1F4E6B]"></span> A
 			</span>
 			<span class="flex items-center gap-1">
-				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#2E527D]"></span> T
+				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#2E6B75]"></span> T
 			</span>
 			<span class="flex items-center gap-1">
-				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#2F6E4E]"></span> G
+				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#2F6F55]"></span> G
 			</span>
 			<span class="flex items-center gap-1">
-				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#8F5A2B]"></span> C
+				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#5A4B6B]"></span> C
 			</span>
 		</div>
 	</div>

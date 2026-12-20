@@ -2,41 +2,24 @@
 	import type { KeyConceptItem } from './types';
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
 
-	let {
-		title,
-		items,
-		accentVar = 'var(--accent)'
-	}: {
-		title?: string;
-		items: KeyConceptItem[];
-		accentVar?: string;
-	} = $props();
+	let { title, items }: { title?: string; items: KeyConceptItem[] } = $props();
 </script>
 
-<div class="my-5">
+<div>
 	{#if title}
-		<p class="font-data mb-2.5 text-[11px] font-semibold tracking-wider text-[var(--fg-muted)]">
-			{title}
-		</p>
+		<div class="stage-kicker"><MarkdownView markdown={title} inline variant="faden" /></div>
 	{/if}
-	<div class="grid gap-3 sm:grid-cols-2">
+	<div class="concept-grid">
 		{#each items as item, idx (`${idx}-${item.term}`)}
-			<article
-				class="group flex flex-col border border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--border-strong)]"
-			>
-				<div class="mb-2 flex items-baseline justify-between gap-2">
-					<h4 class="font-editorial text-[1.06rem] leading-snug font-semibold text-[var(--fg)]">
-						{item.term}
+			<article class="concept-card">
+				<div class="concept-card-head">
+					<h4 class="concept-term">
+						<MarkdownView markdown={item.term} inline variant="faden" />
 					</h4>
-					<span
-						class="font-data shrink-0 text-[11px] font-semibold opacity-75"
-						style={`color: ${accentVar};`}
-					>
-						{String(idx + 1).padStart(2, '0')}
-					</span>
+					<span class="concept-num">{String(idx + 1).padStart(2, '0')}</span>
 				</div>
-				<div class="text-sm leading-relaxed text-[var(--fg-secondary)]">
-					<MarkdownView markdown={item.description} compact />
+				<div class="concept-body">
+					<MarkdownView markdown={item.description} compact variant="faden" />
 				</div>
 			</article>
 		{/each}

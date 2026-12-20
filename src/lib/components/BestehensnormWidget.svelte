@@ -27,14 +27,14 @@
 	}
 </script>
 
-<section class="border-t border-[var(--border-strong)] pt-4">
+<section>
 	<div class="flex flex-wrap items-baseline justify-between gap-2 pb-3">
-		<h2 class="font-editorial text-lg font-semibold text-[var(--fg)]">{title}</h2>
+		<h2 class="font-editorial text-2xl leading-tight font-semibold text-[var(--fg)]">{title}</h2>
 		<span
-			class={`inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-xs font-semibold ${
+			class={`font-data inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium ${
 				result.passed
-					? 'border-[var(--success)]/40 bg-[var(--success-soft)] text-[var(--success)]'
-					: 'border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]'
+					? 'bg-[var(--success-soft)] text-[var(--success)]'
+					: 'bg-[var(--danger-soft)] text-[var(--danger)]'
 			}`}
 		>
 			{#if result.passed}
@@ -47,13 +47,13 @@
 		</span>
 	</div>
 
-	<div class="divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
+	<div class="border-t border-[var(--border)]">
 		{#each areas as area, i (area.area)}
-			<div class="flex items-center justify-between gap-3 py-2.5">
+			<div class="flex items-center justify-between gap-3 border-b border-[var(--border)] py-2.5">
 				<span class="min-w-0 truncate text-sm text-[var(--fg)]">{area.label}</span>
 				<select
 					aria-label={`Note ${area.label}`}
-					class="font-data w-20 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2 py-1 text-right text-sm font-medium text-[var(--fg)]"
+					class="font-data field-select w-24 text-right text-sm"
 					value={area.grade}
 					onchange={(e) => updateGrade(i, Number((e.currentTarget as HTMLSelectElement).value))}
 				>
@@ -65,32 +65,38 @@
 		{/each}
 	</div>
 
-	<div class="mt-3 grid grid-cols-3 gap-3 text-center">
+	<div class="mt-5 grid grid-cols-3 gap-4">
 		<div>
-			<div class="font-data text-lg font-semibold text-[var(--fg)]">
+			<div class="font-editorial text-3xl leading-none font-medium text-[var(--fg)] tabular-nums">
 				{formatGrade(result.sum)}
 			</div>
-			<div class="text-[11px] text-[var(--fg-muted)]">Summe (≥ 20.0)</div>
+			<div class="font-data mt-1.5 text-[10px] tracking-[0.03em] text-[var(--fg-secondary)]">
+				Summe (≥ 20.0)
+			</div>
 		</div>
 		<div>
 			<div
-				class={`font-data text-lg font-semibold ${
+				class={`font-editorial text-3xl leading-none font-medium tabular-nums ${
 					result.below_4_count <= 2 ? 'text-[var(--fg)]' : 'text-[var(--danger)]'
 				}`}
 			>
 				{result.below_4_count} / 2
 			</div>
-			<div class="text-[11px] text-[var(--fg-muted)]">Unter 4.0</div>
+			<div class="font-data mt-1.5 text-[10px] tracking-[0.03em] text-[var(--fg-secondary)]">
+				Unter 4.0
+			</div>
 		</div>
 		<div>
 			<div
-				class={`font-data text-lg font-semibold ${
+				class={`font-editorial text-3xl leading-none font-medium tabular-nums ${
 					result.min_grade >= 2.0 ? 'text-[var(--fg)]' : 'text-[var(--danger)]'
 				}`}
 			>
 				{formatGrade(result.min_grade)}
 			</div>
-			<div class="text-[11px] text-[var(--fg-muted)]">Tiefste (≥ 2.0)</div>
+			<div class="font-data mt-1.5 text-[10px] tracking-[0.03em] text-[var(--fg-secondary)]">
+				Tiefste (≥ 2.0)
+			</div>
 		</div>
 	</div>
 </section>

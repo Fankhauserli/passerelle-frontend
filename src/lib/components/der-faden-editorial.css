@@ -1,0 +1,338 @@
+@import '@fontsource-variable/newsreader';
+@import '@fontsource-variable/newsreader/wght-italic.css';
+
+/*
+ * "Der Faden" editorial primitives for Prüfen (probetests) and Podcasts.
+ * Self-contained palette tokens so these screens follow the approved
+ * fog/paper/pine/sage system in both light and dark themes.
+ */
+.df-page {
+	--df-serif: 'Newsreader Variable', 'Newsreader', Georgia, 'Times New Roman', serif;
+	--df-sans: 'Public Sans Variable', 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+	--df-mono:
+		'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+	--df-bg: #e5ece7;
+	--df-paper: #f1f0e4;
+	--df-elevated: #f7f5eb;
+	--df-sunken: #e7e4d3;
+	--df-fg: #0e2d2b;
+	--df-fg2: #334b46;
+	--df-muted: #54655d;
+	--df-border: #c9d2cc;
+	--df-border-strong: #9baea5;
+	--df-accent: #0e2d2b;
+	--df-accent-hover: #173e3a;
+	--df-accent-soft: #d8e2da;
+	--df-accent-fg: #f1f0e4;
+	--df-accent-2: #3f6f63;
+	--df-success: #2f6f55;
+	--df-success-soft: #dce9e2;
+	--df-danger: #3b5a6b;
+	--df-danger-soft: #dce5ea;
+	--df-info: #2f5b7a;
+	--df-info-soft: #dce8ef;
+	--df-deep: #0e2d2b;
+	--df-deep-fg: #f1ecdf;
+	--df-deep-muted: #b6c8be;
+	--df-deep-accent: #c7d8cf;
+	--df-focus-ring: #2f6459;
+
+	/* Subject pigments (cool/desaturated, no red/yellow/neon) */
+	--df-subj-math: #1f4e6b;
+	--df-subj-phys: #2e6b75;
+	--df-subj-chem: #4e5d7a;
+	--df-subj-bio: #2f6f55;
+	--df-subj-gs: #6b6055;
+	--df-subj-geo: #356b62;
+	--df-subj-de: #5a4b6b;
+	--df-subj-en: #3e5a6e;
+
+	min-height: 100vh;
+	background: var(--df-bg);
+	color: var(--df-fg);
+	font-family: var(--df-sans);
+	font-size: 15px;
+	line-height: 1.55;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+	overflow-wrap: break-word;
+}
+
+[data-theme='dark'] .df-page {
+	--df-bg: #08110f;
+	--df-paper: #101b18;
+	--df-elevated: #15231f;
+	--df-sunken: #1c2d29;
+	--df-fg: #f1ecdf;
+	--df-fg2: #c5d1ca;
+	--df-muted: #9bafa6;
+	--df-border: #2c443f;
+	--df-border-strong: #4a655e;
+	--df-accent: #f1ecdf;
+	--df-accent-hover: #ffffff;
+	--df-accent-soft: #1e332e;
+	--df-accent-fg: #0b1715;
+	--df-accent-2: #9fc9b8;
+	--df-success: #7dc5a7;
+	--df-success-soft: #173229;
+	--df-danger: #8fb3c4;
+	--df-danger-soft: #162730;
+	--df-info: #8db9d6;
+	--df-info-soft: #142631;
+	--df-deep: #173b36;
+	--df-deep-fg: #f1ecdf;
+	--df-deep-muted: #b6c8be;
+	--df-deep-accent: #9fc9b8;
+	--df-focus-ring: #9fc9b8;
+
+	--df-subj-math: #8fb6d4;
+	--df-subj-phys: #8dc4cc;
+	--df-subj-chem: #a9b6d6;
+	--df-subj-bio: #8bc9aa;
+	--df-subj-gs: #c0b3a4;
+	--df-subj-geo: #8ec9c1;
+	--df-subj-de: #b4a5c9;
+	--df-subj-en: #96b4cc;
+}
+
+.df-serif {
+	font-family: var(--df-serif);
+}
+
+.df-mono {
+	font-family: var(--df-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+.df-kicker {
+	margin: 0;
+	font-family: var(--df-mono);
+	font-size: 10px;
+	font-weight: 500;
+	letter-spacing: 0.05em;
+	line-height: 1.5;
+	text-transform: uppercase;
+	color: var(--df-accent-2);
+}
+
+.df-page a:focus-visible,
+.df-page button:focus-visible,
+.df-page input:focus-visible,
+.df-page textarea:focus-visible,
+.df-page select:focus-visible {
+	outline: 2px solid var(--df-focus-ring);
+	outline-offset: 2px;
+}
+
+/* Buttons */
+.df-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6rem;
+	min-height: 44px;
+	padding: 0.55rem 1.1rem;
+	border: 1px solid transparent;
+	border-radius: 2px;
+	background: transparent;
+	color: var(--df-fg);
+	font-family: var(--df-sans);
+	font-size: 13.5px;
+	font-weight: 650;
+	letter-spacing: 0.005em;
+	line-height: 1.2;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color 140ms ease,
+		color 140ms ease,
+		border-color 140ms ease;
+}
+
+.df-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.df-btn-primary {
+	background: var(--df-accent);
+	border-color: var(--df-accent);
+	color: var(--df-accent-fg);
+}
+
+.df-btn-primary:hover:not(:disabled) {
+	background: var(--df-accent-hover);
+	border-color: var(--df-accent-hover);
+}
+
+.df-btn-secondary {
+	background: var(--df-elevated);
+	border-color: var(--df-border-strong);
+	color: var(--df-fg);
+}
+
+.df-btn-secondary:hover:not(:disabled) {
+	background: var(--df-sunken);
+	border-color: var(--df-fg2);
+}
+
+.df-btn-ghost {
+	background: transparent;
+	color: var(--df-fg2);
+}
+
+.df-btn-ghost:hover:not(:disabled) {
+	background: var(--df-sunken);
+	color: var(--df-fg);
+}
+
+.df-btn-icon {
+	width: 44px;
+	padding: 0;
+}
+
+.df-btn-on-deep {
+	background: var(--df-deep-accent);
+	border-color: transparent;
+	color: var(--df-deep);
+}
+
+.df-btn-on-deep:hover:not(:disabled) {
+	background: #f1ecdf;
+}
+
+/* Form controls */
+.df-input,
+.df-textarea {
+	width: 100%;
+	padding: 0.6rem 0.75rem;
+	border: 1px solid var(--df-border-strong);
+	border-radius: 2px;
+	background: var(--df-elevated);
+	color: var(--df-fg);
+	font-family: var(--df-sans);
+	font-size: 0.9375rem;
+	line-height: 1.45;
+}
+
+.df-input::placeholder,
+.df-textarea::placeholder {
+	color: var(--df-muted);
+}
+
+.df-input:focus,
+.df-textarea:focus {
+	border-color: var(--df-accent-2);
+	outline: 2px solid var(--df-focus-ring);
+	outline-offset: 0;
+}
+
+.df-textarea {
+	resize: vertical;
+}
+
+.df-label {
+	display: block;
+	margin-bottom: 0.3rem;
+	color: var(--df-fg2);
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+	.df-input,
+	.df-textarea {
+		min-height: 44px;
+	}
+}
+
+/* Progress meter */
+.df-progress {
+	display: block;
+	width: 100%;
+	height: 4px;
+	overflow: hidden;
+	border-radius: 1px;
+	background: var(--df-border);
+}
+
+.df-progress > span {
+	display: block;
+	width: 100%;
+	height: 100%;
+	transform-origin: left center;
+	background: var(--df-accent-2);
+	transition: transform 200ms ease-out;
+}
+
+/* Tonal error notice */
+.df-error {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.75rem;
+	padding: 1rem 1.15rem;
+	border-radius: 2px;
+	background: var(--df-danger-soft);
+	color: var(--df-fg);
+}
+
+.df-error-icon {
+	flex-shrink: 0;
+	margin-top: 2px;
+	color: var(--df-danger);
+}
+
+.df-error-title {
+	margin: 0;
+	color: var(--df-danger);
+	font-weight: 650;
+}
+
+.df-error-text {
+	margin: 0.15rem 0 0;
+	color: var(--df-fg2);
+	font-size: 13px;
+}
+
+.df-error .df-btn {
+	margin-top: 0.75rem;
+}
+
+/* Subject label colors (apply together with .df-subj-<slug>) */
+.df-subj-math {
+	--df-subj: var(--df-subj-math);
+}
+.df-subj-physik {
+	--df-subj: var(--df-subj-phys);
+}
+.df-subj-chemie {
+	--df-subj: var(--df-subj-chem);
+}
+.df-subj-biologie {
+	--df-subj: var(--df-subj-bio);
+}
+.df-subj-geschichte {
+	--df-subj: var(--df-subj-gs);
+}
+.df-subj-geografie {
+	--df-subj: var(--df-subj-geo);
+}
+.df-subj-deutsch {
+	--df-subj: var(--df-subj-de);
+}
+.df-subj-englisch {
+	--df-subj: var(--df-subj-en);
+}
+
+.df-subj {
+	color: var(--df-subj, var(--df-fg2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.df-progress > span,
+	.df-btn {
+		transition: none;
+	}
+}

@@ -41,9 +41,15 @@ class ThemeStore {
 		this.resolved = isDark ? 'dark' : 'light';
 		document.documentElement.dataset.theme = this.resolved;
 
+		// Keep browser / PWA chrome in sync with the resolved theme.
+		const chromeColor = isDark ? '#08110F' : '#E5ECE7';
+		document
+			.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+			.forEach((meta) => meta.setAttribute('content', chromeColor));
+
 		if (isNativePlatform()) {
 			void StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
-			void StatusBar.setBackgroundColor({ color: isDark ? '#0B1013' : '#EDF0EE' }).catch(() => {});
+			void StatusBar.setBackgroundColor({ color: chromeColor }).catch(() => {});
 		}
 	}
 }

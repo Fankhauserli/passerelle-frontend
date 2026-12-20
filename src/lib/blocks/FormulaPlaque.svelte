@@ -2,15 +2,7 @@
 	import katex from 'katex';
 	import { Check, Copy } from '@lucide/svelte';
 
-	let {
-		label,
-		tex,
-		accentVar = 'var(--subject-math)'
-	}: {
-		label?: string;
-		tex: string;
-		accentVar?: string;
-	} = $props();
+	let { label, tex }: { label?: string; tex: string } = $props();
 
 	let copied = $state(false);
 
@@ -40,39 +32,26 @@
 	}
 </script>
 
-<figure
-	class="formula-plaque relative my-6 overflow-hidden border border-[var(--border-strong)] bg-[var(--surface-sunken)]"
->
-	<div
-		class="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5"
-	>
-		<span
-			class="font-data flex items-center gap-2 text-[11px] font-medium text-[var(--fg-secondary)]"
-		>
-			<span
-				class="inline-block h-2 w-2 rounded-[1px]"
-				style={`background-color: ${accentVar};`}
-				aria-hidden="true"
-			></span>
-			{label || 'Formel'}
-		</span>
+<figure class="formula-plaque">
+	<div class="formula-head">
+		<span class="formula-label">{label || 'Formel'}</span>
 		<button
 			type="button"
-			class="font-data inline-flex items-center gap-1 rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] px-2 py-0.5 text-[10px] font-medium text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
+			class="formula-copy"
 			onclick={() => void copyLatex()}
 			aria-label="LaTeX-Quelltext kopieren"
 		>
 			{#if copied}
-				<Check size={11} strokeWidth={2.2} class="text-[var(--success)]" />
-				<span class="text-[var(--success)]">Kopiert</span>
+				<Check size={11} strokeWidth={2.2} aria-hidden="true" />
+				<span>Kopiert</span>
 			{:else}
-				<Copy size={11} strokeWidth={1.8} />
-				LaTeX
+				<Copy size={11} strokeWidth={1.8} aria-hidden="true" />
+				<span>LaTeX</span>
 			{/if}
 		</button>
 	</div>
 
-	<div class="overflow-x-auto px-4 py-5 text-center">
+	<div class="formula-body">
 		{@html html}
 	</div>
 </figure>

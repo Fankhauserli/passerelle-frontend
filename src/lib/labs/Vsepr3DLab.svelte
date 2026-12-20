@@ -42,12 +42,12 @@
 			polar: false,
 			dipoleNote: 'Symmetrisch — Einzeldipole heben sich auf (unpolar).',
 			centerEl: 'C',
-			centerColor: '#4A4640',
+			centerColor: '#334b46',
 			bonds: [
-				{ el: 'H', color: '#E8E4DC', r: 0.28, pos: { x: 1.0, y: 1.0, z: 1.0 } },
-				{ el: 'H', color: '#E8E4DC', r: 0.28, pos: { x: -1.0, y: -1.0, z: 1.0 } },
-				{ el: 'H', color: '#E8E4DC', r: 0.28, pos: { x: -1.0, y: 1.0, z: -1.0 } },
-				{ el: 'H', color: '#E8E4DC', r: 0.28, pos: { x: 1.0, y: -1.0, z: -1.0 } }
+				{ el: 'H', color: '#f1f0e4', r: 0.28, pos: { x: 1.0, y: 1.0, z: 1.0 } },
+				{ el: 'H', color: '#f1f0e4', r: 0.28, pos: { x: -1.0, y: -1.0, z: 1.0 } },
+				{ el: 'H', color: '#f1f0e4', r: 0.28, pos: { x: -1.0, y: 1.0, z: -1.0 } },
+				{ el: 'H', color: '#f1f0e4', r: 0.28, pos: { x: 1.0, y: -1.0, z: -1.0 } }
 			],
 			lonePairs: [],
 			dipole: null
@@ -63,10 +63,10 @@
 			dipoleNote:
 				'Stark polar: 2 freie Elektronenpaare am O-Atom drücken den H–O–H-Winkel zusammen.',
 			centerEl: 'O',
-			centerColor: '#C23B22',
+			centerColor: '#3b5a6b',
 			bonds: [
-				{ el: 'H', color: '#E8E4DC', r: 0.28, pos: { x: 1.25, y: -0.96, z: 0 } },
-				{ el: 'H', color: '#E8E4DC', r: 0.28, pos: { x: -1.25, y: -0.96, z: 0 } }
+				{ el: 'H', color: '#f1f0e4', r: 0.28, pos: { x: 1.25, y: -0.96, z: 0 } },
+				{ el: 'H', color: '#f1f0e4', r: 0.28, pos: { x: -1.25, y: -0.96, z: 0 } }
 			],
 			lonePairs: [
 				{ x: 0, y: 0.95, z: 1.05 },
@@ -84,11 +84,11 @@
 			polar: true,
 			dipoleNote: 'Polar: 1 freies Elektronenpaar am N-Atom erzeugt eine Pyramidenform.',
 			centerEl: 'N',
-			centerColor: '#2E527D',
+			centerColor: '#1f4e6b',
 			bonds: [
-				{ el: 'H', color: '#E8E4DC', r: 0.28, pos: { x: 1.48, y: -0.58, z: 0 } },
-				{ el: 'H', color: '#E8E4DC', r: 0.28, pos: { x: -0.74, y: -0.58, z: 1.28 } },
-				{ el: 'H', color: '#E8E4DC', r: 0.28, pos: { x: -0.74, y: -0.58, z: -1.28 } }
+				{ el: 'H', color: '#f1f0e4', r: 0.28, pos: { x: 1.48, y: -0.58, z: 0 } },
+				{ el: 'H', color: '#f1f0e4', r: 0.28, pos: { x: -0.74, y: -0.58, z: 1.28 } },
+				{ el: 'H', color: '#f1f0e4', r: 0.28, pos: { x: -0.74, y: -0.58, z: -1.28 } }
 			],
 			lonePairs: [{ x: 0, y: 1.38, z: 0 }],
 			dipole: { x: 0, y: 1.8, z: 0 }
@@ -103,10 +103,10 @@
 			polar: false,
 			dipoleNote: 'Polare C=O-Bindungen, aber lineares Molekül → Gesamtdipol = 0 (unpolar).',
 			centerEl: 'C',
-			centerColor: '#4A4640',
+			centerColor: '#334b46',
 			bonds: [
-				{ el: 'O', color: '#C23B22', r: 0.42, pos: { x: 1.75, y: 0, z: 0 } },
-				{ el: 'O', color: '#C23B22', r: 0.42, pos: { x: -1.75, y: 0, z: 0 } }
+				{ el: 'O', color: '#3b5a6b', r: 0.42, pos: { x: 1.75, y: 0, z: 0 } },
+				{ el: 'O', color: '#3b5a6b', r: 0.42, pos: { x: -1.75, y: 0, z: 0 } }
 			],
 			lonePairs: [],
 			dipole: null
@@ -121,11 +121,11 @@
 			polar: false,
 			dipoleNote: 'Ebenes, symmetrisches Molekül → Gesamtdipol = 0 (unpolar).',
 			centerEl: 'B',
-			centerColor: '#8F5A2B',
+			centerColor: '#2e6b75',
 			bonds: [
-				{ el: 'F', color: '#2F6E4E', r: 0.38, pos: { x: 1.65, y: 0, z: 0 } },
-				{ el: 'F', color: '#2F6E4E', r: 0.38, pos: { x: -0.825, y: 0, z: 1.43 } },
-				{ el: 'F', color: '#2F6E4E', r: 0.38, pos: { x: -0.825, y: 0, z: -1.43 } }
+				{ el: 'F', color: '#2f6f55', r: 0.38, pos: { x: 1.65, y: 0, z: 0 } },
+				{ el: 'F', color: '#2f6f55', r: 0.38, pos: { x: -0.825, y: 0, z: 1.43 } },
+				{ el: 'F', color: '#2f6f55', r: 0.38, pos: { x: -0.825, y: 0, z: -1.43 } }
 			],
 			lonePairs: [],
 			dipole: null
@@ -140,14 +140,14 @@
 			polar: false,
 			dipoleNote: 'Hochsymmetrisches Oktaeder (6 Bindungspaare) → unpolar.',
 			centerEl: 'S',
-			centerColor: '#B58A28',
+			centerColor: '#356b62',
 			bonds: [
-				{ el: 'F', color: '#2F6E4E', r: 0.36, pos: { x: 1.65, y: 0, z: 0 } },
-				{ el: 'F', color: '#2F6E4E', r: 0.36, pos: { x: -1.65, y: 0, z: 0 } },
-				{ el: 'F', color: '#2F6E4E', r: 0.36, pos: { x: 0, y: 1.65, z: 0 } },
-				{ el: 'F', color: '#2F6E4E', r: 0.36, pos: { x: 0, y: -1.65, z: 0 } },
-				{ el: 'F', color: '#2F6E4E', r: 0.36, pos: { x: 0, y: 0, z: 1.65 } },
-				{ el: 'F', color: '#2F6E4E', r: 0.36, pos: { x: 0, y: 0, z: -1.65 } }
+				{ el: 'F', color: '#2f6f55', r: 0.36, pos: { x: 1.65, y: 0, z: 0 } },
+				{ el: 'F', color: '#2f6f55', r: 0.36, pos: { x: -1.65, y: 0, z: 0 } },
+				{ el: 'F', color: '#2f6f55', r: 0.36, pos: { x: 0, y: 1.65, z: 0 } },
+				{ el: 'F', color: '#2f6f55', r: 0.36, pos: { x: 0, y: -1.65, z: 0 } },
+				{ el: 'F', color: '#2f6f55', r: 0.36, pos: { x: 0, y: 0, z: 1.65 } },
+				{ el: 'F', color: '#2f6f55', r: 0.36, pos: { x: 0, y: 0, z: -1.65 } }
 			],
 			lonePairs: [],
 			dipole: null
@@ -399,7 +399,7 @@
 							ctx.arc(pt.sx, pt.sy, r, 0, Math.PI * 2);
 							ctx.fill();
 							ctx.stroke();
-							ctx.fillStyle = bond.el === 'H' ? '#0f1518' : '#ffffff';
+							ctx.fillStyle = bond.el === 'H' ? '#0e2d2b' : '#f1f0e4';
 							ctx.font = '600 11px "Public Sans", sans-serif';
 							ctx.textAlign = 'center';
 							ctx.textBaseline = 'middle';

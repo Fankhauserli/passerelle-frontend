@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/styles/faden-workshop.css';
 	import type { Component } from 'svelte';
 
 	let { labId, compact = false }: { labId: string; compact?: boolean } = $props();
@@ -29,13 +30,19 @@
 {#if HostComponent}
 	<HostComponent {labId} {compact} />
 {:else if unavailable}
-	<div
-		class="border border-[var(--border)] bg-[var(--surface)] px-4 py-8 text-center text-sm text-[var(--fg-secondary)]"
-	>
-		Labor <span class="font-data font-medium text-[var(--fg)]">{labId}</span> wird geladen…
+	<div class="fw-lab-unavailable" role="alert">
+		<p class="fw-kicker">Labor</p>
+		<p class="fw-lab-unavailable-title">
+			Labor <span class="fw-mono">{labId}</span> ist auf diesem Gerät nicht verfügbar.
+		</p>
 	</div>
 {:else}
 	<div
-		class="h-72 animate-pulse rounded-[2px] border border-[var(--border)] bg-[var(--surface)]"
-	></div>
+		class="fw-lab-skeleton"
+		aria-busy="true"
+		aria-label={`Labor ${labId} wird geladen`}
+		role="status"
+	>
+		<span class="fw-meta">Labor {labId} wird geladen…</span>
+	</div>
 {/if}

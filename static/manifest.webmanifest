@@ -1,11 +1,11 @@
 {
 	"name": "Passerelle 2027",
 	"short_name": "Passerelle",
-	"description": "Ergänzungsprüfung Passerelle (SBFI / SMK) Sommersession 2027 — Lernweg",
+	"description": "Ergänzungsprüfung Passerelle (SBFI / SMK) Sommersession 2027 — Dein Faden",
 	"start_url": "/",
 	"display": "standalone",
-	"background_color": "#EDF0EE",
-	"theme_color": "#C4161C",
+	"background_color": "#E5ECE7",
+	"theme_color": "#0E2D2B",
 	"lang": "de-CH",
 	"icons": [
 		{

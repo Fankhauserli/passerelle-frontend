@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/styles/faden-workshop.css';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { CalendarCheck } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
@@ -6,6 +7,7 @@
 	import { currentStudyWeekNumber } from '$lib/domain/countdown';
 	import type { ScheduleResponse, ScheduleWeek } from '$lib/types';
 	import ErrorState from '$lib/components/ErrorState.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import ExternalAidsChecklist from '$lib/components/ExternalAidsChecklist.svelte';
 
 	let schedule = $state<ScheduleResponse | null>(null);
@@ -36,6 +38,15 @@
 		return Array.from(map.entries()).map(([num, val]) => ({ num, ...val }));
 	});
 
+	const totalWeeks = $derived(schedule?.weeks.length ?? 0);
+	const totalPhases = $derived(phases.length);
+	const progressPct = $derived(Math.min(100, Math.round((currentWeek / 36) * 100)));
+
+	const currentPhaseNum = $derived(
+		phases.find((phase) => phase.weeks.some((w) => weekMatchesCurrent(w.week_range_label)))?.num ??
+			null
+	);
+
 	function cleanCell(raw: string): string {
 		return (raw || '')
 			.replace(/\[\[([^\]|]+)\\?\|([^\]]+)\]\]/g, '$2')
@@ -44,6 +55,21 @@
 			.replace(/\*([^*]+)\*/g, '$1')
 			.replace(/\s+/g, ' ')
 			.trim();
+	}
+
+	function weekSpan(phase: { weeks: ScheduleWeek[] }): string {
+		if (phase.weeks.length === 0) return '';
+		const first = cleanCell(phase.weeks[0].week_range_label);
+		const last = cleanCell(phase.weeks[phase.weeks.length - 1].week_range_label);
+		const startMatch = /W(\d+)/i.exec(first);
+		const lastMatches = [...last.matchAll(/W(\d+)/gi)];
+		const endMatch = lastMatches[lastMatches.length - 1];
+		if (startMatch && endMatch) {
+			return startMatch[1] === endMatch[1]
+				? `W${startMatch[1]}`
+				: `W${startMatch[1]}–W${endMatch[1]}`;
+		}
+		return first === last ? first : `${first} – ${last}`;
 	}
 
 	async function load() {
@@ -63,106 +89,177 @@
 	});
 </script>
 
-<div class="mx-auto max-w-[1160px] px-4 py-6 md:px-8 md:py-9">
-	<header class="border-b border-[var(--border-strong)] pb-5">
-		<div class="flex flex-wrap items-baseline justify-between gap-4">
+<div class="fw-page fw-zeitplan">
+	<div class="fw-split">
+		<aside class="fw-rail fw-zeitplan-rail" aria-label="Zeitplan-Übersicht">
 			<div>
-				<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">Zeitplan 2026 / 2027</h1>
-				<p class="mt-1 text-sm text-[var(--fg-secondary)]">
-					34-Wochen-Masterplan (W1–W36) · Aktuell geschätzte Lernwoche:
-					<strong class="font-data text-[var(--accent)]">W{currentWeek}</strong>
+				<p class="fw-kicker">Werkstatt · Zeitplan 2026 / 2027</p>
+				<h1 class="fw-h1 fw-zeitplan-h1">Zeitplan <em>2026 / 2027.</em></h1>
+				<p class="fw-lede">
+					34-Wochen-Masterplan von W1 bis W36 — Phasen, Schwerpunkte und verknüpfte Kapitel, die
+					aufeinander aufbauen.
 				</p>
 			</div>
-			<a href="/werkzeuge?tab=review" class="btn btn-secondary">
-				<CalendarCheck size={15} strokeWidth={1.7} /> Wochenreview öffnen
-			</a>
-		</div>
-	</header>
 
-	{#if loading}
-		<div class="space-y-6 py-8">
-			<div class="h-52 animate-pulse rounded-[2px] bg-[var(--surface)]"></div>
-			<div class="h-52 animate-pulse rounded-[2px] bg-[var(--surface)]"></div>
-		</div>
-	{:else if errorMsg}
-		<div class="py-8">
-			<ErrorState message={errorMsg} onRetry={load} />
-		</div>
-	{:else if schedule}
-		<div class="space-y-10 py-8">
-			{#each phases as phase (phase.num)}
-				<section>
-					<h2 class="font-editorial pb-3 text-xl font-semibold text-[var(--fg)]">
-						Phase {phase.num}: {phase.name}
-					</h2>
-					<div class="border-t border-b border-[var(--border-strong)] md:overflow-x-auto">
-						<table class="block w-full border-collapse text-sm md:table">
-							<thead
-								class="hidden bg-[var(--surface)] text-left text-xs text-[var(--fg-secondary)] md:table-header-group"
-							>
-								<tr>
-									<th class="w-36 px-3 py-2.5 font-semibold">Woche</th>
-									<th class="px-3 py-2.5 font-semibold">Schwerpunkte & verknüpfte Kapitel</th>
-								</tr>
-							</thead>
-							<tbody class="block divide-y divide-[var(--border)] md:table-row-group">
-								{#each phase.weeks as w (w.id)}
-									{@const active = weekMatchesCurrent(w.week_range_label)}
-									<tr
-										class={`block border-l-2 px-3 py-4 transition-colors md:table-row md:border-l-0 md:px-0 md:py-0 ${
-											active
-												? 'border-l-[var(--accent)] bg-[var(--accent-soft)]'
-												: 'border-transparent hover:bg-[var(--surface)]'
-										}`}
-									>
-										<td class="block min-w-0 px-0 pb-2 align-top md:table-cell md:px-3 md:py-3">
-											<span class="font-data text-xs font-semibold text-[var(--fg)]">
-												{cleanCell(w.week_range_label)}
-											</span>
-											{#if active}
-												<span class="mt-1 block text-[11px] font-semibold text-[var(--accent)]">
-													Aktuelle Woche
-												</span>
-											{/if}
-										</td>
-										<td class="block min-w-0 px-0 align-top md:table-cell md:px-3 md:py-3">
-											{#if w.payload?.cells && w.payload.cells.length > 0}
-												<div
-													class="grid gap-1.5 text-xs text-[var(--fg-secondary)] md:grid-cols-2 lg:grid-cols-3"
-												>
-													{#each w.payload.cells as cell, i (i)}
-														<div class="min-w-0 [overflow-wrap:anywhere] break-words">
-															{cleanCell(cell)}
-														</div>
-													{/each}
-												</div>
-											{/if}
-											{#if w.payload?.links && w.payload.links.length > 0}
-												<div class="mt-2 flex flex-wrap gap-1.5">
-													{#each w.payload.links as link (link.slug)}
-														<a
-															href={`/kapitel/${encodeURIComponent(link.slug)}`}
-															class="touch-target inline-flex max-w-full items-center justify-center rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2.5 py-1 text-left text-xs leading-snug text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-														>
-															<span class="min-w-0 [overflow-wrap:anywhere]">
-																{cleanWikilinkLabel(link.label, link.slug)}
-															</span>
-														</a>
-													{/each}
-												</div>
-											{/if}
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
+			<section class="fw-zeitplan-progress" aria-label="Fortschritt im Zeitplan">
+				<p class="fw-kicker">Dein Stand</p>
+				<div class="fw-week-big">
+					<span class="fw-week-big-label">Woche</span>
+					<b>{currentWeek}</b>
+					<span class="fw-week-big-max">/ 36</span>
+				</div>
+				<p class="fw-meta">Aktuell geschätzte Lernwoche</p>
+				<div
+					class="fw-progress"
+					role="progressbar"
+					aria-label="Fortschritt im 34-Wochen-Masterplan"
+					aria-valuemin={0}
+					aria-valuemax={36}
+					aria-valuenow={currentWeek}
+				>
+					<span style={`width: ${progressPct}%`}></span>
+				</div>
+				<p class="fw-meta">
+					{progressPct} % der 36 Wochen · {Math.max(0, 36 - currentWeek)} Wochen bis zum Ziel
+				</p>
+			</section>
+
+			{#if phases.length > 0}
+				<nav class="fw-phase-nav" aria-label="Phasen">
+					<p class="fw-kicker">Phasen & Meilensteine</p>
+					<ol>
+						{#each phases as phase, idx (phase.num)}
+							{@const isCurrent = phase.num === currentPhaseNum}
+							<li>
+								<a
+									href={`#phase-${phase.num}`}
+									class="fw-phase-link"
+									class:is-current={isCurrent}
+									aria-current={isCurrent ? 'location' : undefined}
+								>
+									<span class="fw-phase-link-num">{String(idx + 1).padStart(2, '0')}</span>
+									<span>
+										<span class="fw-phase-link-name">{phase.name}</span>
+										<span class="fw-phase-link-meta">
+											{phase.weeks.length}
+											{phase.weeks.length === 1 ? 'Woche' : 'Wochen'}{#if isCurrent}
+												· Jetzt{/if}
+										</span>
+									</span>
+								</a>
+							</li>
+						{/each}
+					</ol>
+				</nav>
+			{/if}
+
+			<div class="fw-zeitplan-rail-actions">
+				<a href="/werkzeuge?tab=review" class="btn btn-primary">
+					<CalendarCheck size={15} strokeWidth={1.7} /> Wochenreview öffnen
+				</a>
+			</div>
+		</aside>
+
+		<main class="fw-main fw-zeitplan-main" aria-label="Zeitplan">
+			<header class="fw-section-head fw-zeitplan-main-head">
+				<div>
+					<p class="fw-kicker">Masterplan · W1–W36</p>
+					<h2 class="fw-h2">Ein Plan, <em>der trägt.</em></h2>
+				</div>
+				<p class="fw-meta">
+					{#if schedule}{totalWeeks} Wochen · {totalPhases} Phasen{:else}34 Wochen · 8 Phasen{/if}
+				</p>
+			</header>
+
+			{#if loading}
+				<div class="fw-zeitplan-skeleton" aria-busy="true" aria-label="Zeitplan wird geladen">
+					<span></span>
+					<span></span>
+					<span></span>
+				</div>
+			{:else if errorMsg}
+				<ErrorState message={errorMsg} onRetry={load} />
+			{:else if schedule}
+				{#if phases.length === 0}
+					<div class="fw-empty">
+						<EmptyState
+							title="Noch kein Zeitplan veröffentlicht"
+							description="Sobald der Masterplan bereitsteht, erscheinen hier Phasen, Wochen und verknüpfte Kapitel."
+						/>
 					</div>
-				</section>
-			{/each}
-		</div>
-	{/if}
+				{:else}
+					<div class="fw-phases">
+						{#each phases as phase, phaseIdx (phase.num)}
+							{@const isCurrent = phase.num === currentPhaseNum}
+							<section
+								class="fw-phase"
+								id={`phase-${phase.num}`}
+								aria-labelledby={`phase-title-${phase.num}`}
+							>
+								<header class="fw-phase-head">
+									<div>
+										<p class="fw-kicker">
+											Phase {String(phaseIdx + 1).padStart(2, '0')}{#if isCurrent}
+												· Du bist hier{/if}
+										</p>
+										<h3 class="fw-h3" id={`phase-title-${phase.num}`}>{phase.name}</h3>
+									</div>
+									<p class="fw-meta">
+										{phase.weeks.length}
+										{phase.weeks.length === 1 ? 'Woche' : 'Wochen'} ·
+										{weekSpan(phase)}
+									</p>
+								</header>
 
-	<div class="mt-10">
-		<ExternalAidsChecklist />
+								<ol class="fw-weeks">
+									{#each phase.weeks as w (w.id)}
+										{@const active = weekMatchesCurrent(w.week_range_label)}
+										{@const focus =
+											typeof w.payload?.focus === 'string' ? cleanCell(w.payload.focus) : ''}
+										<li class="fw-week" class:is-current={active}>
+											<div class="fw-week-label">
+												<span class="fw-week-range">{cleanCell(w.week_range_label)}</span>
+												{#if active}
+													<span class="fw-week-now">Aktuelle Woche</span>
+												{/if}
+												{#if focus}
+													<span class="fw-week-focus">{focus}</span>
+												{/if}
+											</div>
+											<div class="fw-week-body">
+												{#if w.payload?.cells && w.payload.cells.length > 0}
+													<ul class="fw-week-cells">
+														{#each w.payload.cells as cell, i (i)}
+															<li>{cleanCell(cell)}</li>
+														{/each}
+													</ul>
+												{/if}
+												{#if w.payload?.links && w.payload.links.length > 0}
+													<div class="fw-week-links">
+														{#each w.payload.links as link (link.slug)}
+															<a
+																href={`/kapitel/${encodeURIComponent(link.slug)}`}
+																class="fw-week-link"
+															>
+																<span>{cleanWikilinkLabel(link.label, link.slug)}</span>
+																<span aria-hidden="true">→</span>
+															</a>
+														{/each}
+													</div>
+												{/if}
+											</div>
+										</li>
+									{/each}
+								</ol>
+							</section>
+						{/each}
+					</div>
+				{/if}
+			{/if}
+
+			<div class="fw-aids fw-zeitplan-aids">
+				<ExternalAidsChecklist />
+			</div>
+		</main>
 	</div>
 </div>

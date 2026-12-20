@@ -15,6 +15,7 @@
 		Timer
 	} from '@lucide/svelte';
 	import type { AchievementItem } from '$lib/types';
+	import ProgressBar from './ProgressBar.svelte';
 
 	let {
 		achievements
@@ -54,31 +55,32 @@
 	}
 </script>
 
-<section class="border border-[var(--border)] bg-[var(--surface-elevated)] p-4">
-	<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-		<h3 class="font-editorial text-base font-semibold text-[var(--fg)]">Akademische Abzeichen</h3>
-		<span class="font-data text-[11px] text-[var(--fg-muted)]">
+<section class="bg-[var(--surface-sunken)] p-5 sm:p-6">
+	<div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+		<div>
+			<p class="font-data text-[10px] tracking-[0.06em] text-[var(--accent-2)] uppercase">
+				Meilensteine
+			</p>
+			<h3 class="font-editorial mt-1 text-2xl leading-tight font-semibold text-[var(--fg)]">
+				Akademische Abzeichen
+			</h3>
+		</div>
+		<span class="font-data text-[11px] text-[var(--fg-secondary)]">
 			{unlockedCount} / {achievements.length} freigeschaltet
 		</span>
 	</div>
 
-	<div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+	<div class="mt-3 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
 		{#each achievements as ach (ach.id)}
 			{@const Icon = iconFor(ach.icon)}
 			{@const pct =
 				ach.target > 0 ? Math.min(100, Math.round((ach.progress / ach.target) * 100)) : 0}
-			<article
-				class={`flex items-start gap-2.5 border p-3 transition-colors ${
-					ach.unlocked
-						? 'border-[var(--accent)]/45 bg-[var(--accent-soft)]/35'
-						: 'border-[var(--border)] bg-[var(--surface)]/70 opacity-85'
-				}`}
-			>
+			<article class="flex items-start gap-3 border-t border-[var(--border)] py-3.5">
 				<span
-					class={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border ${
+					class={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center ${
 						ach.unlocked
-							? 'border-[var(--accent)]/50 bg-[var(--accent)] text-[var(--solid-fg)]'
-							: 'border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--fg-muted)]'
+							? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+							: 'bg-[var(--surface)] text-[var(--fg-muted)]'
 					}`}
 				>
 					{#if ach.unlocked}
@@ -89,19 +91,28 @@
 				</span>
 				<div class="min-w-0 flex-1">
 					<div class="flex items-baseline justify-between gap-2">
-						<h4 class="truncate text-xs font-semibold text-[var(--fg)]">{ach.title}</h4>
-						<span class="font-data shrink-0 text-[10px] text-[var(--fg-muted)]">
+						<h4
+							class={`truncate text-xs font-semibold ${
+								ach.unlocked ? 'text-[var(--fg)]' : 'text-[var(--fg-secondary)]'
+							}`}
+						>
+							{ach.title}
+						</h4>
+						<span class="font-data shrink-0 text-[10px] text-[var(--fg-secondary)]">
 							{Math.min(ach.progress, ach.target)}/{ach.target}
 						</span>
 					</div>
 					<p class="mt-0.5 text-[11px] leading-snug text-[var(--fg-secondary)]">
 						{ach.description}
 					</p>
-					<div class="mt-1.5 h-1 w-full overflow-hidden rounded-[1px] bg-[var(--surface-sunken)]">
-						<div
-							class="h-full origin-left transition-transform duration-300"
-							style={`transform: scaleX(${(pct / 100).toFixed(4)}); background-color: ${ach.unlocked ? 'var(--accent)' : 'var(--border-strong)'};`}
-						></div>
+					<div class="mt-2">
+						<ProgressBar
+							value={pct}
+							max={100}
+							height={2}
+							color={ach.unlocked ? 'var(--accent-2)' : 'var(--border-strong)'}
+							label={`${ach.title} Fortschritt`}
+						/>
 					</div>
 				</div>
 			</article>

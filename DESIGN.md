@@ -1,89 +1,89 @@
-# DESIGN.md — Passerelle 2027 (Signalweg)
+# DESIGN.md — Passerelle 2027 ("Der Faden")
 
-## Discovery context
+## Concept
 
-- **Artifact:** Multi-user web + Capacitor mobile study workspace for the Swiss Passerelle (SBFI / SMK) summer session 2027.
-- **Audience:** A BM candidate studying for months across 8 subjects, 69 chapters, drills, labs, podcasts and 5 mock exams. Long daily sessions on desktop and phone.
-- **Primary job:** Make the next study step obvious and doable. One route, no maze.
-- **Direction:** _Signalweg_ — Swiss wayfinding. Cool chalk ground, blue-black ink, one signal-red route line, waypoint markers, big confident grotesque type, flat rules, sharp corners. The memorable thing is the **red thread** (`die rote Linie`): a continuous route that runs from the navigation through "Heute", each chapter, the drill session and into the exams.
+**"Der Faden" is content coherence, not a drawn line.**
 
-## Signature move
+- No literal thread, route line, waypoint dots, numbered rail nodes or decorative connectors.
+- Coherence is structural: one ordered journey through the content — **Etappen 1–8** (the eight subjects), ordered chapters, ending at **Ziel · Prüfung 2027**.
+- Chapter reading flow: `Einstieg → Konzepte → Üben → Weiter auf dem Faden` (see mockup 07).
+- Quiet game/progress layer: `Stufe`, level title, XP bar (`520 XP / 800 XP`), streak, `+XP` rewards and achievements — editorial, never arcade.
+- Full-bleed, two-tone editorial spreads using the whole viewport: cool fog + warm paper, deep pine top bar.
 
-**Der rote Faden.** Four stations in the order a learner actually works:
+## Palette — "Fog & Pine"
 
-1. **Heute** (`/`) — orient: today's guided route, three waypoints, one primary start action.
-2. **Lernen** (`/faecher`, `/kapitel/*`) — understand: chapters with contextual drills embedded in the chapter's _Üben & Recall_ tab.
-3. **Üben** (`/ueben`) — apply: varied drill generator with a visible scratchpad and waypoint solution steps; rounds of 5.
-4. **Prüfen** (`/probetests`) — prove: written, oral and grading tools.
+All colors are tokens in `src/routes/layout.css`. Use CSS variables only; no red, yellow, ochre or terracotta anywhere in the interface.
 
-The same red line and numbered waypoints reappear in the desktop rail, mobile tabs, dashboard hero, chapter stepper, drill progress and solution steps.
+| Role             | Light                 | Dark                  |
+| ---------------- | --------------------- | --------------------- |
+| bg (fog)         | `#E5ECE7`             | `#08110F`             |
+| surface (paper)  | `#F1F0E4`             | `#101B18`             |
+| surface-elevated | `#F7F5EB`             | `#15231F`             |
+| surface-sunken   | `#E7E4D3`             | `#1C2D29`             |
+| fg (pine ink)    | `#0E2D2B`             | `#F1ECDF`             |
+| fg-secondary     | `#334B46`             | `#C5D1CA`             |
+| fg-muted         | `#5E6F68`             | `#9BAFA6`             |
+| border / strong  | `#C9D2CC` / `#9BAEA5` | `#2C443F` / `#4A655E` |
+| accent / hover   | `#0E2D2B` / `#173E3A` | `#F1ECDF` / `#FFFFFF` |
+| accent-soft / fg | `#D8E2DA` / `#F1F0E4` | `#1E332E` / `#0B1715` |
+| accent-2 (sage)  | `#3F6F63`             | `#9FC9B8`             |
+| success / soft   | `#2F6F55` / `#DCE9E2` | `#8FD0B2` / `#10271F` |
+| warning / soft   | `#33645A` / `#DCE5DF` | `#9FC9B8` / `#182C27` |
+| danger / soft    | `#3B5A6B` / `#DCE5EA` | `#A8C7D8` / `#16262E` |
+| info / soft      | `#2F5B7A` / `#DCE8EF` | `#9CC2DA` / `#13242E` |
+
+Top bar: pine `#0E2D2B` light / `#06110F` dark. Dark emphasis blocks (Ziel, rail next chapter): `#173B36`.
+
+Subject tokens (cool, desaturated; dark variants in tokens): math `#1F4E6B`, phys `#2E6B75`, chem `#4E5D7A`, bio `#2F6F55`, gs `#6B6055`, geo `#356B62`, de `#5A4B6B`, en `#3E5A6E`.
+
+Browser/PWA chrome: light `#E5ECE7`, dark `#08110F` (`app.html`, `static/theme-init.js`, theme store, Capacitor splash/status bar, manifest).
 
 ## Typography
 
-- **Display / UI / headings:** `Archivo Variable` (`@fontsource-variable/archivo/wdth.css`, width axis 62–125%, display set at `font-stretch: 108%`, weights 700–800, tracking −0.02em).
-- **Body / reading:** `Public Sans Variable` (`@fontsource-variable/public-sans`), 16px base, prose 17px / 1.72, max 68ch.
-- **Code / math / tabular data:** `JetBrains Mono Variable` (kept from previous system).
-- All three self-hosted via `@fontsource-variable`; no Google Fonts network requests.
-- Avoid: tracked ALL-CAPS eyebrows, middle-dot meta strings, serif+cream+terracotta editorial clichés, mono decoration on ordinary labels.
+- **Display / editorial:** `Newsreader Variable` (`@fontsource-variable/newsreader/wght.css` + `wght-italic.css`), 200–800, italics for emphasis. `h1`/`h2`/editorial titles, big quotes, serif ledes, card titles.
+- **Body / UI:** `Public Sans Variable`.
+- **Labels / data / mono:** `JetBrains Mono Variable` (`.font-data`).
+- Self-hosted only. Archivo is no longer imported or used.
+- Headings: Newsreader 480–560, tight tracking (`-0.02em` to `-0.045em`). Tiny mono uppercase labels are reserved for meta/kickers; otherwise sentence case.
 
-## Color — "Chalk & Signal"
+## Layout
 
-Authored as tokens in `src/routes/layout.css`; all body text pairs verified ≥ 4.5:1 (WCAG AA) in both themes.
+- Full-bleed edge-to-edge; no centered floating sheet. Split tonal surfaces fill the viewport (fog column + paper column; paper main + fog rail).
+- Container padding `clamp(20px, 3.6vw, 64px)`; desktop max-width none.
+- Few borders/rules: tonal panels (`--surface`, `--surface-sunken`), spacing and typography do the work. Sharp corners (0–2px); no shadows except overlays/popovers; no gradients/glass.
+- Mobile 390px: no horizontal overflow, top bar wraps to two rows, all interactive controls ≥44×44px (see `layout.css` touch floor).
 
-| Role               | Light                 | Dark                  |
-| ------------------ | --------------------- | --------------------- |
-| bg                 | `#EDF0EE`             | `#0B1013`             |
-| surface            | `#F6F8F7`             | `#12191D`             |
-| surface-elevated   | `#FFFFFF`             | `#192227`             |
-| surface-sunken     | `#E1E6E4`             | `#070B0D`             |
-| fg                 | `#0F1518`             | `#EDF1EF`             |
-| fg-secondary       | `#334046`             | `#B5C1C0`             |
-| fg-muted           | `#56646A`             | `#8C9B9B`             |
-| border / strong    | `#C3CECB` / `#7E8F8C` | `#29353A` / `#4C5D62` |
-| accent (Signalrot) | `#C4161C`             | `#FF6258`             |
-| accent-soft / fg   | `#F8E1DF` / `#FFFFFF` | `#331213` / `#0B1013` |
-| success / soft     | `#0F6B45` / `#DCEEE4` | `#58C08B` / `#122A20` |
-| warning / soft     | `#7A5208` / `#F4E9CF` | `#E4AC4B` / `#2B2110` |
-| danger / soft      | `#B32020` / `#F8DFDF` | `#F0716C` / `#311617` |
-| info / soft        | `#155A78` / `#DDEBF2` | `#6BAAD6` / `#12242F` |
+## Navigation / IA
 
-Subject waymark colors (small squares/borders only): math `#1F4E8C`, phys `#0E6A78`, chem `#6A3F86`, bio `#1D6B44`, gs `#8A4D16`, geo `#11625C`, de `#A02A26`, en `#51407A` (dark-theme pastel variants in tokens).
+- **Top bar (full width):** brand `Passerelle` + mono `2027`; links `Faden` (`/`), `Katalog` (`/faecher`), `Üben` (`/ueben`), `Prüfen` (`/probetests`), `Werkstatt` panel (`/labore`, `/podcasts`, `/zeitplan`, `/werkzeuge` + tool tabs).
+- **Quiet HUD (logged in):** `STUFE n` + level title + streak, XP bar with `total / next XP` from `gamificationStore`, focus timer, search (opens CommandPalette, `⌘K`), theme toggle, avatar (→ `/einstellungen`).
+- Mobile two-row top bar: brand + compact XP HUD + search/theme/avatar, then primary nav; Werkstatt opens a full-width sheet. Old station rail and 5-tab bottom bar are removed.
+- Login (`/login`) renders without app chrome; chapter focus mode hides the top bar while active.
 
-Distribution follows 60-30-10: chalk/ink dominate, surfaces step by lightness, signal red is reserved for the thread, current waypoint, focus rings, highlights and selected states. Purple gradients, neon, glassmorphism, decorative blobs and gradient text stay banned.
+## Screens
 
-## Shape, spacing, motion
+1. **`/` — Dein Faden:** full-bleed fog editorial column (date/days to exam, `Dein Faden.`, serif lede, next step with `Weiterlernen`, today's 3 guided steps, stats, Bestehensnorm, quick links) + paper journey column (`DER FADEN`, `Acht Etappen, ein Weg.`, 8 Etappen from `api.subjects`/dashboard with chapter counts and next chapter, current etappe highlighted by tonal inset, `ZIEL · PRÜFUNG 2027` block). Below: fog band with podcast panel, 3D-lab list, milestones, stats; paper band with gamification strip, 12-week heatmap, achievements.
+2. **`/faecher` — Katalog:** sticky fog editorial column with overall progress and an Etappe filter; paper column with all 8 Etappen, chapter rows linking to `/kapitel/*`, status badges, objectives/hours/labs, next-chapter links and Ziel block.
+3. **`/faecher/[subject]`:** full-bleed paper Etappe with motif identity, chapter list, progress meta and grayscale archival plate; fog sticky rail with progress, upcoming steps, dark `WEITER AUF DEM FADEN` block; podcasts and diagrams preserved.
+4. **`/login`:** full-bleed fog poster (`Dein Faden.`, 69/25/5 stats, route copy) + paper Zitadel SSO sheet; all login logic and accessibility preserved.
+5. **Chapter/drill/search/Prüfen/Werkstatt routes** follow the same tokens, typography and full-bleed logic.
 
-- **Radii:** `--radius-sm: 0` (primary), `--radius-md: 2px` (small chips). No 6px+ rounding on cards/panels.
-- **Shadows:** only on overlays/popovers (`--shadow-floating`); flat surfaces use borders and tone steps.
-- **Spacing:** 4px base; tight inside waypoint groups, generous (2.5–3.5rem) between sections.
-- **Motion:** 120–280ms ease-out on color/transform/opacity only; `prefers-reduced-motion` respected globally. Progress uses `transform: scaleX`, never width transitions.
-- **Icons:** `lucide-svelte`, stroke 1.7–1.9, 13–19px, alongside text (no icon-tile feature cards).
+## Subject identity (frontend-only)
+
+Each subject has a tailored inline SVG motif in `SubjectMark.svelte` (`motif` prop): math graph, physics wave, chemistry ring, biology cell, history portico, geography contours, German book, English dialogue bubbles. Motifs use each subject's cool token and appear in Etappe lists, Katalog headers and subject pages — cohesive, no backend dependency.
 
 ## Components and states
 
-- **Buttons:** `.btn` uses Archivo 600. Primary is ink-on-chalk (`fg` / `bg`) — not red; hover uses `fg-secondary`. Secondary is white surface with `border-strong`; ghost is transparent. All states include hover/active/focus-visible/disabled; ≥44×44px on mobile.
-- **Waypoints:** numbered square node (22–28px) connected by a 2px red line; states: done (green/check or filled), current (red filled, accent-fg number), upcoming (outline, muted).
-- **Forms:** `.field-input`, `.field-select`, `.field-textarea` with `border-strong`, 2px focus ring, visible labels.
-- **Overlays:** CommandPalette, Bestehensnorm, GuidedOnboarding, SprintDrill, FocusTimer, FundamentumDrawer, Lightbox all trap focus, restore focus, close on Escape; backdrop buttons are not tab stops.
-- **Empty/loading/error:** skeleton blocks and `EmptyState`/`ErrorState` keep plain, directional copy.
-
-## Navigation & responsive layout
-
-- **Desktop (≥768px):** fixed 236px rail with brand mark, search (`⌘K`), the four red-thread stations numbered 1–4 on a red vertical line, a quiet "Werkstatt" list (3D-Labore, Podcasts, Zeitplan, Werkzeuge), and gamification/settings/theme footer. Subject list lives on `/faecher`, not the rail.
-- **Mobile (<768px):** compact header (brand, focus timer, search, werkstatt menu) + five-tab bottom bar: **Heute · Lernen · Üben · Prüfen · Mehr** (Mehr opens the Werkstatt sheet). Safe-area insets respected; all non-prose controls ≥44×44px.
-- **Drill integration:** Chapter _Üben & Recall_ tab embeds a contextual `ChapterDrill`; `/ueben` is the full station with theme picker, session rounds, scratchpad and formula drawer.
+- **Buttons:** `.btn` is pine-on-paper (accent/accent-fg), sharp, 44px min height, Public Sans 600. `.btn-primary`, `.btn-secondary` (outlined), `.btn-ghost`, `.btn-danger`; all keep hover/disabled/focus-visible states.
+- **Forms:** `.field-input`, `.field-select`, `.field-textarea` with sharp borders, 2px focus, visible labels.
+- **Overlays:** CommandPalette, Bestehensnorm, GuidedOnboarding, SprintDrill, FocusTimer, Lightbox and Werkstatt panel trap/restore focus, close on Escape; backdrops are not tab stops.
+- **Shared primitives:** `SubjectMark` (mark/code/motif), `StatusBadge`, `ProgressBar`, `EmptyState`, `ErrorState`, `GamificationStrip`, `ConsistencyHeatmap`, `AchievementsGallery`, `FocusTimer`, `SprintDrillModal`, `GuidedOnboardingModal`, `BestehensnormWidget`, `ExternalAidsChecklist` all use the tokens above.
+- **Loading/error:** tonal skeletons and `ErrorState` (deep slate danger, no red) with retry.
 
 ## Dark mode
 
-Designed, not inverted: deep blue-black ground (`#0B1013`), surfaces by lightness (`#12191D` → `#192227`), off-white text, desaturated pill fills, brighter signal red (`#FF6258`) with dark text on filled controls.
+Designed, not inverted: deep fog `#08110F`, paper `#101B18`, sunken `#1C2D29`, warm off-white text `#F1ECDF`, pale sage `#9FC9B8`, alt pine `#173B36` for dark emphasis blocks, inverted grayscale archival plates. Top bar `#06110F`.
 
 ## Accessibility
 
-WCAG 2.2 AA target: verified contrast in light + dark (dashboard, search, chapters), visible focus outlines, keyboard-operable dialogs, focus traps with focusin guard, labelled controls, color never the sole state signal, reduced-motion support, 44px touch targets on coarse pointers.
-
-## Slop audit (frontend-design skill)
-
-- Removed the warm cream `#F6F3EC` + `Newsreader` serif + terracotta `#C23B22` editorial palette (the skill's calibration tell #1).
-- Replaced generic tracked uppercase eyebrows and mono-decorated labels in the primary surfaces with sentence-case wayfinding labels in Archivo.
-- Replaced boxed card grids on the dashboard with a flat route hero, hairlines and waypoint lists; only overlays carry a shadow.
-- One loud element (the red thread/waypoints); everything else stays chalk, ink and quiet subject marks.
+WCAG 2.2 AA target: verified contrast in both themes (small labels on fog/sunken use `--fg-secondary`), visible focus outlines, skip link, keyboard-operable dialogs with focus traps, labelled controls, 44px touch targets on mobile/coarse pointers, colour never the sole state cue, reduced motion honoured. No drawn line/thread/waypoint graphics; no red/yellow accents.

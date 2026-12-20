@@ -22,6 +22,8 @@ export interface RenderOptions {
 	collapseSolutions?: boolean;
 	isProbetest?: boolean;
 	inline?: boolean;
+	/** Prefix for generated Mermaid placeholder IDs (unique per rendered instance). */
+	mermaidIdPrefix?: string;
 }
 
 export interface RenderedMarkdown {
@@ -30,7 +32,7 @@ export interface RenderedMarkdown {
 	mathErrors: string[];
 }
 
-function createMarkedInstance(mermaidBlocks: MermaidBlock[]): Marked {
+function createMarkedInstance(mermaidBlocks: MermaidBlock[], mermaidIdPrefix: string): Marked {
 	const instance = new Marked({
 		gfm: true,
 		breaks: false
@@ -42,9 +44,9 @@ function createMarkedInstance(mermaidBlocks: MermaidBlock[]): Marked {
 				const normalizedLang = (lang || '').trim().toLowerCase();
 				if (normalizedLang === 'mermaid') {
 					const idx = mermaidBlocks.length;
-					const id = `passerelle-mermaid-${idx}`;
+					const id = `${mermaidIdPrefix}${idx}`;
 					mermaidBlocks.push({ id, code: text });
-					return `<div class="mermaid-plate" data-mermaid-id="${id}"><div class="mermaid-body" id="${id}"><span class="font-data text-xs text-fg-muted">Diagramm wird gerendert…</span></div><div class="mermaid-caption"><span>Schema / Diagramm</span><button type="button" class="mermaid-zoom-btn" data-mermaid-zoom="${id}">Vergrössern</button></div></div>`;
+					return `<div class="mermaid-plate" data-mermaid-id="${id}"><div class="mermaid-head"><span>MERMAID · DIAGRAMM</span></div><div class="mermaid-body" id="${id}"><span class="font-data text-xs text-fg-muted">Diagramm wird gerendert…</span></div><div class="mermaid-caption"><span>Schematische Darstellung</span><button type="button" class="mermaid-zoom-btn" data-mermaid-zoom="${id}">Vergrössern</button></div></div>`;
 				}
 				return `<pre><code class="language-${escapeHtml(normalizedLang)}">${escapeHtml(text)}</code></pre>`;
 			},
@@ -165,7 +167,10 @@ export function renderAcademicMarkdown(
 
 	const cleaned = replaceDataviewBlocks(stripFrontmatter(rawMarkdown));
 	const { markdown: mathSafe, tokens } = tokenizeMath(cleaned);
-	const marked = createMarkedInstance(mermaidBlocks);
+	const marked = createMarkedInstance(
+		mermaidBlocks,
+		options.mermaidIdPrefix || 'passerelle-mermaid-'
+	);
 
 	let html: string;
 	if (options.inline) {

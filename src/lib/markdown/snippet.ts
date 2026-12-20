@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify';
 import { escapeHtml } from './obsidian';
+import { renderInlineMathText } from './renderer';
 
 const OPEN_TOKEN = 'PASSERELLEMARKOPEN';
 const CLOSE_TOKEN = 'PASSERELLEMARKCLOSE';
@@ -23,6 +24,48 @@ export function sanitizeSearchSnippet(raw: string | null | undefined): string {
 		.replace(/<style[\s\S]*?<\/style>/gi, '')
 		.replace(/<[^>]*>/g, '');
 	return escapeHtml(stripped).split(OPEN_TOKEN).join('<mark>').split(CLOSE_TOKEN).join('</mark>');
+}
+
+function decodeEntities(input: string): string {
+	if (typeof document !== 'undefined') {
+		const ta = document.createElement('textarea');
+		ta.innerHTML = input;
+		return ta.value;
+	}
+	return input
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;|&#x27;/g, "'")
+		.replace(/&nbsp;/g, '\u00a0')
+		.replace(/&amp;/g, '&');
+}
+
+/**
+ * Renders a sanitized search snippet for display: preserves `<mark>` highlights
+ * and turns inline `$...$` math (present in chapter snippets) into KaTeX so raw
+ * LaTeX never leaks into search results. Output is safe for `{@html}`: only
+ * sanitized `<mark>` tags and KaTeX (`trust: false`) HTML are emitted.
+ */
+export function renderSearchSnippet(raw: string | null | undefined): string {
+	const safe = sanitizeSearchSnippet(raw);
+	if (!safe) return '';
+	if (!/\$[^$\n]+\$/.test(safe)) return safe;
+	const out: string[] = [];
+	const parts = safe.split(/(<mark>|<\/mark>)/gi);
+	for (const part of parts) {
+		if (!part) continue;
+		if (/^<\/?mark>$/i.test(part)) {
+			out.push(part.toLowerCase());
+			continue;
+		}
+		if (/\$[^$\n]+\$/.test(part)) {
+			out.push(renderInlineMathText(decodeEntities(part)));
+		} else {
+			out.push(part);
+		}
+	}
+	return out.join('');
 }
 
 /**

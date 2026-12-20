@@ -8,10 +8,12 @@
 
 	let {
 		align = 'right',
-		compact = false
+		compact = false,
+		tone = 'default'
 	}: {
 		align?: 'left' | 'right';
 		compact?: boolean;
+		tone?: 'default' | 'topbar';
 	} = $props();
 
 	let open = $state(false);
@@ -84,6 +86,15 @@
 	const progress = $derived(totalSec > 0 ? 1 - remainingSec / totalSec : 0);
 	const dashOffset = $derived(circumference * (1 - progress));
 
+	const ringTrack = $derived(tone === 'topbar' ? 'var(--topbar-border)' : 'var(--border-strong)');
+	const ringProgress = $derived(
+		phase === 'break'
+			? 'var(--success)'
+			: tone === 'topbar'
+				? 'var(--topbar-fg)'
+				: 'var(--accent-2)'
+	);
+
 	function handleEsc(e: KeyboardEvent) {
 		if (e.key === 'Escape' && open) open = false;
 	}
@@ -94,10 +105,16 @@
 <div class="relative">
 	<button
 		type="button"
-		class={`touch-target inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-[2px] border px-2 text-xs font-medium transition-colors md:h-8 md:min-w-[36px] ${
-			running || breakNotice
-				? 'border-[var(--accent)]/60 bg-[var(--accent-soft)] text-[var(--accent)]'
-				: 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)]'
+		class={`touch-target inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 px-2 text-xs font-medium transition-colors md:h-10 md:min-w-[40px] ${
+			tone === 'topbar'
+				? `border-0 bg-transparent hover:bg-white/5 ${
+						running || breakNotice ? 'text-[var(--topbar-fg)]' : 'text-[var(--topbar-soft)]'
+					}`
+				: `border ${
+						running || breakNotice
+							? 'border-[var(--accent-2)] bg-[var(--accent-soft)] text-[var(--fg)]'
+							: 'border-[var(--border-strong)] bg-transparent text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)]'
+					}`
 		}`}
 		onclick={() => (open = !open)}
 		aria-expanded={open}
@@ -105,21 +122,14 @@
 		title="Fokus-Timer (Pomodoro)"
 	>
 		<svg class="h-4 w-4 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+			<circle cx="18" cy="18" r={radius} fill="none" stroke={ringTrack} stroke-width="2.2" />
 			<circle
 				cx="18"
 				cy="18"
 				r={radius}
 				fill="none"
-				stroke="var(--border-strong)"
-				stroke-width="2.5"
-			/>
-			<circle
-				cx="18"
-				cy="18"
-				r={radius}
-				fill="none"
-				stroke={phase === 'break' ? 'var(--success)' : 'var(--accent)'}
-				stroke-width="2.5"
+				stroke={ringProgress}
+				stroke-width="2.2"
 				stroke-dasharray={circumference}
 				stroke-dashoffset={dashOffset}
 			/>
@@ -132,8 +142,8 @@
 	{#if open}
 		<div
 			use:focusTrap
-			class={`absolute z-40 mt-2 w-64 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-4 ${
-				align === 'left' ? 'left-0' : 'right-0'
+			class={`fixed inset-x-4 top-4 z-50 w-auto border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-4 sm:absolute sm:inset-x-auto sm:top-auto sm:mt-2 sm:w-72 ${
+				align === 'left' ? 'sm:left-0' : 'sm:right-0'
 			}`}
 			style="box-shadow: var(--shadow-floating);"
 			role="dialog"
@@ -141,12 +151,14 @@
 			aria-label="Fokus-Timer"
 		>
 			<div class="mb-3 flex items-center justify-between gap-2">
-				<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fg)]">
+				<span
+					class="font-data inline-flex items-center gap-1.5 text-[10px] tracking-[0.05em] text-[var(--fg-secondary)] uppercase"
+				>
 					{#if phase === 'break'}
 						<Coffee size={13} strokeWidth={1.8} class="text-[var(--success)]" />
 						Pause
 					{:else}
-						<Timer size={13} strokeWidth={1.8} class="text-[var(--accent)]" />
+						<Timer size={13} strokeWidth={1.8} class="text-[var(--accent-2)]" />
 						Fokus-Timer
 					{/if}
 				</span>
@@ -155,9 +167,9 @@
 						{#each ['25/5', '50/10'] as const as preset (preset)}
 							<button
 								type="button"
-								class={`font-data rounded-[1px] px-1.5 py-0.5 text-[10px] font-medium ${
+								class={`font-data px-1.5 py-0.5 text-[10px] font-medium ${
 									mode === preset
-										? 'bg-[var(--fg)] text-[var(--bg)]'
+										? 'bg-[var(--accent)] text-[var(--accent-fg)]'
 										: 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
 								}`}
 								onclick={() => selectMode(preset)}
@@ -168,7 +180,7 @@
 					</div>
 					<button
 						type="button"
-						class="inline-flex h-8 w-8 items-center justify-center rounded-[2px] text-[var(--fg-muted)] hover:bg-[var(--surface)] hover:text-[var(--fg)]"
+						class="inline-flex h-9 w-9 items-center justify-center text-[var(--fg-muted)] hover:bg-[var(--surface)] hover:text-[var(--fg)]"
 						aria-label="Fokus-Timer schliessen"
 						onclick={() => (open = false)}
 					>
@@ -185,7 +197,7 @@
 						cy="18"
 						r={radius}
 						fill="none"
-						stroke={phase === 'break' ? 'var(--success)' : 'var(--accent)'}
+						stroke={phase === 'break' ? 'var(--success)' : 'var(--accent-2)'}
 						stroke-width="2.2"
 						stroke-dasharray={circumference}
 						stroke-dashoffset={dashOffset}
@@ -193,7 +205,7 @@
 				</svg>
 				<div>
 					<p class="font-data text-2xl font-medium tracking-tight text-[var(--fg)]">{formatted}</p>
-					<p class="text-[11px] text-[var(--fg-muted)]">
+					<p class="text-[11px] text-[var(--fg-secondary)]">
 						{phase === 'focus' ? 'Konzentriert lernen' : 'Kurz durchatmen'}
 					</p>
 				</div>
@@ -201,7 +213,7 @@
 
 			{#if breakNotice}
 				<p
-					class="mb-3 border-l-2 border-[var(--success)] bg-[var(--success-soft)] px-2.5 py-1.5 text-[11px] text-[var(--fg)]"
+					class="mb-3 border-l-2 border-[var(--success)] bg-[var(--success-soft)] px-2.5 py-2 text-[11px] text-[var(--fg)]"
 				>
 					{breakNotice}
 				</p>
@@ -210,7 +222,7 @@
 			<div class="flex items-center gap-2">
 				<button
 					type="button"
-					class="btn btn-primary !min-h-[34px] flex-1 text-xs"
+					class="btn btn-primary flex-1 text-xs"
 					onclick={() => {
 						breakNotice = null;
 						running = !running;
@@ -224,7 +236,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-secondary !min-h-[34px] !px-2.5"
+					class="btn btn-secondary px-3"
 					onclick={reset}
 					aria-label="Zurücksetzen"
 				>

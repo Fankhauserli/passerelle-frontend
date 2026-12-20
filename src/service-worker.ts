@@ -14,7 +14,7 @@ const OFFLINE_SHELL_URLS = ['/', '/index.html'];
 const OFFLINE_FALLBACK_HTML = `<!doctype html>
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Passerelle 2027 — Offline</title>
-<style>body{font-family:system-ui,sans-serif;background:#edf0ee;color:#0f1518;margin:0;display:grid;min-height:100vh;place-items:center;padding:24px}main{max-width:420px;border-top:4px solid #c4161c;background:#ffffff;border:1px solid #c3cecb;border-top-width:4px;padding:28px}h1{font-family:Archivo,system-ui,sans-serif;margin:0 0 8px}p{color:#334046;line-height:1.5;font-size:14px}a{color:#c4161c;font-weight:600}</style>
+<style>body{font-family:'Public Sans Variable','Public Sans',system-ui,sans-serif;background:#e5ece7;color:#0e2d2b;margin:0;display:grid;min-height:100vh;place-items:center;padding:24px}main{max-width:420px;border-top:4px solid #0e2d2b;background:#f1f0e4;border:1px solid #c9d2cc;border-top-width:4px;padding:28px}h1{font-family:'Newsreader Variable','Newsreader',Georgia,serif;font-weight:500;letter-spacing:-0.02em;margin:0 0 8px}p{color:#334b46;line-height:1.5;font-size:14px}a{color:#0e2d2b;font-weight:600}</style>
 </head>
 <body><main><h1>Gerade offline</h1><p>Keine Verbindung zu passerelle.voyagera.ch. Bereits gespeicherte Kapitel bleiben nach Wiederverbindung sofort verfügbar.</p><p><a href="/">Erneut versuchen</a></p></main></body>
 </html>`;

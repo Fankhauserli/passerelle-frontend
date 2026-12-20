@@ -4,56 +4,78 @@ import type { MermaidBlock } from './renderer';
 let mermaidModule: typeof import('mermaid').default | null = null;
 let lastTheme: 'light' | 'dark' | null = null;
 
+/**
+ * Reads live design tokens from layout.css so Mermaid plates stay in step with
+ * the "Der Faden" palette (light & dark). Falls back to the approved palette
+ * values when tokens are not available (e.g. first paint before CSS applies).
+ */
+function token(name: string, fallback: string): string {
+	if (typeof document === 'undefined') return fallback;
+	const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+	return value || fallback;
+}
+
 function getThemeVars(theme: 'light' | 'dark') {
-	if (theme === 'dark') {
-		return {
-			background: '#192227',
-			primaryColor: '#12191D',
-			primaryTextColor: '#EDF1EF',
-			primaryBorderColor: '#4C5D62',
-			lineColor: '#8C9B9B',
-			secondaryColor: '#12242F',
-			tertiaryColor: '#122A20',
-			fontFamily: '"Public Sans", ui-sans-serif, sans-serif',
-			fontSize: '13px',
-			noteBkgColor: '#2B2110',
-			noteTextColor: '#EDF1EF',
-			noteBorderColor: '#E4AC4B',
-			edgeLabelBackground: '#192227',
-			clusterBkg: '#12191D',
-			clusterBorder: '#4C5D62',
-			quadrant1Fill: '#311617',
-			quadrant2Fill: '#2B2110',
-			quadrant3Fill: '#12242F',
-			quadrant4Fill: '#122A20',
-			quadrantTitleFill: '#EDF1EF',
-			quadrantPointFill: '#FF6258',
-			quadrantPointTextFill: '#EDF1EF'
-		};
-	}
+	const isDark = theme === 'dark';
+	const surface = token('--surface', isDark ? '#101B18' : '#F1F0E4');
+	const elevated = token('--surface-elevated', isDark ? '#15231F' : '#F7F5EB');
+	const sunken = token('--surface-sunken', isDark ? '#1C2D29' : '#E7E4D3');
+	const fg = token('--fg', isDark ? '#F1ECDF' : '#0E2D2B');
+	const fgSecondary = token('--fg-secondary', isDark ? '#C5D1CA' : '#334B46');
+	const borderStrong = token('--border-strong', isDark ? '#4A655E' : '#9BAEA5');
+	const border = token('--border', isDark ? '#2C443F' : '#C9D2CC');
+	const accent = token('--accent-2', isDark ? '#9FC9B8' : '#3F6F63');
+	const accentSoft = token('--accent-soft', isDark ? '#1E332E' : '#D8E2DA');
+	const accentFg = token('--accent-fg', isDark ? '#0B1715' : '#F1F0E4');
+	const successSoft = token('--success-soft', isDark ? '#173B36' : '#DCE9E2');
+	const infoSoft = token('--info-soft', isDark ? '#152B36' : '#DCE8EF');
+
 	return {
-		background: '#FFFFFF',
-		primaryColor: '#F6F8F7',
-		primaryTextColor: '#0F1518',
-		primaryBorderColor: '#7E8F8C',
-		lineColor: '#56646A',
-		secondaryColor: '#DDEBF2',
-		tertiaryColor: '#DCEEE4',
-		fontFamily: '"Public Sans", ui-sans-serif, sans-serif',
+		background: surface,
+		mainBkg: elevated,
+		primaryColor: elevated,
+		primaryTextColor: fg,
+		primaryBorderColor: borderStrong,
+		secondaryColor: accentSoft,
+		secondaryTextColor: fg,
+		secondaryBorderColor: borderStrong,
+		tertiaryColor: sunken,
+		tertiaryTextColor: fg,
+		tertiaryBorderColor: border,
+		textColor: fg,
+		titleColor: fg,
+		lineColor: accent,
+		defaultLinkColor: accent,
+		nodeBorder: borderStrong,
+		nodeTextColor: fg,
+		clusterBkg: surface,
+		clusterBorder: borderStrong,
+		edgeLabelBackground: surface,
+		noteBkgColor: sunken,
+		noteTextColor: fg,
+		noteBorderColor: accent,
+		actorBkg: elevated,
+		actorBorder: borderStrong,
+		actorTextColor: fg,
+		actorLineColor: accent,
+		signalColor: accent,
+		signalTextColor: fgSecondary,
+		labelBoxBkgColor: elevated,
+		labelBoxBorderColor: borderStrong,
+		labelTextColor: fg,
+		loopTextColor: fgSecondary,
+		activationBkgColor: accentSoft,
+		activationBorderColor: borderStrong,
+		sequenceNumberColor: accentFg,
+		fontFamily: "'Public Sans Variable', 'Public Sans', ui-sans-serif, sans-serif",
 		fontSize: '13px',
-		noteBkgColor: '#F4E9CF',
-		noteTextColor: '#0F1518',
-		noteBorderColor: '#7A5208',
-		edgeLabelBackground: '#FFFFFF',
-		clusterBkg: '#F6F8F7',
-		clusterBorder: '#7E8F8C',
-		quadrant1Fill: '#F8DFDF',
-		quadrant2Fill: '#F4E9CF',
-		quadrant3Fill: '#DDEBF2',
-		quadrant4Fill: '#DCEEE4',
-		quadrantTitleFill: '#0F1518',
-		quadrantPointFill: '#C4161C',
-		quadrantPointTextFill: '#0F1518'
+		quadrant1Fill: successSoft,
+		quadrant2Fill: sunken,
+		quadrant3Fill: infoSoft,
+		quadrant4Fill: accentSoft,
+		quadrantTitleFill: fg,
+		quadrantPointFill: accent,
+		quadrantPointTextFill: fg
 	};
 }
 
@@ -77,9 +99,14 @@ export async function renderMermaidBlocks(
 			theme: 'base',
 			htmlLabels: false,
 			themeVariables: getThemeVars(theme),
+			themeCSS:
+				'.node rect, .node polygon, .node circle, .node ellipse, .cluster rect { rx: 2px; ry: 2px; } .edgeLabel { font-family: "Public Sans Variable", "Public Sans", sans-serif; }',
 			flowchart: {
 				htmlLabels: false,
-				curve: 'basis'
+				curve: 'basis',
+				padding: 10,
+				nodeSpacing: 28,
+				rankSpacing: 38
 			}
 		});
 		lastTheme = theme;

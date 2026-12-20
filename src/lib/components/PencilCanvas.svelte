@@ -25,34 +25,34 @@
 	} = $props();
 
 	const INKS = [
-		{ id: 'ink', label: 'Tinte', light: '#0f1518', dark: '#edf1ef', cssVar: 'var(--pencil-ink)' },
+		{ id: 'ink', label: 'Tinte', light: '#0E2D2B', dark: '#F1ECDF', cssVar: 'var(--pencil-ink)' },
 		{
-			id: 'vermilion',
-			label: 'Zinnober',
-			light: '#c4161c',
-			dark: '#ff6258',
-			cssVar: 'var(--pencil-vermilion)'
+			id: 'sage',
+			label: 'Salbei',
+			light: '#3F6F63',
+			dark: '#9FC9B8',
+			cssVar: 'var(--pencil-sage)'
 		},
 		{
 			id: 'cobalt',
 			label: 'Kobalt',
-			light: '#1f4e8c',
-			dark: '#7ba3d1',
+			light: '#1F4E6B',
+			dark: '#9BB6D6',
 			cssVar: 'var(--pencil-cobalt)'
 		},
 		{
-			id: 'sage',
-			label: 'Salbei',
-			light: '#1d6b44',
-			dark: '#6fb58e',
-			cssVar: 'var(--pencil-sage)'
+			id: 'petrol',
+			label: 'Petrol',
+			light: '#2E6B75',
+			dark: '#8CC3CC',
+			cssVar: 'var(--pencil-petrol)'
 		},
 		{
-			id: 'ochre',
-			label: 'Ocker',
-			light: '#8a4d16',
-			dark: '#d49b63',
-			cssVar: 'var(--pencil-ochre)'
+			id: 'slate',
+			label: 'Schiefer',
+			light: '#4E5D7A',
+			dark: '#AAB7D0',
+			cssVar: 'var(--pencil-slate)'
 		}
 	];
 
@@ -90,8 +90,8 @@
 			ctx.strokeStyle = 'rgba(0,0,0,1)';
 		} else {
 			ctx.globalCompositeOperation = 'source-over';
-			const ink = INKS.find((i) => i.id === s.color);
-			ctx.strokeStyle = ink ? (isDark ? ink.dark : ink.light) : s.color;
+			const ink = INKS.find((i) => i.id === s.color) ?? INKS[0];
+			ctx.strokeStyle = isDark ? ink.dark : ink.light;
 			ctx.globalAlpha = s.tool === 'highlighter' ? 0.32 : 1;
 		}
 
@@ -322,7 +322,11 @@
 		out.height = canvas.height;
 		const ctx = out.getContext('2d');
 		if (!ctx) return;
-		ctx.fillStyle = themeStore.resolved === 'dark' ? '#12191d' : '#ffffff';
+		const computed =
+			typeof window !== 'undefined'
+				? getComputedStyle(document.documentElement).getPropertyValue('--surface-elevated').trim()
+				: '';
+		ctx.fillStyle = computed || (themeStore.resolved === 'dark' ? '#15231F' : '#F7F5EB');
 		ctx.fillRect(0, 0, out.width, out.height);
 		ctx.drawImage(canvas, 0, 0);
 		const url = out.toDataURL('image/png');
@@ -334,73 +338,64 @@
 	}
 </script>
 
-<section
-	class="overflow-hidden border border-[var(--border-strong)] bg-[var(--surface-elevated)]"
-	aria-label={title}
->
+<section class="pencil-root" aria-label={title}>
 	<!-- Toolbar -->
-	<div
-		class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2"
-	>
-		<div class="flex flex-wrap items-center gap-1.5">
+	<div class="pencil-toolbar">
+		<div class="pencil-toolbar-main">
 			{#if !compact}
-				<span class="font-editorial mr-1.5 text-sm font-semibold text-[var(--fg)]">{title}</span>
+				<span class="pencil-title">{title}</span>
 			{/if}
 
 			<!-- Tool Mode -->
-			<div
-				class="inline-flex border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-0.5"
-			>
+			<div class="pencil-group" role="group" aria-label="Werkzeug">
 				<button
 					type="button"
-					class={`touch-target inline-flex h-11 w-11 items-center justify-center rounded-[1px] text-xs font-medium md:h-7 md:w-auto md:px-2 ${
-						tool === 'pen' ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-secondary)]'
-					}`}
+					class:is-active={tool === 'pen'}
+					class="pencil-tool-btn touch-target"
 					onclick={() => (tool = 'pen')}
 					aria-label="Stift"
+					aria-pressed={tool === 'pen'}
 					title="Stift"
 				>
-					<PenTool size={13} strokeWidth={1.8} />
-					<span class="hidden sm:inline">Stift</span>
+					<PenTool size={13} strokeWidth={1.8} aria-hidden="true" />
+					<span>Stift</span>
 				</button>
 				<button
 					type="button"
-					class={`touch-target inline-flex h-11 w-11 items-center justify-center rounded-[1px] text-xs font-medium md:h-7 md:w-auto md:px-2 ${
-						tool === 'highlighter'
-							? 'bg-[var(--fg)] text-[var(--bg)]'
-							: 'text-[var(--fg-secondary)]'
-					}`}
+					class:is-active={tool === 'highlighter'}
+					class="pencil-tool-btn touch-target"
 					onclick={() => (tool = 'highlighter')}
 					aria-label="Marker"
+					aria-pressed={tool === 'highlighter'}
 					title="Textmarker"
 				>
-					<Highlighter size={13} strokeWidth={1.8} />
+					<Highlighter size={13} strokeWidth={1.8} aria-hidden="true" />
+					<span>Marker</span>
 				</button>
 				<button
 					type="button"
-					class={`touch-target inline-flex h-11 w-11 items-center justify-center rounded-[1px] text-xs font-medium md:h-7 md:w-auto md:px-2 ${
-						tool === 'eraser' ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-secondary)]'
-					}`}
+					class:is-active={tool === 'eraser'}
+					class="pencil-tool-btn touch-target"
 					onclick={() => (tool = 'eraser')}
 					aria-label="Radierer"
+					aria-pressed={tool === 'eraser'}
 					title="Radierer (oder Pencil-Doppeltipp)"
 				>
-					<Eraser size={13} strokeWidth={1.8} />
+					<Eraser size={13} strokeWidth={1.8} aria-hidden="true" />
+					<span>Radierer</span>
 				</button>
 			</div>
 
-			<!-- 5 Swiss Editorial Inks -->
-			<div class="inline-flex items-center gap-1 px-1" role="group" aria-label="Tintenfarbe">
+			<!-- 5 Tinted Inks -->
+			<div class="pencil-inks" role="group" aria-label="Tintenfarbe">
 				{#each INKS as ink (ink.id)}
 					<button
 						type="button"
-						class={`touch-target h-9 w-9 rounded-full border transition-transform md:h-5 md:w-5 ${
-							inkId === ink.id
-								? 'scale-110 border-[var(--fg)] ring-1 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--surface)]'
-								: 'border-[var(--border-strong)]'
-						}`}
+						class:is-active={inkId === ink.id}
+						class="pencil-ink touch-target"
 						style={`background-color: ${ink.cssVar};`}
 						aria-label={ink.label}
+						aria-pressed={inkId === ink.id}
 						title={ink.label}
 						onclick={() => {
 							inkId = ink.id;
@@ -411,13 +406,14 @@
 			</div>
 
 			<!-- S / M / L Stroke Size -->
-			<div class="inline-flex border border-[var(--border)] bg-[var(--surface-elevated)] p-0.5">
+			<div class="pencil-group" role="group" aria-label="Strichstärke">
 				{#each ['s', 'm', 'l'] as const as sz (sz)}
 					<button
 						type="button"
-						class={`touch-target font-data h-9 w-9 rounded-[1px] text-[11px] font-semibold uppercase md:h-6 md:w-6 md:text-[10px] ${
-							strokeSize === sz ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-secondary)]'
-						}`}
+						class:is-active={strokeSize === sz}
+						class="pencil-size-btn font-data touch-target"
+						aria-label={`Strichstärke ${sz.toUpperCase()}`}
+						aria-pressed={strokeSize === sz}
 						onclick={() => (strokeSize = sz)}
 						title={`Strichstärke ${sz.toUpperCase()}`}
 					>
@@ -427,10 +423,10 @@
 			</div>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-1.5">
+		<div class="pencil-toolbar-actions">
 			<!-- Paper Template -->
 			<select
-				class="field-select !h-7 !min-h-0 !w-auto !py-0 !pr-6 !pl-2 text-[11px]"
+				class="pencil-select font-data"
 				bind:value={paperStyle}
 				onchange={() => scheduleSave()}
 				aria-label="Papiervorlage"
@@ -443,54 +439,54 @@
 			<!-- Apple Pencil Palm Rejection Toggle -->
 			<button
 				type="button"
-				class={`touch-target inline-flex h-11 items-center justify-center gap-1 rounded-[2px] border px-2.5 text-[11px] font-medium transition-colors md:h-7 md:px-2 ${
-					palmRejection
-						? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-						: 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)]'
-				}`}
+				class:is-active={palmRejection}
+				class="pencil-pill touch-target"
 				onclick={() => (palmRejection = !palmRejection)}
 				aria-pressed={palmRejection}
+				aria-label="Nur Pencil"
 				title="Nur Apple Pencil / Stylus zeichnet; Finger scrollen"
 			>
-				<PenTool size={11} strokeWidth={2} />
-				<span class="hidden sm:inline">Nur Pencil</span>
+				<PenTool size={11} strokeWidth={2} aria-hidden="true" />
+				<span>Nur Pencil</span>
 			</button>
 
 			<button
 				type="button"
-				class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg)] disabled:opacity-40 md:h-7 md:w-7"
+				class="pencil-icon-btn touch-target"
 				disabled={strokes.length === 0}
 				onclick={undo}
 				aria-label="Rückgängig"
+				title="Rückgängig"
 			>
-				<Undo2 size={13} strokeWidth={1.8} />
+				<Undo2 size={13} strokeWidth={1.8} aria-hidden="true" />
 			</button>
 			<button
 				type="button"
-				class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg)] disabled:opacity-40 md:h-7 md:w-7"
+				class="pencil-icon-btn touch-target"
 				disabled={redoStack.length === 0}
 				onclick={redo}
 				aria-label="Wiederholen"
+				title="Wiederholen"
 			>
-				<Redo2 size={13} strokeWidth={1.8} />
+				<Redo2 size={13} strokeWidth={1.8} aria-hidden="true" />
 			</button>
 			<button
 				type="button"
-				class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg)] md:h-7 md:w-7"
+				class="pencil-icon-btn touch-target"
 				onclick={exportPng}
 				aria-label="Als PNG exportieren"
 				title="Als PNG exportieren"
 			>
-				<Download size={13} strokeWidth={1.8} />
+				<Download size={13} strokeWidth={1.8} aria-hidden="true" />
 			</button>
 			<button
 				type="button"
-				class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--danger)] hover:bg-[var(--danger-soft)] md:h-7 md:w-7"
+				class="pencil-icon-btn pencil-clear touch-target"
 				onclick={() => void clearCanvas()}
 				aria-label="Skizze leeren"
 				title="Skizze leeren"
 			>
-				<Trash2 size={13} strokeWidth={1.8} />
+				<Trash2 size={13} strokeWidth={1.8} aria-hidden="true" />
 			</button>
 		</div>
 	</div>
@@ -498,12 +494,14 @@
 	<!-- Paper Surface -->
 	<div
 		bind:this={containerEl}
-		class={`relative w-full overflow-hidden paper-${paperStyle}`}
+		data-paper={paperStyle}
+		class="pencil-canvas-wrap"
 		style={`height: ${height}px;`}
 	>
 		<canvas
 			bind:this={canvasEl}
-			class={`block h-full w-full cursor-crosshair ${palmRejection ? 'touch-auto' : 'touch-none'}`}
+			class="pencil-canvas"
+			class:is-palm={palmRejection}
 			style={palmRejection ? 'touch-action: pan-y;' : 'touch-action: none;'}
 			onpointerdown={handlePointerDown}
 			onpointermove={handlePointerMove}
@@ -512,35 +510,24 @@
 		></canvas>
 
 		{#if strokes.length === 0 && !activeStroke}
-			<div
-				class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-4 text-center"
-			>
-				<div
-					class="rounded-[2px] border border-[var(--border)]/70 bg-[var(--surface-elevated)]/92 px-4 py-2"
-				>
-					<p class="font-editorial text-base text-[var(--fg-muted)]">
-						Freiraum für Herleitungen, Skizzen & Notizen
-					</p>
-					<p class="font-data mt-1 text-[11px] text-[var(--fg-muted)]">
-						Apple Pencil (120Hz Druckempfindlichkeit) · Maus · Touch
-					</p>
+			<div class="pencil-empty">
+				<div class="pencil-empty-inner">
+					<p class="pencil-empty-title">Freiraum für Herleitungen, Skizzen &amp; Notizen</p>
+					<p class="pencil-empty-sub font-data">Apple Pencil, Maus oder Touch</p>
 				</div>
 			</div>
 		{/if}
 	</div>
 
 	<!-- Status Footer -->
-	<div
-		class="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[11px] text-[var(--fg-muted)]"
-	>
-		<span class="font-data">
-			{strokes.length}
-			{strokes.length === 1 ? 'Strich' : 'Striche'}
+	<div class="pencil-footer font-data">
+		<span class="pencil-status">
+			<span>{strokes.length} {strokes.length === 1 ? 'Strich' : 'Striche'}</span>
 			{#if palmRejection}
-				· Palm Rejection aktiv
+				<span>Palm Rejection aktiv</span>
 			{/if}
 		</span>
-		<span class="font-data">
+		<span class="pencil-save" class:is-saved={savingState === 'saved'}>
 			{#if savingState === 'saving'}
 				Speichert…
 			{:else if savingState === 'saved'}
@@ -553,3 +540,370 @@
 		</span>
 	</div>
 </section>
+
+<style>
+	.pencil-root {
+		--pencil-ink: #0e2d2b;
+		--pencil-sage: #3f6f63;
+		--pencil-cobalt: #1f4e6b;
+		--pencil-petrol: #2e6b75;
+		--pencil-slate: #4e5d7a;
+		--pc-sage: var(--accent-2, #3f6f63);
+		--pc-muted: color-mix(in srgb, var(--fg-muted) 72%, var(--fg));
+		display: block;
+		width: 100%;
+		min-width: 0;
+		background: var(--surface-elevated);
+		color: var(--fg);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+	}
+
+	:global([data-theme='dark']) .pencil-root {
+		--pencil-ink: #f1ecdf;
+		--pencil-sage: #9fc9b8;
+		--pencil-cobalt: #9bb6d6;
+		--pencil-petrol: #8cc3cc;
+		--pencil-slate: #aab7d0;
+		--pc-sage: var(--accent-2, #9fc9b8);
+	}
+
+	.pencil-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.45rem 0.75rem;
+		padding: 0.5rem 0.65rem;
+		background: var(--surface-sunken);
+		min-width: 0;
+	}
+
+	.pencil-toolbar-main,
+	.pencil-toolbar-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		min-width: 0;
+	}
+
+	.pencil-title {
+		margin-right: 0.35rem;
+		font-family: var(--font-serif, var(--font-display, 'Newsreader Variable', Georgia, serif));
+		font-size: 1rem;
+		font-weight: 560;
+		letter-spacing: -0.015em;
+		color: var(--fg);
+	}
+
+	.pencil-group {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 2px;
+		padding: 2px;
+		background: var(--surface);
+		min-width: 0;
+	}
+
+	.pencil-tool-btn,
+	.pencil-size-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem;
+		min-height: 34px;
+		min-width: 34px;
+		padding: 0.25rem 0.5rem;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		color: var(--fg-secondary);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 0.6875rem;
+		font-weight: 550;
+		cursor: pointer;
+		transition:
+			background-color 140ms ease,
+			color 140ms ease;
+	}
+
+	.pencil-tool-btn:hover,
+	.pencil-size-btn:hover {
+		color: var(--fg);
+		background: var(--surface-sunken);
+	}
+
+	.pencil-tool-btn.is-active,
+	.pencil-size-btn.is-active {
+		background: var(--accent);
+		color: var(--accent-fg);
+	}
+
+	.pencil-size-btn {
+		font-family: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
+		font-size: 0.625rem;
+		text-transform: uppercase;
+		padding: 0.25rem 0.42rem;
+	}
+
+	.pencil-inks {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0 0.2rem;
+	}
+
+	.pencil-ink {
+		width: 26px;
+		height: 26px;
+		min-width: 26px;
+		min-height: 26px;
+		padding: 0;
+		border: 1px solid var(--border-strong);
+		border-radius: 0;
+		cursor: pointer;
+		transition: transform 120ms ease;
+	}
+
+	.pencil-ink:hover {
+		transform: scale(1.08);
+	}
+
+	.pencil-ink.is-active {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	.pencil-select {
+		min-height: 34px;
+		max-width: 100%;
+		padding: 0.25rem 0.5rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 0;
+		background: var(--surface-elevated);
+		color: var(--fg);
+		font-family: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
+		font-size: 0.6875rem;
+	}
+
+	.pencil-select:focus {
+		outline: 2px solid var(--accent);
+		outline-offset: 0;
+		border-color: var(--accent);
+	}
+
+	.pencil-pill {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem;
+		min-height: 34px;
+		padding: 0.25rem 0.55rem;
+		border: 1px solid var(--border);
+		border-radius: 0;
+		background: var(--surface-elevated);
+		color: var(--fg-secondary);
+		font-size: 0.6875rem;
+		font-weight: 550;
+		cursor: pointer;
+		transition:
+			background-color 140ms ease,
+			color 140ms ease,
+			border-color 140ms ease;
+	}
+
+	.pencil-pill:hover {
+		color: var(--fg);
+		border-color: var(--border-strong);
+	}
+
+	.pencil-pill.is-active {
+		border-color: transparent;
+		background: var(--accent-soft);
+		color: var(--accent);
+	}
+
+	.pencil-icon-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 34px;
+		height: 34px;
+		padding: 0;
+		border: 1px solid transparent;
+		border-radius: 0;
+		background: var(--surface-elevated);
+		color: var(--fg-secondary);
+		cursor: pointer;
+		transition:
+			background-color 140ms ease,
+			color 140ms ease;
+	}
+
+	.pencil-icon-btn:hover:not(:disabled) {
+		background: var(--surface);
+		color: var(--fg);
+	}
+
+	.pencil-icon-btn:disabled {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+
+	.pencil-clear:hover {
+		background: var(--surface-sunken);
+		color: var(--fg);
+	}
+
+	.pencil-canvas-wrap {
+		position: relative;
+		width: 100%;
+		min-width: 0;
+		overflow: hidden;
+		background-color: var(--surface-elevated);
+	}
+
+	.pencil-canvas-wrap[data-paper='dot'] {
+		background-image: radial-gradient(
+			color-mix(in srgb, var(--border-strong) 78%, transparent) 1.1px,
+			transparent 1.1px
+		);
+		background-size: 20px 20px;
+	}
+
+	.pencil-canvas-wrap[data-paper='grid'] {
+		background-image:
+			linear-gradient(
+				to right,
+				color-mix(in srgb, var(--border) 78%, transparent) 1px,
+				transparent 1px
+			),
+			linear-gradient(
+				to bottom,
+				color-mix(in srgb, var(--border) 78%, transparent) 1px,
+				transparent 1px
+			);
+		background-size: 20px 20px;
+	}
+
+	.pencil-canvas-wrap[data-paper='lined'] {
+		background-image: linear-gradient(
+			to bottom,
+			transparent 27px,
+			color-mix(in srgb, var(--border) 85%, transparent) 28px
+		);
+		background-size: 100% 28px;
+	}
+
+	.pencil-canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+		cursor: crosshair;
+		background: transparent;
+	}
+
+	.pencil-canvas.is-palm {
+		cursor: default;
+	}
+
+	.pencil-empty {
+		pointer-events: none;
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 1rem;
+		text-align: center;
+	}
+
+	.pencil-empty-inner {
+		max-width: 92%;
+		padding: 0.65rem 1rem;
+		background: color-mix(in srgb, var(--surface) 90%, transparent);
+	}
+
+	.pencil-empty-title {
+		margin: 0;
+		font-family: var(--font-serif, var(--font-display, 'Newsreader Variable', Georgia, serif));
+		font-size: 0.98rem;
+		font-weight: 460;
+		letter-spacing: -0.01em;
+		color: var(--pc-muted);
+	}
+
+	.pencil-empty-sub {
+		margin: 0.25rem 0 0;
+		font-family: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
+		font-size: 0.59375rem;
+		color: var(--pc-muted);
+	}
+
+	.pencil-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.25rem 0.9rem;
+		padding: 0.4rem 0.65rem;
+		background: var(--surface-sunken);
+		color: var(--pc-muted);
+		font-family: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
+		font-size: 0.59375rem;
+	}
+
+	.pencil-status {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+	}
+
+	.pencil-save.is-saved {
+		color: var(--pc-sage);
+	}
+
+	@media (max-width: 767px), (pointer: coarse) {
+		.pencil-tool-btn,
+		.pencil-size-btn {
+			min-height: 44px;
+			min-width: 44px;
+		}
+
+		.pencil-ink {
+			width: 44px;
+			height: 44px;
+			min-width: 44px;
+			min-height: 44px;
+		}
+
+		.pencil-select {
+			min-height: 44px;
+			font-size: 0.75rem;
+		}
+
+		.pencil-pill {
+			min-height: 44px;
+		}
+
+		.pencil-icon-btn {
+			width: 44px;
+			height: 44px;
+			min-width: 44px;
+			min-height: 44px;
+		}
+
+		.pencil-toolbar {
+			padding: 0.5rem;
+		}
+
+		.pencil-toolbar-main,
+		.pencil-toolbar-actions {
+			gap: 0.35rem;
+		}
+
+		.pencil-empty-title {
+			font-size: 0.9rem;
+		}
+	}
+</style>

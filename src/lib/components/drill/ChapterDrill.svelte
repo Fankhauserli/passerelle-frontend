@@ -21,15 +21,53 @@
 		<DrillWorkspace mode="embedded" initialFamily={familyId} />
 	{/key}
 {:else}
-	<div
-		class="flex flex-wrap items-center justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] px-4 py-3"
-	>
-		<p class="text-sm text-[var(--fg-secondary)]">
-			Für dieses Kapitel ist kein eigener Drill hinterlegt.
-		</p>
-		<a href="/ueben" class="btn btn-secondary touch-target text-xs">
+	<div class="chapter-drill-empty">
+		<p>Für dieses Kapitel ist kein eigener Drill hinterlegt.</p>
+		<a href="/ueben" class="chapter-drill-link">
 			Drill-Generator öffnen
 			<ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
 		</a>
 	</div>
 {/if}
+
+<style>
+	.chapter-drill-empty {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1rem;
+		width: 100%;
+		padding: 1rem 1.15rem;
+		background: var(--surface-sunken);
+		color: var(--fg-secondary);
+	}
+
+	.chapter-drill-empty p {
+		margin: 0;
+		font-size: 0.875rem;
+		line-height: 1.5;
+	}
+
+	.chapter-drill-link {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 44px;
+		padding: 0.55rem 0.9rem;
+		background: var(--surface-elevated);
+		color: var(--fg);
+		font-size: 0.75rem;
+		font-weight: 600;
+		text-decoration: none;
+		transition:
+			background-color 140ms ease,
+			color 140ms ease;
+	}
+
+	.chapter-drill-link:hover {
+		background: var(--accent);
+		color: var(--accent-fg);
+	}
+</style>

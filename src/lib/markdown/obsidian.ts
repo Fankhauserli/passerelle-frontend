@@ -50,13 +50,24 @@ export function slugifyHeading(text: string): string {
 		.slice(0, 80);
 }
 
+const MOC_SUBJECT_ROUTES: Record<string, string> = {
+	mathematik: '/faecher/mathematik',
+	physik: '/faecher/physik',
+	chemie: '/faecher/chemie',
+	biologie: '/faecher/biologie',
+	geschichte: '/faecher/geschichte',
+	geografie: '/faecher/geografie',
+	deutsch: '/faecher/deutsch',
+	englisch: '/faecher/englisch'
+};
+
 /**
  * Resolves an Obsidian wikilink target to an internal app route.
  * Never returns external or javascript: URLs.
  */
 export function resolveWikilinkHref(rawTarget: string): string {
 	const cleaned = rawTarget.replace(/\\\|/g, '|').split('#')[0].trim();
-	const slug = cleaned.replace(/\.md$/i, '').split('/').pop() ?? cleaned;
+	const slug = (cleaned.replace(/\.md$/i, '').split('/').pop() ?? cleaned).replace(/\.mp3$/i, '');
 
 	if (/^EP\d{2}/i.test(slug)) {
 		return `/podcasts/${encodeURIComponent(slug)}`;
@@ -67,8 +78,18 @@ export function resolveWikilinkHref(rawTarget: string): string {
 	if (slug === '00_MOC_Probetests') return '/probetests';
 	if (slug === '00_MOC_Podcasts') return '/podcasts';
 	if (slug === '00_MOC_Grafiken_und_Infografiken') return '/werkzeuge?tab=grafiken';
+	if (/^00_MOC_/i.test(slug)) {
+		const subjectSlug = slug.replace(/^00_MOC_/i, '').toLowerCase();
+		return MOC_SUBJECT_ROUTES[subjectSlug] ?? '/faecher';
+	}
 	if (slug === '03_Zeitplan_Passerelle_2027') return '/zeitplan';
 	if (slug === '00_HOME_Passerelle_2027') return '/';
+	if (slug === '04_Vernetzung_Interdisziplinaer') return '/faecher';
+	if (slug === '01_Pruefungsreglement_und_Strategie') return '/probetests';
+	if (slug === '02_GIBB_TALS_Gap_Analyse') return '/faecher';
+	if (slug === 'Template_Lektuere_Buchnotiz') return '/werkzeuge?tab=lektuere';
+	if (slug === 'Template_Fehlerprotokoll') return '/werkzeuge?tab=fehler';
+	if (slug === 'Template_Wochenreview') return '/werkzeuge?tab=review';
 
 	return `/kapitel/${encodeURIComponent(slug)}`;
 }
@@ -166,7 +187,7 @@ export function extractCallouts(source: string): {
 	let i = 0;
 
 	while (i < lines.length) {
-		const match = /^>\s*\[!([a-zA-Z]+)\]([+-])?(?:[ \t]+(.*))?$/.exec(lines[i]);
+		const match = /^\s*>\s*\[!([a-zA-Z]+)\]([+-])?(?:[ \t]+(.*))?$/.exec(lines[i]);
 		if (!match) {
 			out.push(lines[i]);
 			i++;
@@ -181,8 +202,8 @@ export function extractCallouts(source: string): {
 
 		const bodyLines: string[] = [];
 		i++;
-		while (i < lines.length && /^>/.test(lines[i])) {
-			bodyLines.push(lines[i].replace(/^>\s?/, ''));
+		while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+			bodyLines.push(lines[i].replace(/^\s*>\s?/, ''));
 			i++;
 		}
 

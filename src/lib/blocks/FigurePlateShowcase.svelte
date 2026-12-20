@@ -7,52 +7,52 @@
 		filename,
 		caption,
 		figureNumber,
-		accentVar = 'var(--accent)'
+		layout = 'plate'
 	}: {
 		filename: string;
 		caption: string;
 		figureNumber?: number;
-		accentVar?: string;
+		layout?: 'plate' | 'grid';
 	} = $props();
 
 	let broken = $state(false);
 	const src = $derived(`${getApiBaseUrl()}/api/media/diagrams/${encodeURIComponent(filename)}`);
-	const isPhoto = $derived(/^foto[_-]/i.test(filename) || /\.jpe?g$/i.test(filename));
+	const isPhoto = $derived(/^foto[_-]/i.test(filename) || /^photo[_-]/i.test(filename));
+	const figLabel = $derived(
+		figureNumber ? `ABB. ${String(figureNumber).padStart(2, '0')}` : 'GRAFIK'
+	);
 </script>
 
 {#if !broken}
-	<figure
-		class="my-7 overflow-hidden border border-[var(--border-strong)] bg-[var(--surface-elevated)]"
-	>
-		<div class="h-[3px] w-full" style={`background-color: ${accentVar};`} aria-hidden="true"></div>
+	<figure class={`figure-plate ${layout === 'grid' ? 'is-grid' : ''}`}>
+		<div class="figure-plate-head">
+			<span>{figLabel} · {isPhoto ? 'FOTOGRAFIE' : 'GRAFIK'}</span>
+			<span>ZOOM</span>
+		</div>
 		<button
 			type="button"
-			class={`group relative block w-full cursor-zoom-in ${isPhoto ? 'bg-[var(--surface-sunken)]' : 'editorial-plate-frame p-3 sm:p-4'}`}
+			class="figure-media"
+			aria-label={`${caption} vergrössern`}
 			onclick={() => uiStore.openLightbox({ src, title: caption })}
 		>
 			<img
 				{src}
 				alt={caption}
 				loading="lazy"
-				class={`max-h-[480px] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01] ${isPhoto ? '' : 'editorial-plate-img'}`}
+				class={isPhoto ? 'faden-photo-img' : 'faden-diagram-img'}
 				onerror={() => (broken = true)}
 			/>
-			<span
-				class="font-data absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)]/95 px-2 py-1 text-[10px] font-medium text-[var(--fg)]"
-			>
-				<ZoomIn size={12} strokeWidth={1.8} /> Vergrössern
-			</span>
 		</button>
-		<figcaption
-			class="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--fg-secondary)]"
-		>
+		<figcaption class="figure-caption">
 			<span>
 				{#if figureNumber}
-					<strong class="font-data mr-1.5 font-semibold text-[var(--fg)]">
-						Abb. {figureNumber}
-					</strong>
+					<span class="fig-num">Abb. {figureNumber}</span>
 				{/if}
 				{caption}
+			</span>
+			<span class="faden-zoom-label">
+				<ZoomIn size={12} strokeWidth={1.8} aria-hidden="true" />
+				Vergrössern
 			</span>
 		</figcaption>
 	</figure>

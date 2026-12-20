@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/styles/faden-workshop.css';
 	import { LogOut, Moon, Monitor, Sun, Trash2 } from '@lucide/svelte';
 	import { themeStore } from '$lib/stores/theme.svelte';
 	import { sessionStore } from '$lib/auth/session.svelte';
@@ -6,6 +7,7 @@
 	import { api } from '$lib/api/endpoints';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
+	import { isNativePlatform } from '$lib/config';
 	import GuidedOnboardingModal from '$lib/components/GuidedOnboardingModal.svelte';
 	import type { ThemePreference } from '$lib/types';
 
@@ -21,6 +23,18 @@
 		{ value: 'dark', label: 'Dunkler Modus', hint: 'Dunkel & ruhig', icon: Moon },
 		{ value: 'system', label: 'System', hint: 'Wie das Gerät', icon: Monitor }
 	];
+
+	const themeLabel = $derived(
+		themeOptions.find((opt) => opt.value === themeStore.preference)?.label ?? 'System'
+	);
+	const accountLabel = $derived(
+		sessionStore.user?.display_name || sessionStore.user?.email || 'Nicht angemeldet'
+	);
+	const guidedLabel = $derived(
+		gamificationStore.guided
+			? `${gamificationStore.guided.prefs.weekly_hours_goal} Std. / Woche`
+			: 'Individuell'
+	);
 
 	$effect(() => {
 		void getOfflineCacheStats().then((s) => (cachedChapters = s.chapters));
@@ -42,145 +56,198 @@
 	}
 </script>
 
-<div class="mx-auto max-w-4xl px-4 py-6 md:px-8 md:py-9">
-	<header class="border-b-2 border-[var(--fg)] pb-4">
-		<p class="text-[11px] font-semibold text-[var(--accent)]">Werkstatt · Konto & Darstellung</p>
-		<h1 class="font-editorial mt-1 text-4xl leading-none font-extrabold text-[var(--fg)]">
-			Einstellungen
-		</h1>
-		<p class="mt-1 text-sm text-[var(--fg-secondary)]">Darstellung, Offline-Speicher und Konto.</p>
-	</header>
-
-	<div class="divide-y divide-[var(--border)] border-b border-[var(--border)]">
-		<!-- Theme -->
-		<section class="grid gap-4 py-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-8">
+<div class="fw-page fw-einstellungen">
+	<div class="fw-split">
+		<aside class="fw-rail fw-settings-rail" aria-label="Einstellungen-Übersicht">
 			<div>
-				<h2 class="font-editorial text-lg font-bold text-[var(--fg)]">Darstellung</h2>
-				<p class="mt-1 text-xs leading-relaxed text-[var(--fg-muted)]">
-					Heller Modus, dunkler Modus oder die Einstellung des Geräts.
+				<p class="fw-kicker">Werkstatt · Konto & Darstellung</p>
+				<h1 class="fw-h1 fw-settings-h1">Einstellungen</h1>
+				<p class="fw-lede">
+					Darstellung, Lernrhythmus, Offline-Speicher und dein Konto auf diesem Gerät.
 				</p>
 			</div>
 
-			<div class="grid gap-2 sm:grid-cols-3">
-				{#each themeOptions as opt (opt.value)}
-					{@const Icon = opt.icon}
-					{@const active = themeStore.preference === opt.value}
-					<button
-						type="button"
-						aria-pressed={active}
-						class={`flex items-center gap-2.5 border p-2.5 text-left transition-colors ${
-							active
-								? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-								: 'border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:border-[var(--fg)]'
-						}`}
-						onclick={() => void setTheme(opt.value)}
-					>
-						<span
-							class={`flex h-8 w-8 shrink-0 items-center justify-center border ${
-								active
-									? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
-									: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)]'
-							}`}
-						>
-							<Icon size={15} strokeWidth={1.8} />
-						</span>
-						<span class="min-w-0">
-							<span
-								class={`font-editorial block text-sm leading-tight font-bold ${
-									active ? 'text-[var(--accent)]' : 'text-[var(--fg)]'
-								}`}
-							>
-								{opt.label}
-							</span>
-							<span class="mt-0.5 block text-[11px] text-[var(--fg-muted)]">{opt.hint}</span>
-						</span>
-					</button>
-				{/each}
-			</div>
-		</section>
-
-		<!-- Lernrhythmus / Guided Coach Setup -->
-		<section class="grid gap-4 py-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-8">
-			<div>
-				<h2 class="font-editorial text-lg font-bold text-[var(--fg)]">Lernrhythmus & Ziel</h2>
-				<p class="mt-1 text-xs leading-relaxed text-[var(--fg-muted)]">
-					Passe Wochenstunden und Fokus für deinen täglichen geführten Lernplan an.
-				</p>
-			</div>
-			<div class="self-center">
-				<button
-					type="button"
-					class="btn btn-secondary"
-					onclick={() => (gamificationStore.onboardingOpen = true)}
-				>
-					Lernrhythmus anpassen
-				</button>
-			</div>
-		</section>
-
-		<!-- Offline Cache -->
-		<section class="grid gap-4 py-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-8">
-			<div>
-				<h2 class="font-editorial text-lg font-bold text-[var(--fg)]">Offline-Speicher</h2>
-				<p class="mt-1 text-xs leading-relaxed text-[var(--fg-muted)]">
-					Gelesene Kapitel und Grafiken werden lokal im Browser/Gerät zwischengespeichert.
-				</p>
-			</div>
-			<div
-				class="flex flex-wrap items-center justify-between gap-3 border border-[var(--border)] bg-[var(--surface-elevated)] p-4"
-			>
+			<dl class="fw-settings-summary">
 				<div>
-					<div class="font-editorial text-3xl leading-none font-bold text-[var(--fg)] tabular-nums">
-						{cachedChapters}
-					</div>
-					<p class="mt-1 text-xs text-[var(--fg-secondary)]">Kapitel lokal gespeichert</p>
+					<dt>Darstellung</dt>
+					<dd>{themeLabel}</dd>
 				</div>
-				<button type="button" class="btn btn-secondary" onclick={() => void purgeCache()}>
-					<Trash2 size={15} strokeWidth={1.7} /> Cache leeren
-				</button>
-			</div>
-		</section>
+				<div>
+					<dt>Lernrhythmus</dt>
+					<dd>{guidedLabel}</dd>
+				</div>
+				<div>
+					<dt>Offline</dt>
+					<dd>{cachedChapters} Kapitel</dd>
+				</div>
+				<div>
+					<dt>Konto</dt>
+					<dd>{accountLabel}</dd>
+				</div>
+			</dl>
+		</aside>
 
-		<!-- Account -->
-		<section class="grid gap-4 py-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-8">
-			<div>
-				<h2 class="font-editorial text-lg font-bold text-[var(--fg)]">Konto</h2>
-				<p class="mt-1 text-xs leading-relaxed text-[var(--fg-muted)]">
-					Angemeldete Person und Sitzung auf diesem Gerät.
-				</p>
-			</div>
-			<div class="min-w-0">
-				{#if sessionStore.user}
-					<dl class="text-sm">
-						<div class="flex justify-between gap-4 border-b border-[var(--border)] pb-2.5">
-							<dt class="shrink-0 text-[var(--fg-muted)]">Name</dt>
-							<dd class="text-right font-medium text-[var(--fg)]">
-								{sessionStore.user.display_name || '–'}
+		<main class="fw-main fw-settings-main" aria-label="Einstellungen">
+			<!-- Theme -->
+			<section class="fw-setting" aria-labelledby="setting-theme">
+				<div class="fw-setting-head">
+					<p class="fw-kicker">01 · Erscheinungsbild</p>
+					<h2 class="fw-h2" id="setting-theme">Darstellung</h2>
+					<p class="fw-setting-desc">
+						Heller Modus, dunkler Modus oder die Einstellung des Geräts.
+					</p>
+				</div>
+				<div class="fw-setting-body">
+					<div class="fw-theme-grid">
+						{#each themeOptions as opt (opt.value)}
+							{@const Icon = opt.icon}
+							{@const active = themeStore.preference === opt.value}
+							<button
+								type="button"
+								aria-pressed={active}
+								class="fw-theme-option"
+								class:is-active={active}
+								onclick={() => void setTheme(opt.value)}
+							>
+								<span class="fw-theme-icon">
+									<Icon size={17} strokeWidth={1.7} />
+								</span>
+								<span class="fw-theme-text">
+									<span class="fw-theme-label">{opt.label}</span>
+									<span class="fw-theme-hint">{opt.hint}</span>
+								</span>
+							</button>
+						{/each}
+					</div>
+				</div>
+			</section>
+
+			<!-- Lernrhythmus / Guided Coach Setup -->
+			<section class="fw-setting" aria-labelledby="setting-rhythm">
+				<div class="fw-setting-head">
+					<p class="fw-kicker">02 · Geführter Plan</p>
+					<h2 class="fw-h2" id="setting-rhythm">Lernrhythmus & Ziel</h2>
+					<p class="fw-setting-desc">
+						Passe Wochenstunden und Fokus für deinen täglichen geführten Lernplan an.
+					</p>
+				</div>
+				<div class="fw-setting-body">
+					<div class="fw-rhythm-note">
+						<p class="fw-meta">
+							{#if gamificationStore.guided}
+								Aktuell: {gamificationStore.guided.prefs.weekly_hours_goal} Std. / Woche · Tagesziel {gamificationStore
+									.guided.prefs.daily_xp_goal} XP
+							{:else}
+								Wochenstunden, Fokus und Tagesziel für deinen geführten Lernplan.
+							{/if}
+						</p>
+						<button
+							type="button"
+							class="btn btn-primary"
+							onclick={() => (gamificationStore.onboardingOpen = true)}
+						>
+							Lernrhythmus anpassen
+						</button>
+					</div>
+				</div>
+			</section>
+
+			<!-- Offline Cache -->
+			<section class="fw-setting" aria-labelledby="setting-offline">
+				<div class="fw-setting-head">
+					<p class="fw-kicker">03 · Lokal</p>
+					<h2 class="fw-h2" id="setting-offline">Offline-Speicher</h2>
+					<p class="fw-setting-desc">
+						Gelesene Kapitel und Grafiken werden lokal im Browser/Gerät zwischengespeichert.
+					</p>
+				</div>
+				<div class="fw-setting-body">
+					<div class="fw-offline-panel">
+						<div class="fw-offline-stat">
+							<span class="fw-offline-num">{cachedChapters}</span>
+							<span class="fw-meta">Kapitel lokal gespeichert</span>
+						</div>
+						<button type="button" class="btn btn-secondary" onclick={() => void purgeCache()}>
+							<Trash2 size={15} strokeWidth={1.7} /> Cache leeren
+						</button>
+					</div>
+				</div>
+			</section>
+
+			<!-- Account -->
+			<section class="fw-setting" aria-labelledby="setting-account">
+				<div class="fw-setting-head">
+					<p class="fw-kicker">04 · Zugang</p>
+					<h2 class="fw-h2" id="setting-account">Konto</h2>
+					<p class="fw-setting-desc">Angemeldete Person und Sitzung auf diesem Gerät.</p>
+				</div>
+				<div class="fw-setting-body">
+					<div class="fw-account">
+						{#if sessionStore.user}
+							<dl class="fw-account-list">
+								<div>
+									<dt>Name</dt>
+									<dd>{sessionStore.user.display_name || '–'}</dd>
+								</div>
+								<div>
+									<dt>E-Mail</dt>
+									<dd>{sessionStore.user.email || '–'}</dd>
+								</div>
+								<div>
+									<dt>Rollen</dt>
+									<dd class="fw-account-muted">
+										{sessionStore.user.roles.join(', ') || '–'}
+									</dd>
+								</div>
+							</dl>
+						{:else}
+							<p class="fw-meta">Keine Sitzung geladen.</p>
+						{/if}
+						<button type="button" class="btn btn-danger" onclick={() => void sessionStore.logout()}>
+							<LogOut size={15} strokeWidth={1.7} /> Abmelden
+						</button>
+					</div>
+				</div>
+			</section>
+
+			<!-- Session, auth & device -->
+			<section class="fw-setting" aria-labelledby="setting-device">
+				<div class="fw-setting-head">
+					<p class="fw-kicker">05 · Anmeldung & Geräte</p>
+					<h2 class="fw-h2" id="setting-device">Sitzung & Gerät</h2>
+					<p class="fw-setting-desc">
+						Wie du dich anmeldest, wo dein Lernstand liegt und wie du Skizzen exportierst.
+					</p>
+				</div>
+				<div class="fw-setting-body">
+					<dl class="fw-account-list">
+						<div>
+							<dt>Anmeldung</dt>
+							<dd class="fw-account-muted">Zitadel SSO · OpenID Connect (PKCE S256)</dd>
+						</div>
+						<div>
+							<dt>Plattform</dt>
+							<dd class="fw-account-muted">
+								{isNativePlatform() ? 'App (Capacitor) · iOS / Android' : 'Web-Browser'}
 							</dd>
 						</div>
-						<div class="flex justify-between gap-4 border-b border-[var(--border)] py-2.5">
-							<dt class="shrink-0 text-[var(--fg-muted)]">E-Mail</dt>
-							<dd class="min-w-0 text-right text-xs break-all text-[var(--fg)]">
-								{sessionStore.user.email || '–'}
+						<div>
+							<dt>Datenhaltung</dt>
+							<dd class="fw-account-muted">
+								Lernstand im Konto, Kapitel und Skizzen zusätzlich lokal auf diesem Gerät.
 							</dd>
 						</div>
-						<div class="flex justify-between gap-4 py-2.5">
-							<dt class="shrink-0 text-[var(--fg-muted)]">Rollen</dt>
-							<dd class="text-right text-xs break-words text-[var(--fg-secondary)]">
-								{sessionStore.user.roles.join(', ') || '–'}
+						<div>
+							<dt>Export</dt>
+							<dd class="fw-account-muted">
+								Skizzen lassen sich im
+								<a href="/werkzeuge?tab=skizzen" class="fw-link">Skizzenblock</a> als PNG exportieren.
 							</dd>
 						</div>
 					</dl>
-				{/if}
-				<button
-					type="button"
-					class="btn btn-danger mt-4"
-					onclick={() => void sessionStore.logout()}
-				>
-					<LogOut size={15} strokeWidth={1.7} /> Abmelden
-				</button>
-			</div>
-		</section>
+				</div>
+			</section>
+		</main>
 	</div>
 </div>
 

@@ -87,8 +87,8 @@
 			ctx.fillStyle = palette.bg;
 			ctx.fillRect(0, 0, w, h);
 
-			// Top interference fringe screen strip
-			ctx.fillStyle = '#0b1013';
+			// Top interference fringe screen strip (deep pine, matches the dark screen motif)
+			ctx.fillStyle = palette.isDark ? '#06110f' : '#0b1715';
 			ctx.fillRect(padL, padT, plotW, stripH);
 
 			const cols = Math.floor(plotW);

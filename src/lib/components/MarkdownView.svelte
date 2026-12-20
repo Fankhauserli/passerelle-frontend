@@ -12,14 +12,21 @@
 		collapseSolutions = false,
 		isProbetest = false,
 		compact = false,
-		inline = false
+		inline = false,
+		variant = 'default'
 	}: {
 		markdown: string;
 		collapseSolutions?: boolean;
 		isProbetest?: boolean;
 		compact?: boolean;
 		inline?: boolean;
+		variant?: 'default' | 'faden';
 	} = $props();
+
+	// Stable per-instance prefix so several MarkdownViews on one page never
+	// collide on Mermaid placeholder IDs.
+	const uid = $props.id();
+	const mermaidIdPrefix = `passerelle-mermaid-${uid.replace(/[^a-zA-Z0-9_-]/g, '')}-`;
 
 	let rootEl = $state<HTMLElement | null>(null);
 	let mermaidSvgs = new Map<string, string>();
@@ -29,9 +36,12 @@
 			mediaBaseUrl: getApiBaseUrl(),
 			collapseSolutions,
 			isProbetest,
-			inline
+			inline,
+			mermaidIdPrefix
 		})
 	);
+
+	const isFaden = $derived(variant === 'faden');
 
 	$effect(() => {
 		const el = rootEl;
@@ -139,7 +149,11 @@
 {#if inline}
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<span bind:this={rootEl} class="editorial-inline" onclick={handleClick}>
+	<span
+		bind:this={rootEl}
+		class={`editorial-inline ${isFaden ? 'faden-inline' : ''}`}
+		onclick={handleClick}
+	>
 		{@html rendered.html}
 	</span>
 {:else}
@@ -147,7 +161,9 @@
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<article
 		bind:this={rootEl}
-		class={`editorial-prose ${compact ? 'editorial-prose-compact' : ''}`}
+		class={`editorial-prose ${compact ? 'editorial-prose-compact' : ''} ${
+			isFaden ? 'faden-prose' : ''
+		} ${isFaden && compact ? 'faden-prose-compact' : ''}`}
 		onclick={handleClick}
 	>
 		{@html rendered.html}

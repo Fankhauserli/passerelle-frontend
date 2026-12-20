@@ -11,8 +11,9 @@
 	import {
 		cleanSearchTitle,
 		parseTranscriptSnippetNote,
-		sanitizeSearchSnippet
+		renderSearchSnippet
 	} from '$lib/markdown/snippet';
+	import { renderInlineMathText } from '$lib/markdown/renderer';
 
 	interface KindOption {
 		value: string;
@@ -138,7 +139,7 @@
 				...r,
 				snippet: parsed.snippet,
 				transcriptMatches: baseCount,
-				displaySnippet: sanitizeSearchSnippet(parsed.snippet)
+				displaySnippet: renderSearchSnippet(parsed.snippet)
 			};
 		});
 
@@ -228,21 +229,6 @@
 		const filtered = SUGGESTIONS.filter((term) => term.toLowerCase() !== current);
 		return filtered.length > 0 ? filtered : SUGGESTIONS;
 	});
-
-	const chipBase =
-		'inline-flex min-h-[44px] items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 text-xs font-semibold transition-colors sm:text-[13px]';
-	const suggestionClass =
-		'inline-flex min-h-[44px] items-center gap-2 rounded-[2px] border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 text-sm font-medium text-[var(--fg-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]';
-	const actionButtonClass =
-		'inline-flex min-h-[44px] items-center rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-3.5 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]';
-
-	function chipClass(active: boolean): string {
-		return `${chipBase} ${
-			active
-				? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-				: 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]'
-		}`;
-	}
 
 	function syncUrl() {
 		const q = query.trim();
@@ -432,90 +418,54 @@
 	{@const title = cleanSearchTitle(r.title) || r.slug}
 	{@const subject = subjectName(r.subject_slug)}
 	{@const matches = r.transcriptMatches ?? 0}
-	<li class="min-w-0">
-		<a
-			href={hrefFor(r)}
-			class="group flex min-h-[44px] min-w-0 items-start gap-3 rounded-[2px] px-1 py-4 transition-colors hover:bg-[var(--surface-elevated)] focus-visible:bg-[var(--surface-elevated)] sm:gap-4 sm:px-3"
-		>
-			<span class="mt-1 shrink-0">
+	<li class="result-item">
+		<a href={hrefFor(r)} class="result-link">
+			<span class="result-mark">
 				<SubjectMark slug={r.subject_slug} size="sm" />
 			</span>
-			<span class="flex min-w-0 flex-1 flex-col">
-				<span
-					class="font-data flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-semibold"
-				>
-					<span class="text-[var(--accent)]">{kindLabel(r.kind)}</span>
+			<span class="result-body">
+				<span class="result-meta font-data">
+					<span class="result-kind">{kindLabel(r.kind)}</span>
 					{#if subject}
-						<span class="text-[var(--fg-muted)]" aria-hidden="true">·</span>
-						<span class="text-[var(--fg-muted)]">{subject}</span>
+						<span class="result-subject">{subject}</span>
 					{/if}
 					{#if matches > 1}
-						<span class="text-[var(--fg-muted)]" aria-hidden="true">·</span>
-						<span class="text-[var(--fg-secondary)] normal-case">{matchCountLabel(matches)}</span>
+						<span class="result-matches">{matchCountLabel(matches)}</span>
 					{/if}
 				</span>
-				<span
-					class="font-editorial mt-1 text-[1.05rem] leading-snug font-semibold [overflow-wrap:anywhere] break-words text-[var(--fg)] transition-colors group-hover:text-[var(--accent)] sm:text-lg"
-				>
-					{title}
-				</span>
+				<span class="result-title">{@html renderInlineMathText(title)}</span>
 				{#if r.displaySnippet}
-					<p
-						class="search-snippet mt-1.5 line-clamp-3 text-sm leading-relaxed [overflow-wrap:anywhere] text-[var(--fg-secondary)]"
-					>
-						{@html r.displaySnippet}
-					</p>
+					<p class="search-snippet result-snippet">{@html r.displaySnippet}</p>
 				{/if}
 			</span>
-			<ArrowRight
-				size={18}
-				strokeWidth={1.8}
-				class="mt-1 shrink-0 text-[var(--border-strong)] transition-colors group-hover:text-[var(--accent)]"
-				aria-hidden="true"
-			/>
+			<span class="result-arrow" aria-hidden="true">
+				<ArrowRight size={18} strokeWidth={1.8} />
+			</span>
 		</a>
 	</li>
 {/snippet}
 
-<div class="mx-auto max-w-[1080px] px-4 py-6 md:px-8 md:py-9">
-	<header class="border-b-2 border-[var(--fg)] pb-5">
-		<div class="flex flex-wrap items-end justify-between gap-4">
-			<div class="min-w-0">
-				<p class="flex items-center gap-2 text-[11px] font-semibold text-[var(--accent)]">
-					<span class="h-[2px] w-6 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span>
-					Werkstatt · Finden
-				</p>
-				<h1
-					class="font-editorial mt-1.5 text-4xl leading-none font-extrabold text-[var(--fg)] sm:text-5xl"
-				>
-					Suche
-				</h1>
-				<p class="mt-2.5 max-w-2xl text-sm leading-relaxed text-[var(--fg-secondary)]">
-					Durchsuche 69 Kapitel, 5 Probetests, 25 Podcasts, Grafiken und Notizen — mit
-					Tippfehlertoleranz, Textstellen-Hervorhebung und Trefferzahlen pro Inhaltstyp.
-				</p>
-			</div>
-			<p class="font-data hidden text-[11px] text-[var(--fg-muted)] sm:block">Volltext · Deutsch</p>
-		</div>
-	</header>
+<div class="suche-page">
+	<section class="suche-context" aria-label="Suchwerkzeug">
+		<header class="suche-intro">
+			<p class="suche-kicker font-data">WERKSTATT · FINDEN</p>
+			<h1 class="suche-title">Suche</h1>
+			<p class="suche-lede">
+				Durchsuche Kapitel, Probetests, Podcasts, Grafiken und Notizen — mit Tippfehlertoleranz,
+				Textstellen-Hervorhebung und Trefferzahlen pro Inhaltstyp.
+			</p>
+		</header>
 
-	<section
-		class="mt-5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4"
-		aria-label="Suchwerkzeug"
-	>
-		<form role="search" onsubmit={submit}>
-			<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-				<div
-					class="relative flex min-w-0 items-center rounded-[2px] border-[1.5px] border-[var(--border-strong)] bg-[var(--surface-elevated)] transition-colors focus-within:border-[var(--accent)] focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-[var(--accent)]"
-				>
-					<Search
-						size={20}
-						strokeWidth={1.8}
-						class="pointer-events-none absolute left-4 text-[var(--fg-muted)]"
-						aria-hidden="true"
-					/>
+		<form role="search" onsubmit={submit} class="suche-form">
+			<label for="suche-input" class="suche-label font-data">Suchbegriff</label>
+			<div class="suche-row">
+				<div class="suche-input-wrap">
+					<span class="suche-input-icon" aria-hidden="true">
+						<Search size={19} strokeWidth={1.8} />
+					</span>
 					<input
 						bind:this={inputEl}
+						id="suche-input"
 						type="search"
 						value={query}
 						oninput={handleInput}
@@ -525,59 +475,63 @@
 						autocapitalize="off"
 						spellcheck="false"
 						enterkeyhint="search"
-						class="search-input min-h-[52px] w-full min-w-0 bg-transparent py-3 pr-12 pl-12 text-base text-[var(--fg)] outline-none placeholder:text-[var(--fg-muted)] sm:min-h-[56px] sm:text-lg"
+						class="search-input suche-input"
 					/>
 					{#if query}
 						<button
 							type="button"
 							onclick={clearQuery}
 							aria-label="Suche leeren"
-							class="absolute right-1.5 inline-flex h-11 w-11 items-center justify-center rounded-[2px] text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-sunken)] hover:text-[var(--fg)]"
+							class="suche-clear"
 						>
 							<X size={18} strokeWidth={2} aria-hidden="true" />
 						</button>
 					{/if}
 				</div>
-				<button type="submit" class="btn btn-primary min-h-[52px] px-6 text-sm sm:min-h-[56px]">
-					Suchen
-				</button>
+				<button type="submit" class="suche-submit">Suchen</button>
 			</div>
 		</form>
 
-		<div class="mt-3.5 flex flex-col gap-2.5">
-			<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Inhaltstyp filtern">
-				<button
-					type="button"
-					aria-pressed={typeFilter === ''}
-					onclick={() => setType('')}
-					class={chipClass(typeFilter === '')}
-				>
-					Alle
-				</button>
-				{#each visibleKinds as kind (kind.value)}
-					{@const count = kindCounts[kind.value] ?? 0}
+		<div class="suche-facets">
+			<div class="facet-block">
+				<p class="facet-label font-data">Inhaltstyp</p>
+				<div class="facet-chips" role="group" aria-label="Inhaltstyp filtern">
 					<button
 						type="button"
-						aria-label={count > 0 ? `${kind.label} (${count})` : kind.label}
-						aria-pressed={typeFilter === kind.value}
-						onclick={() => setType(kind.value)}
-						class={chipClass(typeFilter === kind.value)}
+						aria-pressed={typeFilter === ''}
+						class:is-active={typeFilter === ''}
+						class="chip font-data"
+						onclick={() => setType('')}
 					>
-						<span>{kind.label}</span>
-						{#if count > 0}
-							<span class="font-data text-[11px] font-medium opacity-70">({count})</span>
-						{/if}
+						Alle
 					</button>
-				{/each}
+					{#each visibleKinds as kind (kind.value)}
+						{@const count = kindCounts[kind.value] ?? 0}
+						<button
+							type="button"
+							aria-label={count > 0 ? `${kind.label} (${count})` : kind.label}
+							aria-pressed={typeFilter === kind.value}
+							class:is-active={typeFilter === kind.value}
+							class="chip font-data"
+							onclick={() => setType(kind.value)}
+						>
+							<span>{kind.label}</span>
+							{#if count > 0}
+								<span class="chip-count">({count})</span>
+							{/if}
+						</button>
+					{/each}
+				</div>
 			</div>
-			<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-				<label class="flex min-w-0 items-center gap-2">
-					<span class="font-data text-[10px] font-semibold text-[var(--fg-muted)]"> Fach </span>
+
+			<div class="facet-row">
+				<label class="subject-field">
+					<span class="facet-label font-data">Fach</span>
 					<select
 						value={subjectFilter}
 						onchange={handleSubjectChange}
 						aria-label="Fach"
-						class="field-select w-auto max-w-[220px] min-w-[140px] py-2 text-sm"
+						class="suche-select"
 					>
 						<option value="">Alle Fächer</option>
 						{#each SUBJECTS as s (s.slug)}
@@ -586,202 +540,971 @@
 					</select>
 				</label>
 				{#if typeFilter || subjectFilter}
-					<button
-						type="button"
-						onclick={clearFilters}
-						class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[2px] border border-[var(--border)] bg-transparent px-3 text-xs font-semibold text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
-					>
+					<button type="button" onclick={clearFilters} class="clear-filters">
 						<X size={14} aria-hidden="true" />
 						Filter zurücksetzen
 					</button>
 				{/if}
 			</div>
 		</div>
+
+		<p class="suche-foot font-data">Volltext · Deutsch · Live-Suche</p>
 	</section>
 
-	<div class="mt-8" aria-live="polite" aria-busy={loading}>
-		{#if loading && displayResults.length === 0}
-			<div class="border-t-2 border-[var(--fg)] pt-5">
-				<p class="font-data text-xs text-[var(--fg-muted)]">Suche läuft…</p>
-				<div class="mt-4 space-y-2.5" aria-hidden="true">
+	<section class="suche-results" aria-label="Suchergebnisse">
+		<div class="results-inner" aria-live="polite" aria-busy={loading}>
+			{#if loading && displayResults.length === 0}
+				<header class="results-head">
+					<p class="results-kicker font-data">SUCHE LÄUFT</p>
+					<h2 class="query-headline">«{query.trim()}»</h2>
+					<p class="results-meta font-data">Suche läuft…</p>
+				</header>
+				<div class="skeleton-list" aria-hidden="true">
 					{#each [1, 2, 3] as n (n)}
-						<div class="rounded-[2px] border border-[var(--border)] bg-[var(--surface)] p-4">
-							<div class="h-3 w-24 animate-pulse bg-[var(--surface-sunken)]"></div>
-							<div class="mt-3 h-5 w-2/3 animate-pulse bg-[var(--surface-sunken)]"></div>
-							<div class="mt-2.5 h-3 w-full animate-pulse bg-[var(--surface-sunken)]"></div>
+						<div class="skeleton-row">
+							<span class="skeleton-mark"></span>
+							<span class="skeleton-body">
+								<span class="skeleton-line is-short"></span>
+								<span class="skeleton-line is-title"></span>
+								<span class="skeleton-line"></span>
+							</span>
 						</div>
 					{/each}
 				</div>
-			</div>
-		{:else if errorMsg}
-			<div class="border-t-2 border-[var(--accent)] pt-5">
-				<h2 class="font-editorial text-xl font-bold text-[var(--fg)]">Suche nicht erreichbar</h2>
-				<p class="mt-1.5 max-w-xl text-sm text-[var(--fg-secondary)]">{errorMsg}</p>
-				<button type="button" onclick={() => runNow()} class="btn btn-secondary mt-4">
-					Erneut versuchen
-				</button>
-			</div>
-		{:else if !searched}
-			<div class="border-t-2 border-[var(--fg)] pt-6">
-				<div class="flex items-start gap-4">
-					<span class="mt-2 h-2 w-2 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span>
-					<div class="min-w-0">
-						<h2 class="font-editorial text-xl font-bold text-[var(--fg)] sm:text-2xl">
-							Wonach suchst du?
-						</h2>
-						<p class="mt-1.5 max-w-xl text-sm leading-relaxed text-[var(--fg-secondary)]">
-							Gib mindestens zwei Zeichen ein — die Treffer erscheinen während du tippst. Oder
-							starte mit einem Thema:
+			{:else if errorMsg}
+				<div class="state-block">
+					<p class="results-kicker font-data">FEHLER</p>
+					<h2 class="state-title">Suche nicht erreichbar</h2>
+					<p class="state-text">{errorMsg}</p>
+					<button type="button" onclick={() => runNow()} class="state-btn">
+						Erneut versuchen
+					</button>
+				</div>
+			{:else if !searched}
+				<div class="state-block">
+					<p class="results-kicker font-data">SUCHE · START</p>
+					<h2 class="state-title">Wonach suchst du?</h2>
+					<p class="state-text">
+						Gib mindestens zwei Zeichen ein — die Treffer erscheinen während du tippst. Oder starte
+						mit einem Thema:
+					</p>
+					<div class="suggestions">
+						{#each SUGGESTIONS as term (term)}
+							<button type="button" onclick={() => chooseSuggestion(term)} class="suggestion">
+								{term}
+							</button>
+						{/each}
+					</div>
+					<div class="search-tips">
+						<div class="tip">
+							<p class="tip-label font-data">Tippfehler</p>
+							<p class="tip-text">Tippfehler sind erlaubt — die Suche toleriert sie automatisch.</p>
+						</div>
+						<div class="tip">
+							<p class="tip-label font-data">Filter</p>
+							<p class="tip-text">Inhaltstypen mit Trefferzahlen filtern und gezielt eingrenzen.</p>
+						</div>
+						<div class="tip">
+							<p class="tip-label font-data">Textstellen</p>
+							<p class="tip-text">Podcast-Textstellen werden pro Folge zusammengefasst.</p>
+						</div>
+					</div>
+				</div>
+			{:else}
+				<header class="results-head">
+					<p class="results-kicker font-data">SUCHERGEBNIS</p>
+					<h2 class="query-headline">«{query.trim()}»</h2>
+					<div class="results-meta-row">
+						<p class="result-count font-data">{total} Treffer</p>
+						<div class="results-status font-data">
+							{#if loading}
+								<span>Suche läuft…</span>
+							{/if}
+							{#if engine}
+								<span class="engine">
+									{engine === 'opensearch' ? 'OpenSearch · Fuzzy' : 'PostgreSQL · FTS'}
+								</span>
+							{/if}
+						</div>
+					</div>
+				</header>
+
+				{#if displayResults.length === 0}
+					<div class="state-block no-results">
+						<h2 class="state-title">Keine Treffer für «{query.trim()}»</h2>
+						<p class="state-text">
+							Prüfe die Schreibweise, wähle einen kürzeren Begriff oder lockere die Filter.
 						</p>
-						<div class="mt-4 flex flex-wrap gap-2">
-							{#each SUGGESTIONS as term (term)}
-								<button
-									type="button"
-									onclick={() => chooseSuggestion(term)}
-									class={suggestionClass}
-								>
-									<span class="h-1 w-1 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span>
+						{#if typeFilter || subjectFilter}
+							<div class="no-result-actions">
+								{#if typeFilter}
+									<button type="button" onclick={() => setType('')} class="state-btn">
+										Alle Typen
+									</button>
+								{/if}
+								{#if subjectFilter}
+									<button type="button" onclick={clearSubject} class="state-btn">
+										Alle Fächer
+									</button>
+								{/if}
+							</div>
+						{/if}
+						<p class="retry-label font-data">Stattdessen versuchen</p>
+						<div class="suggestions">
+							{#each suggestionsForNoResults as term (term)}
+								<button type="button" onclick={() => chooseSuggestion(term)} class="suggestion">
 									{term}
 								</button>
 							{/each}
 						</div>
-						<div class="mt-7 grid gap-2 sm:grid-cols-3">
-							<div class="border-l-2 border-[var(--accent)] bg-[var(--surface)] px-3 py-2.5">
-								<p class="font-data text-[10px] tracking-wide text-[var(--fg-muted)]">Tippfehler</p>
-								<p class="mt-0.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
-									Tippfehler sind erlaubt — die Suche toleriert sie automatisch.
-								</p>
-							</div>
-							<div class="border-l-2 border-[var(--fg)] bg-[var(--surface)] px-3 py-2.5">
-								<p class="font-data text-[10px] tracking-wide text-[var(--fg-muted)]">Filter</p>
-								<p class="mt-0.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
-									Inhaltstypen mit Trefferzahlen filtern und gezielt eingrenzen.
-								</p>
-							</div>
-							<div class="border-l-2 border-[var(--fg)] bg-[var(--surface)] px-3 py-2.5">
-								<p class="font-data text-[10px] tracking-wide text-[var(--fg-muted)]">
-									Textstellen
-								</p>
-								<p class="mt-0.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
-									Podcast-Textstellen werden pro Folge zusammengefasst.
-								</p>
-							</div>
-						</div>
 					</div>
-				</div>
-			</div>
-		{:else}
-			<div
-				class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-[var(--fg)] pt-3.5"
-			>
-				<div class="flex flex-wrap items-center gap-2.5">
-					<span class="h-[2px] w-5 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span>
-					<p class="font-data text-xs text-[var(--fg-secondary)]">{total} Treffer</p>
-				</div>
-				<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-					{#if loading}
-						<span class="font-data text-[11px] text-[var(--fg-muted)]">Suche läuft…</span>
-					{/if}
-					{#if engine}
-						<span
-							class="font-data inline-flex items-center gap-1.5 text-[11px] text-[var(--fg-muted)]"
-						>
-							<span class="h-1.5 w-1.5 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span>
-							{engine === 'opensearch' ? 'OpenSearch · Fuzzy' : 'PostgreSQL · FTS'}
-						</span>
-					{/if}
-				</div>
-			</div>
-
-			{#if displayResults.length === 0}
-				<div class="mt-5 border-t border-[var(--border)] pt-7">
-					<div class="flex items-start gap-4">
-						<span class="mt-1.5 h-2 w-2 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span>
-						<div class="min-w-0">
-							<h2
-								class="font-editorial text-xl leading-snug font-bold [overflow-wrap:anywhere] text-[var(--fg)]"
-							>
-								Keine Treffer für «{query.trim()}»
-							</h2>
-							<p class="mt-1.5 max-w-xl text-sm leading-relaxed text-[var(--fg-secondary)]">
-								Prüfe die Schreibweise, wähle einen kürzeren Begriff oder lockere die Filter.
-							</p>
-							{#if typeFilter || subjectFilter}
-								<div class="mt-4 flex flex-wrap gap-2">
-									{#if typeFilter}
-										<button type="button" onclick={() => setType('')} class={actionButtonClass}>
-											Alle Typen
-										</button>
-									{/if}
-									{#if subjectFilter}
-										<button type="button" onclick={clearSubject} class={actionButtonClass}>
-											Alle Fächer
-										</button>
-									{/if}
+				{:else if typeFilter}
+					<ul class="result-list">
+						{#each displayResults as r, i (`${r.kind}-${r.slug}-${i}`)}
+							{@render resultRow(r)}
+						{/each}
+					</ul>
+				{:else}
+					<div class="result-groups">
+						{#each sections as section (section.kind)}
+							<section class="result-group" aria-labelledby={`suche-${section.kind}`}>
+								<div class="group-head">
+									<h3 id={`suche-${section.kind}`} class="group-title">
+										<span>{section.label}</span>
+										<span class="group-count font-data">({section.count})</span>
+									</h3>
+									<span class="group-sort font-data">nach Relevanz</span>
 								</div>
-							{/if}
-							<p class="font-data mt-6 text-[10px] font-semibold text-[var(--fg-muted)]">
-								Stattdessen versuchen
-							</p>
-							<div class="mt-2.5 flex flex-wrap gap-2">
-								{#each suggestionsForNoResults as term (term)}
-									<button
-										type="button"
-										onclick={() => chooseSuggestion(term)}
-										class={suggestionClass}
-									>
-										<span class="h-1 w-1 shrink-0 bg-[var(--accent)]" aria-hidden="true"></span>
-										{term}
-									</button>
-								{/each}
-							</div>
-						</div>
+								<ul class="result-list">
+									{#each section.items as r, i (`${section.kind}-${r.slug}-${i}`)}
+										{@render resultRow(r)}
+									{/each}
+								</ul>
+							</section>
+						{/each}
 					</div>
-				</div>
-			{:else if typeFilter}
-				<ul class="mt-4 divide-y divide-[var(--border)]">
-					{#each displayResults as r, i (`${r.kind}-${r.slug}-${i}`)}
-						{@render resultRow(r)}
-					{/each}
-				</ul>
-			{:else}
-				<div class="mt-6 space-y-8">
-					{#each sections as section (section.kind)}
-						<section aria-labelledby={`suche-${section.kind}`}>
-							<div
-								class="mb-1 flex items-baseline justify-between gap-3 border-b-2 border-[var(--fg)] pb-1.5"
-							>
-								<h2
-									id={`suche-${section.kind}`}
-									class="font-editorial flex flex-wrap items-baseline gap-2 text-lg font-bold text-[var(--fg)] sm:text-xl"
-								>
-									<span>{section.label}</span>
-									<span class="font-data text-[11px] font-medium text-[var(--fg-muted)]">
-										({section.count})
-									</span>
-								</h2>
-								<span class="font-data hidden text-[10px] text-[var(--fg-muted)] sm:inline">
-									nach Relevanz
-								</span>
-							</div>
-							<ul class="divide-y divide-[var(--border)]">
-								{#each section.items as r, i (`${section.kind}-${r.slug}-${i}`)}
-									{@render resultRow(r)}
-								{/each}
-							</ul>
-						</section>
-					{/each}
-				</div>
+				{/if}
 			{/if}
-		{/if}
-	</div>
+		</div>
+	</section>
 </div>
 
 <style>
+	.suche-page {
+		--suche-sage: var(--accent-2, #3f6f63);
+		--suche-serif: var(--font-serif, var(--font-display, 'Newsreader Variable', Georgia, serif));
+		--suche-sage-strong: color-mix(in srgb, var(--suche-sage) 78%, var(--fg));
+		--suche-muted-strong: color-mix(in srgb, var(--fg-muted) 72%, var(--fg));
+		--suche-mono: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
+		display: grid;
+		grid-template-columns: minmax(320px, 34vw) minmax(0, 1fr);
+		width: 100%;
+		min-height: calc(100vh - var(--topbar-h, 0px));
+		background: var(--surface);
+		color: var(--fg);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+	}
+
+	:global([data-theme='dark']) .suche-page {
+		--suche-sage: var(--accent-2, #9fc9b8);
+	}
+
+	/* Left fog context & facets */
+	.suche-context {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+		min-width: 0;
+		background: var(--bg);
+		padding: clamp(28px, 3.4vw, 56px) clamp(22px, 2.8vw, 46px) 44px;
+	}
+
+	.suche-intro {
+		min-width: 0;
+	}
+
+	.suche-kicker {
+		margin: 0;
+		font-family: var(--suche-mono);
+		font-size: 0.625rem;
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		color: var(--suche-sage-strong);
+	}
+
+	.suche-title {
+		margin: 0.45rem 0 0;
+		font-family: var(--suche-serif);
+		font-size: clamp(3.1rem, 5vw, 5rem);
+		font-weight: 520;
+		line-height: 0.9;
+		letter-spacing: -0.045em;
+		color: var(--fg);
+	}
+
+	.suche-lede {
+		margin: 1rem 0 0;
+		max-width: 36ch;
+		font-family: var(--suche-serif);
+		font-size: clamp(1.02rem, 1.35vw, 1.18rem);
+		font-weight: 400;
+		line-height: 1.42;
+		color: var(--fg-secondary);
+	}
+
+	.suche-form {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		min-width: 0;
+	}
+
+	.suche-label {
+		font-family: var(--suche-mono);
+		font-size: 0.625rem;
+		font-weight: 500;
+		letter-spacing: 0.05em;
+		color: var(--suche-muted-strong);
+	}
+
+	.suche-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.45rem;
+		min-width: 0;
+	}
+
+	.suche-input-wrap {
+		position: relative;
+		display: flex;
+		align-items: center;
+		min-width: 0;
+	}
+
+	.suche-input-icon {
+		pointer-events: none;
+		position: absolute;
+		left: 0.9rem;
+		display: inline-flex;
+		align-items: center;
+		color: var(--suche-muted-strong);
+	}
+
+	.suche-input {
+		width: 100%;
+		min-width: 0;
+		min-height: 54px;
+		padding: 0.75rem 3rem 0.75rem 2.75rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 0;
+		background: var(--surface);
+		color: var(--fg);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 1.05rem;
+		line-height: 1.3;
+		outline: none;
+		transition: border-color 140ms ease;
+	}
+
+	.suche-input::placeholder {
+		color: var(--suche-muted-strong);
+	}
+
+	.suche-input:focus {
+		border-color: var(--accent);
+		outline: 2px solid var(--accent);
+		outline-offset: -1px;
+	}
+
 	.search-input::-webkit-search-cancel-button,
 	.search-input::-webkit-search-decoration {
 		-webkit-appearance: none;
 		appearance: none;
 		display: none;
+	}
+
+	.suche-clear {
+		position: absolute;
+		right: 0.3rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		background: transparent;
+		color: var(--suche-muted-strong);
+		cursor: pointer;
+	}
+
+	.suche-clear:hover {
+		background: var(--surface-sunken);
+		color: var(--fg);
+	}
+
+	.suche-submit {
+		min-height: 54px;
+		padding: 0.75rem 1.15rem;
+		border: 1px solid var(--accent);
+		border-radius: 0;
+		background: var(--accent);
+		color: var(--accent-fg);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition: background-color 140ms ease;
+	}
+
+	.suche-submit:hover {
+		background: var(--accent-hover);
+		border-color: var(--accent-hover);
+	}
+
+	.suche-facets {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		min-width: 0;
+	}
+
+	.facet-block {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		min-width: 0;
+	}
+
+	.facet-label {
+		margin: 0;
+		font-family: var(--suche-mono);
+		font-size: 0.59375rem;
+		font-weight: 500;
+		letter-spacing: 0.05em;
+		color: var(--suche-muted-strong);
+	}
+
+	.facet-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+		min-width: 0;
+	}
+
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		min-height: 40px;
+		padding: 0.35rem 0.65rem;
+		border: 1px solid var(--border);
+		border-radius: 0;
+		background: var(--surface);
+		color: var(--fg-secondary);
+		font-family: var(--suche-mono);
+		font-size: 0.6875rem;
+		font-weight: 500;
+		cursor: pointer;
+		transition:
+			background-color 140ms ease,
+			color 140ms ease,
+			border-color 140ms ease;
+	}
+
+	.chip:hover {
+		border-color: var(--border-strong);
+		color: var(--fg);
+	}
+
+	.chip.is-active {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: var(--accent-fg);
+	}
+
+	.chip-count {
+		font-size: 0.59375rem;
+		opacity: 0.75;
+	}
+
+	.facet-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.6rem 0.9rem;
+		min-width: 0;
+	}
+
+	.subject-field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	.suche-select {
+		min-height: 44px;
+		max-width: 100%;
+		min-width: 150px;
+		padding: 0.5rem 0.7rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 0;
+		background: var(--surface);
+		color: var(--fg);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 0.8125rem;
+	}
+
+	.suche-select:focus {
+		border-color: var(--accent);
+		outline: 2px solid var(--accent);
+		outline-offset: -1px;
+	}
+
+	.clear-filters {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 44px;
+		padding: 0.4rem 0.5rem;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		color: var(--fg-secondary);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 0.72rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.clear-filters:hover {
+		color: var(--fg);
+	}
+
+	.suche-foot {
+		margin: auto 0 0;
+		padding-top: 1rem;
+		font-family: var(--suche-mono);
+		font-size: 0.59375rem;
+		letter-spacing: 0.02em;
+		color: var(--suche-muted-strong);
+	}
+
+	/* Right paper results */
+	.suche-results {
+		min-width: 0;
+		background: var(--surface);
+		padding: clamp(28px, 3.4vw, 56px) clamp(22px, 3.8vw, 64px) 56px;
+	}
+
+	.results-inner {
+		width: 100%;
+		max-width: 1040px;
+		min-width: 0;
+	}
+
+	.results-head {
+		min-width: 0;
+	}
+
+	.results-kicker {
+		margin: 0;
+		font-family: var(--suche-mono);
+		font-size: 0.59375rem;
+		font-weight: 500;
+		letter-spacing: 0.06em;
+		color: var(--suche-sage-strong);
+	}
+
+	.query-headline {
+		margin: 0.35rem 0 0;
+		font-family: var(--suche-serif);
+		font-size: clamp(2.3rem, 4.6vw, 3.9rem);
+		font-weight: 500;
+		font-style: italic;
+		line-height: 1.02;
+		letter-spacing: -0.035em;
+		color: var(--fg);
+		overflow-wrap: anywhere;
+	}
+
+	.results-meta-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.4rem 1rem;
+		margin-top: 0.9rem;
+	}
+
+	.result-count {
+		margin: 0;
+		font-family: var(--suche-mono);
+		font-size: 0.75rem;
+		font-weight: 500;
+		color: var(--fg);
+	}
+
+	.results-meta {
+		margin: 0.9rem 0 0;
+		font-family: var(--suche-mono);
+		font-size: 0.6875rem;
+		color: var(--suche-muted-strong);
+	}
+
+	.results-status {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.35rem 1rem;
+		font-family: var(--suche-mono);
+		font-size: 0.625rem;
+		color: var(--suche-muted-strong);
+	}
+
+	.engine {
+		color: var(--suche-sage-strong);
+		font-weight: 500;
+	}
+
+	/* Result groups as typographic paper rows */
+	.result-groups {
+		display: flex;
+		flex-direction: column;
+		gap: 2.2rem;
+		margin-top: 1.6rem;
+	}
+
+	.result-group {
+		min-width: 0;
+	}
+
+	.group-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.25rem 1rem;
+		padding: 0.5rem 0.75rem;
+		background: var(--surface-sunken);
+	}
+
+	.group-title {
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+		margin: 0;
+		font-family: var(--suche-serif);
+		font-size: 1.35rem;
+		font-weight: 540;
+		letter-spacing: -0.02em;
+		color: var(--fg);
+	}
+
+	.group-count {
+		font-family: var(--suche-mono);
+		font-size: 0.625rem;
+		font-weight: 500;
+		color: var(--suche-muted-strong);
+	}
+
+	.group-sort {
+		font-family: var(--suche-mono);
+		font-size: 0.59375rem;
+		color: var(--suche-muted-strong);
+	}
+
+	.result-list {
+		display: flex;
+		flex-direction: column;
+		margin: 0.3rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.result-item {
+		min-width: 0;
+	}
+
+	.result-link {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.85rem;
+		min-height: 44px;
+		min-width: 0;
+		padding: 1rem 0.75rem;
+		color: inherit;
+		text-decoration: none;
+		transition: background-color 140ms ease;
+	}
+
+	.result-link:hover,
+	.result-link:focus-visible {
+		background: var(--surface-elevated);
+	}
+
+	.result-mark {
+		flex-shrink: 0;
+		margin-top: 0.3rem;
+	}
+
+	.result-body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.result-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.2rem 0.75rem;
+		font-family: var(--suche-mono);
+		font-size: 0.59375rem;
+		font-weight: 500;
+		letter-spacing: 0.02em;
+	}
+
+	.result-kind {
+		color: var(--suche-sage-strong);
+	}
+
+	.result-subject {
+		color: var(--suche-muted-strong);
+		font-weight: 400;
+	}
+
+	.result-matches {
+		color: var(--fg-secondary);
+		font-weight: 400;
+	}
+
+	.result-title {
+		margin-top: 0.3rem;
+		font-family: var(--suche-serif);
+		font-size: clamp(1.1rem, 1.6vw, 1.32rem);
+		font-weight: 540;
+		line-height: 1.22;
+		letter-spacing: -0.015em;
+		color: var(--fg);
+		overflow-wrap: anywhere;
+		transition: color 140ms ease;
+	}
+
+	.result-link:hover .result-title {
+		color: var(--suche-sage-strong);
+	}
+
+	.result-title :global(.katex) {
+		font-size: 0.96em;
+	}
+
+	.result-snippet :global(.katex) {
+		font-size: 1.02em;
+	}
+
+	.result-snippet :global(.math-inline) {
+		white-space: nowrap;
+	}
+
+	.result-snippet {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
+		margin: 0.4rem 0 0;
+		font-size: 0.875rem;
+		line-height: 1.55;
+		color: var(--fg-secondary);
+		overflow-wrap: anywhere;
+	}
+
+	.search-snippet :global(mark) {
+		background: color-mix(in srgb, var(--suche-sage) 22%, var(--surface));
+		color: var(--fg);
+		padding: 0 0.12em;
+		border-radius: 1px;
+		font-weight: 650;
+	}
+
+	.result-arrow {
+		display: inline-flex;
+		flex-shrink: 0;
+		margin-top: 0.35rem;
+		color: var(--border-strong);
+		transition:
+			color 140ms ease,
+			transform 140ms ease;
+	}
+
+	.result-link:hover .result-arrow {
+		color: var(--suche-sage-strong);
+		transform: translateX(2px);
+	}
+
+	/* Empty / error / no-results states */
+	.state-block {
+		padding-top: 0.5rem;
+		min-width: 0;
+	}
+
+	.state-title {
+		margin: 0.45rem 0 0;
+		font-family: var(--suche-serif);
+		font-size: clamp(1.75rem, 3.2vw, 2.6rem);
+		font-weight: 530;
+		line-height: 1.06;
+		letter-spacing: -0.03em;
+		color: var(--fg);
+		overflow-wrap: anywhere;
+	}
+
+	.state-text {
+		margin: 0.7rem 0 0;
+		max-width: 58ch;
+		font-size: 0.9rem;
+		line-height: 1.6;
+		color: var(--fg-secondary);
+	}
+
+	.no-results .state-title {
+		font-size: clamp(1.55rem, 2.6vw, 2.1rem);
+	}
+
+	.state-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		margin-top: 1rem;
+		padding: 0.6rem 1rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 0;
+		background: var(--surface-elevated);
+		color: var(--fg);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 0.78rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition:
+			background-color 140ms ease,
+			border-color 140ms ease;
+	}
+
+	.state-btn:hover {
+		background: var(--surface-sunken);
+		border-color: var(--fg-muted);
+	}
+
+	.no-result-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+	}
+
+	.retry-label {
+		margin: 1.6rem 0 0;
+		font-family: var(--suche-mono);
+		font-size: 0.59375rem;
+		font-weight: 500;
+		letter-spacing: 0.05em;
+		color: var(--suche-muted-strong);
+	}
+
+	.suggestions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		margin-top: 1rem;
+	}
+
+	.suggestion {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0.45rem 0.85rem;
+		border: 1px solid var(--border);
+		border-radius: 0;
+		background: var(--surface-elevated);
+		color: var(--fg-secondary);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 0.82rem;
+		font-weight: 500;
+		cursor: pointer;
+		transition:
+			background-color 140ms ease,
+			color 140ms ease,
+			border-color 140ms ease;
+	}
+
+	.suggestion:hover {
+		border-color: var(--suche-sage);
+		color: var(--fg);
+	}
+
+	.search-tips {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.2rem 1.5rem;
+		margin-top: 2.1rem;
+	}
+
+	.tip {
+		min-width: 0;
+	}
+
+	.tip-label {
+		margin: 0;
+		font-family: var(--suche-mono);
+		font-size: 0.59375rem;
+		font-weight: 500;
+		letter-spacing: 0.05em;
+		color: var(--suche-sage-strong);
+	}
+
+	.tip-text {
+		margin: 0.35rem 0 0;
+		font-size: 0.78rem;
+		line-height: 1.5;
+		color: var(--fg-secondary);
+	}
+
+	/* Loading skeleton */
+	.skeleton-list {
+		display: flex;
+		flex-direction: column;
+		margin-top: 1.4rem;
+	}
+
+	.skeleton-row {
+		display: flex;
+		gap: 0.85rem;
+		padding: 1rem 0.75rem;
+	}
+
+	.skeleton-mark {
+		flex-shrink: 0;
+		width: 10px;
+		height: 10px;
+		margin-top: 0.4rem;
+		background: var(--surface-sunken);
+	}
+
+	.skeleton-body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.55rem;
+		min-width: 0;
+	}
+
+	.skeleton-line {
+		display: block;
+		height: 12px;
+		width: 100%;
+		background: var(--surface-sunken);
+		animation: suchePulse 1.5s ease-in-out infinite;
+	}
+
+	.skeleton-line.is-short {
+		width: 30%;
+		height: 9px;
+	}
+
+	.skeleton-line.is-title {
+		width: 62%;
+		height: 18px;
+	}
+
+	@keyframes suchePulse {
+		0%,
+		100% {
+			opacity: 0.55;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
+
+	@media (max-width: 1023px) {
+		.suche-page {
+			grid-template-columns: minmax(0, 1fr);
+			min-height: 0;
+		}
+
+		.suche-context {
+			padding: 28px 20px 26px;
+			gap: 1.3rem;
+		}
+
+		.suche-results {
+			padding: 26px 20px 40px;
+		}
+
+		.suche-foot {
+			margin-top: 0;
+		}
+	}
+
+	@media (max-width: 767px) {
+		.suche-context,
+		.suche-results {
+			padding-left: 18px;
+			padding-right: 18px;
+		}
+
+		.suche-title {
+			font-size: clamp(2.8rem, 15vw, 3.7rem);
+		}
+
+		.suche-row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.suche-input {
+			min-height: 56px;
+		}
+
+		.suche-submit {
+			width: 100%;
+			min-height: 48px;
+		}
+
+		.chip {
+			min-height: 44px;
+		}
+
+		.suche-select {
+			width: 100%;
+		}
+
+		.subject-field {
+			width: 100%;
+		}
+
+		.suggestions {
+			gap: 0.5rem;
+		}
+
+		.search-tips {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1rem;
+		}
+
+		.result-link {
+			padding: 0.9rem 0.5rem;
+			gap: 0.65rem;
+		}
+
+		.result-arrow {
+			display: none;
+		}
+
+		.group-head {
+			padding: 0.45rem 0.5rem;
+		}
 	}
 </style>

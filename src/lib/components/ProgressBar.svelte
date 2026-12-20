@@ -17,7 +17,7 @@
 </script>
 
 <div
-	class="w-full overflow-hidden rounded-[1px] bg-[var(--surface-sunken)]"
+	class="w-full overflow-hidden bg-[var(--surface-sunken)]"
 	style={`height: ${height}px;`}
 	role="progressbar"
 	aria-label={label}

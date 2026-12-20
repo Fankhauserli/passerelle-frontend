@@ -129,75 +129,60 @@
 
 <button
 	type="button"
-	class="touch-target inline-flex h-11 items-center gap-1.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)] md:h-8"
+	class="fund-btn touch-target"
 	onclick={() => (open = true)}
 	title="Fundamentum-Kurzreferenz öffnen (⌘⇧F)"
 	aria-label="Formelsammlung öffnen"
 >
-	<BookMarked size={13} strokeWidth={1.7} />
-	<span class="hidden sm:inline">Formeln</span>
+	<BookMarked size={13} strokeWidth={1.7} aria-hidden="true" />
+	<span>Formeln</span>
 </button>
 
 {#if open}
-	<div
-		class="fixed inset-0 z-50 flex justify-end bg-black/45"
-		role="dialog"
-		aria-modal="true"
-		aria-label="Fundamentum Kurzreferenz"
-	>
+	<div class="fund-layer" role="dialog" aria-modal="true" aria-label="Fundamentum Kurzreferenz">
 		<button
 			type="button"
 			tabindex="-1"
-			class="flex-1 cursor-default"
+			class="fund-backdrop"
 			aria-label="Formelsammlung schliessen"
 			onclick={() => (open = false)}
 		></button>
-		<aside
-			use:focusTrap
-			class="flex h-full w-full max-w-md flex-col border-l border-[var(--border-strong)] bg-[var(--surface-elevated)]"
-			style="box-shadow: var(--shadow-floating);"
-		>
-			<header
-				class="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3"
-			>
-				<div>
-					<h2 class="font-editorial text-lg font-semibold text-[var(--fg)]">
-						Fundamentum · Kurzreferenz
-					</h2>
-					<p class="font-data text-[11px] text-[var(--fg-muted)]">Formeln & Konstanten · ⌘⇧F</p>
+		<aside use:focusTrap class="fund-panel">
+			<header class="fund-head">
+				<div class="fund-head-text">
+					<h2 class="fund-title">Fundamentum · Kurzreferenz</h2>
+					<p class="fund-sub font-data">Formeln &amp; Konstanten · ⌘⇧F</p>
 				</div>
 				<button
 					type="button"
-					class="touch-target inline-flex h-10 w-10 items-center justify-center rounded-[2px] text-[var(--fg-secondary)] hover:bg-[var(--surface-sunken)] hover:text-[var(--fg)]"
+					class="fund-close touch-target"
 					onclick={() => (open = false)}
 					aria-label="Schliessen"
 				>
-					<X size={18} strokeWidth={1.7} />
+					<X size={18} strokeWidth={1.7} aria-hidden="true" />
 				</button>
 			</header>
 
-			<div class="space-y-2 border-b border-[var(--border)] px-4 py-3">
-				<div class="relative">
-					<Search
-						size={14}
-						class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--fg-muted)]"
-					/>
+			<div class="fund-controls">
+				<div class="fund-search">
+					<span class="fund-search-icon" aria-hidden="true">
+						<Search size={14} />
+					</span>
 					<input
 						type="search"
 						bind:value={query}
 						placeholder="Formel oder Konstante suchen…"
-						class="field-input !pl-8 text-xs"
+						aria-label="Formel oder Konstante suchen"
+						class="fund-input"
 					/>
 				</div>
-				<div class="flex flex-wrap gap-1">
+				<div class="fund-chips" role="group" aria-label="Fach filtern">
 					{#each ['Alle', 'Mathematik', 'Physik', 'Chemie', 'Biologie'] as s (s)}
 						<button
 							type="button"
-							class={`font-data rounded-[2px] border px-2 py-1 text-[11px] ${
-								subject === s
-									? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
-									: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)]'
-							}`}
+							class:is-active={subject === s}
+							class="fund-chip font-data"
+							aria-pressed={subject === s}
 							onclick={() => (subject = s)}
 						>
 							{s}
@@ -206,20 +191,281 @@
 				</div>
 			</div>
 
-			<div class="flex-1 space-y-3 overflow-y-auto p-4">
+			<div class="fund-list">
 				{#each filtered as item (item.title)}
-					<article class="border border-[var(--border)] bg-[var(--surface)] p-3">
-						<div class="flex items-baseline justify-between gap-2">
-							<h3 class="text-xs font-semibold text-[var(--fg)]">{item.title}</h3>
-							<span class="font-data text-[10px] text-[var(--fg-muted)]">{item.subject}</span>
+					<article class="fund-item">
+						<div class="fund-item-head">
+							<h3>{item.title}</h3>
+							<span class="font-data">{item.subject}</span>
 						</div>
-						<div class="my-2 overflow-x-auto text-center text-sm">
+						<div class="fund-tex">
 							{@html renderTex(item.tex)}
 						</div>
-						<p class="text-[11px] text-[var(--fg-secondary)]">{item.note}</p>
+						<p class="fund-note">{item.note}</p>
 					</article>
+				{:else}
+					<p class="fund-empty">Keine Formel für diese Auswahl gefunden.</p>
 				{/each}
 			</div>
 		</aside>
 	</div>
 {/if}
+
+<style>
+	.fund-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		min-height: 36px;
+		padding: 0.35rem 0.65rem;
+		border: 1px solid var(--border);
+		border-radius: 0;
+		background: var(--surface-elevated);
+		color: var(--fg-secondary);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 0.72rem;
+		font-weight: 550;
+		cursor: pointer;
+		transition:
+			background-color 140ms ease,
+			color 140ms ease,
+			border-color 140ms ease;
+	}
+
+	.fund-btn:hover {
+		border-color: var(--border-strong);
+		background: var(--surface-sunken);
+		color: var(--fg);
+	}
+
+	.fund-layer {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		display: flex;
+		justify-content: flex-end;
+	}
+
+	.fund-backdrop {
+		flex: 1;
+		border: 0;
+		background: rgba(0, 0, 0, 0.5);
+		cursor: default;
+	}
+
+	.fund-panel {
+		--fund-muted: color-mix(in srgb, var(--fg-muted) 72%, var(--fg));
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		max-width: 480px;
+		height: 100%;
+		min-width: 0;
+		background: var(--surface);
+		color: var(--fg);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+	}
+
+	.fund-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 1rem 1.15rem;
+		background: var(--bg);
+	}
+
+	.fund-head-text {
+		min-width: 0;
+	}
+
+	.fund-title {
+		margin: 0;
+		font-family: var(--font-serif, var(--font-display, 'Newsreader Variable', Georgia, serif));
+		font-size: 1.35rem;
+		font-weight: 550;
+		line-height: 1.1;
+		letter-spacing: -0.025em;
+		color: var(--fg);
+	}
+
+	.fund-sub {
+		margin: 0.25rem 0 0;
+		font-family: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
+		font-size: 0.59375rem;
+		letter-spacing: 0.02em;
+		color: var(--fund-muted);
+	}
+
+	.fund-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		color: var(--fg-secondary);
+		cursor: pointer;
+	}
+
+	.fund-close:hover {
+		background: var(--surface-sunken);
+		color: var(--fg);
+	}
+
+	.fund-controls {
+		display: flex;
+		flex-direction: column;
+		gap: 0.65rem;
+		padding: 0.9rem 1.15rem;
+	}
+
+	.fund-search {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+
+	.fund-search-icon {
+		pointer-events: none;
+		position: absolute;
+		left: 0.7rem;
+		display: inline-flex;
+		align-items: center;
+		color: var(--fund-muted);
+	}
+
+	.fund-input {
+		width: 100%;
+		min-width: 0;
+		min-height: 44px;
+		padding: 0.55rem 0.75rem 0.55rem 2.05rem;
+		border: 1px solid var(--border);
+		border-radius: 0;
+		background: var(--surface-elevated);
+		color: var(--fg);
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 0.8125rem;
+	}
+
+	.fund-input::placeholder {
+		color: var(--fund-muted);
+	}
+
+	.fund-input:focus {
+		outline: 2px solid var(--accent);
+		outline-offset: -1px;
+		border-color: var(--accent);
+	}
+
+	.fund-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+	}
+
+	.fund-chip {
+		min-height: 36px;
+		padding: 0.35rem 0.65rem;
+		border: 1px solid var(--border);
+		border-radius: 0;
+		background: var(--surface-elevated);
+		color: var(--fg-secondary);
+		font-family: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
+		font-size: 0.625rem;
+		font-weight: 500;
+		cursor: pointer;
+		transition:
+			background-color 140ms ease,
+			color 140ms ease,
+			border-color 140ms ease;
+	}
+
+	.fund-chip:hover {
+		border-color: var(--border-strong);
+		color: var(--fg);
+	}
+
+	.fund-chip.is-active {
+		border-color: transparent;
+		background: var(--accent);
+		color: var(--accent-fg);
+	}
+
+	.fund-list {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.55rem;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 0.35rem 1.15rem 1.35rem;
+	}
+
+	.fund-item {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		padding: 0.85rem 1rem;
+		background: var(--surface-elevated);
+		min-width: 0;
+	}
+
+	.fund-item-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.6rem;
+	}
+
+	.fund-item-head h3 {
+		margin: 0;
+		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+		font-size: 0.8125rem;
+		font-weight: 620;
+		letter-spacing: 0;
+		color: var(--fg);
+	}
+
+	.fund-item-head span {
+		flex-shrink: 0;
+		font-family: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
+		font-size: 0.59375rem;
+		color: var(--fund-muted);
+	}
+
+	.fund-tex {
+		margin: 0.45rem 0;
+		overflow-x: auto;
+		text-align: center;
+		color: var(--fg);
+		font-size: 0.875rem;
+	}
+
+	.fund-note {
+		margin: 0;
+		font-size: 0.72rem;
+		line-height: 1.45;
+		color: var(--fg-secondary);
+	}
+
+	.fund-empty {
+		margin: 0.5rem 0;
+		font-size: 0.82rem;
+		color: var(--fund-muted);
+	}
+
+	@media (max-width: 767px), (pointer: coarse) {
+		.fund-btn {
+			min-height: 44px;
+		}
+
+		.fund-chip {
+			min-height: 44px;
+		}
+	}
+</style>

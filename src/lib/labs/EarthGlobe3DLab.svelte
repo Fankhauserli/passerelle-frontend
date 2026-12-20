@@ -29,7 +29,7 @@
 			badge: 'Fokus 2027',
 			lat: 35.0,
 			lon: 104.0,
-			color: '#C23B22',
+			color: '#2E6B75',
 			summary: 'Offizielles Schwerpunktthema Regionalgeografie der Passerelle Sommersession 2027.',
 			keyFacts: [
 				'Ost-West-Disparität: Küstenmegastädte vs. Binnenland & Tibet-Hochland',
@@ -43,7 +43,7 @@
 			badge: 'Vergleichsraum',
 			lat: 39.5,
 			lon: -98.0,
-			color: '#2E527D',
+			color: '#4E5D7A',
 			summary: 'Vergleichsregion für globale Wirtschafts-, Ressourcen- und Klimadynamik.',
 			keyFacts: [
 				'Sunbelt vs. Rustbelt, Agribusiness (Great Plains) & Silicon Valley',
@@ -57,7 +57,7 @@
 			badge: 'Heimatbezug',
 			lat: 46.8,
 			lon: 8.2,
-			color: '#2F6E4E',
+			color: '#2F6F55',
 			summary: 'Alpenraum, Wasserschloss Europas, Raumplanung und Transitachsen.',
 			keyFacts: [
 				'Alpenfaltung: Kollision Eurasische & Afrikanische Platte (Konvergenz)',
@@ -198,7 +198,7 @@
 						const sphere = new THREE.Mesh(
 							new THREE.SphereGeometry(R, 42, 32),
 							new THREE.MeshStandardMaterial({
-								color: palette.isDark ? '#1e2c30' : '#dce7e6',
+								color: palette.isDark ? '#1c2d29' : '#c7d8cf',
 								roughness: 0.85
 							})
 						);
@@ -337,7 +337,7 @@
 				const pxR = R * center.scale;
 
 				// Globe disc
-				ctx.fillStyle = palette.isDark ? '#1e2c30' : '#dce7e6';
+				ctx.fillStyle = palette.isDark ? '#1c2d29' : '#c7d8cf';
 				ctx.strokeStyle = palette.geo;
 				ctx.lineWidth = 1.6;
 				ctx.beginPath();

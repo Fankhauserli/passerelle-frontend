@@ -3,19 +3,13 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import {
-		BookOpen,
 		Box,
 		Calendar,
-		FileCheck,
+		ChevronDown,
 		Headphones,
-		Home,
-		LayoutGrid,
-		Menu,
 		Moon,
 		Search,
-		Settings,
 		Sun,
-		Target,
 		Wrench,
 		X
 	} from '@lucide/svelte';
@@ -24,47 +18,117 @@
 	import { sessionStore } from '$lib/auth/session.svelte';
 	import { playerStore } from '$lib/stores/player.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
+	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { isNativePlatform } from '$lib/config';
 	import { registerServiceWorker } from '$lib/api/offline';
 	import AudioPlayerBar from '$lib/components/AudioPlayerBar.svelte';
 	import CommandPalette from '$lib/components/CommandPalette.svelte';
 	import LightboxModal from '$lib/components/LightboxModal.svelte';
 	import FocusTimer from '$lib/components/FocusTimer.svelte';
-	import GamificationStrip from '$lib/components/GamificationStrip.svelte';
-	import { gamificationStore } from '$lib/stores/gamification.svelte';
 
 	let { children } = $props();
 
-	// The red thread: four stations in the order a BM learner actually works.
-	const stations = [
-		{ href: '/', label: 'Heute', note: 'Orientieren', icon: Home },
-		{ href: '/faecher', label: 'Lernen', note: 'Fächer & Kapitel', icon: BookOpen },
-		{ href: '/ueben', label: 'Üben', note: 'Drill-Generator', icon: Target },
-		{ href: '/probetests', label: 'Prüfen', note: 'Probetests', icon: FileCheck }
+	const primaryLinks = [
+		{ href: '/', label: 'Faden' },
+		{ href: '/faecher', label: 'Katalog' },
+		{ href: '/ueben', label: 'Üben' },
+		{ href: '/probetests', label: 'Prüfen' }
 	];
 
 	const workshopItems = [
-		{ href: '/labore', label: '3D-Labore', icon: Box },
-		{ href: '/podcasts', label: 'Podcasts', icon: Headphones },
-		{ href: '/zeitplan', label: 'Zeitplan', icon: Calendar },
-		{ href: '/werkzeuge', label: 'Werkzeuge', icon: Wrench }
+		{
+			href: '/labore',
+			label: '3D-Labore',
+			note: 'Modelle & Simulationen',
+			icon: Box
+		},
+		{
+			href: '/podcasts',
+			label: 'Podcasts',
+			note: 'Lernfolgen zum Hören',
+			icon: Headphones
+		},
+		{
+			href: '/zeitplan',
+			label: 'Zeitplan',
+			note: 'Wochen bis zur Prüfung',
+			icon: Calendar
+		},
+		{
+			href: '/werkzeuge',
+			label: 'Werkzeuge',
+			note: 'Karten, Fehler, Skizzen',
+			icon: Wrench
+		}
 	];
 
-	const mobileTabs = [
-		{ href: '/', label: 'Heute', icon: Home },
-		{ href: '/faecher', label: 'Lernen', icon: BookOpen },
-		{ href: '/ueben', label: 'Üben', icon: Target },
-		{ href: '/probetests', label: 'Prüfen', icon: FileCheck }
+	const werkzeugTabs = [
+		{ href: '/werkzeuge?tab=karten', label: 'Karteikarten' },
+		{ href: '/werkzeuge?tab=fehler', label: 'Fehlerprotokoll' },
+		{ href: '/werkzeuge?tab=grafiken', label: 'Grafiken-Atlas' },
+		{ href: '/werkzeuge?tab=skizzen', label: 'Skizzenblock' }
 	];
+
+	let werkstattOpen = $state(false);
+	let werkstattTrigger = $state<HTMLButtonElement | null>(null);
 
 	const isLoginRoute = $derived(page.url.pathname === '/login');
 	const isChapterRoute = $derived(page.url.pathname.startsWith('/kapitel/'));
 	const currentPath = $derived(page.url.pathname);
-	const hideDesktopRail = $derived(uiStore.focusMode && isChapterRoute);
+	const hideChrome = $derived(uiStore.focusMode && isChapterRoute);
+	const gamification = $derived(gamificationStore.guided?.gamification ?? null);
+	const showHud = $derived(!isLoginRoute && Boolean(sessionStore.user) && gamification !== null);
+
+	const xpPct = $derived(
+		gamification && gamification.next_level_xp > 0
+			? Math.min(100, Math.max(0, (gamification.total_xp / gamification.next_level_xp) * 100))
+			: 0
+	);
+
+	const initials = $derived.by(() => {
+		const raw = (sessionStore.user?.display_name || sessionStore.user?.email || '').trim();
+		if (!raw) return 'P';
+		const parts = raw.split(/[\s._-]+/).filter(Boolean);
+		if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+		return raw.slice(0, 2).toUpperCase();
+	});
+
+	const userLabel = $derived(
+		sessionStore.user?.display_name || sessionStore.user?.email || 'Profil & Einstellungen'
+	);
 
 	$effect(() => {
 		if (!isChapterRoute && uiStore.focusMode) {
 			uiStore.focusMode = false;
+		}
+	});
+
+	$effect(() => {
+		// Close the Werkstatt strip whenever the route changes.
+		if (currentPath) werkstattOpen = false;
+	});
+
+	$effect(() => {
+		themeStore.init();
+		uiStore.initPreferences();
+		void registerServiceWorker();
+		if (!isLoginRoute) {
+			void sessionStore.init();
+		}
+	});
+
+	$effect(() => {
+		// The dashboard loads guided data together with the dashboard payload;
+		// every other screen fills the quiet top-bar HUD on its own.
+		if (isLoginRoute || !sessionStore.user) return;
+		if (currentPath !== '/' && !gamificationStore.guided && !gamificationStore.loading) {
+			void gamificationStore.load();
+		}
+	});
+
+	$effect(() => {
+		if (!isLoginRoute && !sessionStore.loading && !sessionStore.user && !sessionStore.error) {
+			void goto(`/login?return_to=${encodeURIComponent(currentPath)}`, { replaceState: true });
 		}
 	});
 
@@ -80,7 +144,6 @@
 		return currentPath === href || currentPath.startsWith(`${href}/`);
 	}
 
-	const stationIndex = $derived(stations.findIndex((s) => isActive(s.href)));
 	const inWorkshop = $derived(workshopItems.some((w) => isActive(w.href)));
 
 	async function tapHaptic() {
@@ -93,24 +156,27 @@
 		}
 	}
 
-	$effect(() => {
-		themeStore.init();
-		uiStore.initPreferences();
-		void registerServiceWorker();
-		if (!isLoginRoute) {
-			void sessionStore.init();
-		}
-	});
+	function toggleWerkstatt() {
+		werkstattOpen = !werkstattOpen;
+		void tapHaptic();
+	}
 
-	$effect(() => {
-		if (!isLoginRoute && !sessionStore.loading && !sessionStore.user && !sessionStore.error) {
-			void goto(`/login?return_to=${encodeURIComponent(currentPath)}`, { replaceState: true });
+	function closeWerkstatt(returnFocus = false) {
+		werkstattOpen = false;
+		if (returnFocus) werkstattTrigger?.focus();
+	}
+
+	function handleWindowKey(e: KeyboardEvent) {
+		if (e.key === 'Escape' && werkstattOpen) {
+			closeWerkstatt(true);
 		}
-	});
+	}
 </script>
 
+<svelte:window onkeydown={handleWindowKey} />
+
 <svelte:head>
-	<title>Passerelle 2027 — Lernweg</title>
+	<title>Passerelle 2027 — Dein Faden</title>
 </svelte:head>
 
 {#if isLoginRoute}
@@ -118,287 +184,209 @@
 		{@render children()}
 	</div>
 {:else}
-	<div class="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-		<!-- Desktop Wayfinding Rail -->
-		<aside
-			class={`fixed top-0 bottom-0 left-0 z-20 hidden w-[var(--rail-left)] flex-col border-r border-[var(--border)] bg-[var(--surface)] transition-transform duration-200 md:flex ${
-				hideDesktopRail ? 'md:-translate-x-full' : ''
-			}`}
-			aria-label="Hauptnavigation"
-			aria-hidden={hideDesktopRail ? 'true' : undefined}
-		>
-			<div class="px-5 pt-5 pb-4">
-				<a href="/" class="flex items-center gap-2.5">
-					<span
-						class="font-editorial flex h-8 w-8 shrink-0 items-center justify-center bg-[var(--accent)] text-base font-extrabold text-[var(--accent-fg)]"
-						aria-hidden="true"
+	<div class="app-shell min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+		<a class="skip-link" href="#main-content">Zum Inhalt springen</a>
+
+		{#if !hideChrome}
+			<header class="topbar">
+				<div class="topbar-inner">
+					<a
+						href="/"
+						class="brand"
+						aria-label="Passerelle 2027 — Dein Faden"
+						onclick={() => void tapHaptic()}
 					>
-						P
-					</span>
-					<span class="leading-none">
-						<span class="font-editorial block text-[1.05rem] font-bold text-[var(--fg)]">
-							Passerelle<span class="text-[var(--accent)]">.</span>
-						</span>
-						<span class="mt-1 block text-[11px] font-medium text-[var(--fg-muted)]">
-							BM 2027 · dein Lernweg
-						</span>
-					</span>
-				</a>
-			</div>
+						<span class="brand-name">Passerelle</span>
+						<span class="brand-year">2027</span>
+					</a>
 
-			<div class="px-4 pb-3">
-				<button
-					type="button"
-					class="flex w-full items-center justify-between gap-2 border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--fg-muted)] transition-colors hover:border-[var(--fg)] hover:text-[var(--fg)]"
-					onclick={() => uiStore.openCommand()}
-				>
-					<span class="flex items-center gap-2">
-						<Search size={14} strokeWidth={1.8} />
-						Suchen…
-					</span>
-					<kbd class="font-data text-[10px]">⌘K</kbd>
-				</button>
-			</div>
-
-			<nav class="flex-1 overflow-y-auto px-4 pb-4" aria-label="Bereiche">
-				<p class="pb-2 text-[11px] font-semibold text-[var(--fg-muted)]">Dein roter Faden</p>
-				<ol class="relative ml-[11px] border-l-2 border-[var(--accent)]">
-					{#each stations as item, i (item.href)}
-						{@const active = isActive(item.href)}
-						<li class="relative pb-1 pl-5 last:pb-0">
-							<span
-								class={`font-editorial absolute top-2.5 left-[-11px] flex h-[22px] w-[22px] items-center justify-center border-2 text-[11px] leading-none font-bold ${
-									active
-										? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
-										: stationIndex >= 0 && i < stationIndex
-											? 'border-[var(--accent)] bg-[var(--bg)] text-[var(--accent)]'
-											: 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg-muted)]'
-								}`}
-								aria-hidden="true"
-							>
-								{i + 1}
-							</span>
+					<nav class="primary-nav" aria-label="Hauptnavigation">
+						{#each primaryLinks as item (item.href)}
+							{@const active = isActive(item.href)}
 							<a
 								href={item.href}
-								class={`block py-2 pr-2 transition-colors ${
-									active ? 'text-[var(--fg)]' : 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
-								}`}
+								class:active
 								aria-current={active ? 'page' : undefined}
+								onclick={() => {
+									werkstattOpen = false;
+									void tapHaptic();
+								}}
 							>
-								<span
-									class={`font-editorial block text-[15px] leading-tight ${
-										active ? 'font-bold' : 'font-semibold'
-									}`}
-								>
-									{item.label}
-								</span>
-								<span class="mt-0.5 block text-[11px] text-[var(--fg-muted)]">{item.note}</span>
+								{item.label}
 							</a>
-						</li>
-					{/each}
-				</ol>
-
-				<div class="mt-5 border-t border-[var(--border)] pt-4">
-					<p class="pb-1.5 text-[11px] font-semibold text-[var(--fg-muted)]">Werkstatt</p>
-					<ul class="space-y-0.5">
-						{#each workshopItems as item (item.href)}
-							{@const Icon = item.icon}
-							{@const active = isActive(item.href)}
-							<li>
-								<a
-									href={item.href}
-									class={`flex items-center gap-2.5 px-2 py-2 text-[13px] font-medium transition-colors ${
-										active
-											? 'bg-[var(--surface-elevated)] text-[var(--fg)]'
-											: 'text-[var(--fg-secondary)] hover:bg-[var(--surface-sunken)] hover:text-[var(--fg)]'
-									}`}
-									aria-current={active ? 'page' : undefined}
-								>
-									<Icon size={15} strokeWidth={active ? 2 : 1.7} />
-									{item.label}
-								</a>
-							</li>
 						{/each}
-					</ul>
-				</div>
-			</nav>
+						<button
+							bind:this={werkstattTrigger}
+							type="button"
+							class="nav-menu-btn"
+							class:active={inWorkshop || werkstattOpen}
+							aria-expanded={werkstattOpen}
+							aria-controls="werkstatt-panel"
+							aria-haspopup="true"
+							onclick={toggleWerkstatt}
+						>
+							Werkstatt
+							<ChevronDown
+								size={13}
+								strokeWidth={1.8}
+								class={`transition-transform ${werkstattOpen ? 'rotate-180' : ''}`}
+							/>
+						</button>
+					</nav>
 
-			<div class="space-y-2 border-t border-[var(--border)] px-4 py-3">
-				{#if gamificationStore.guided}
-					<div>
-						<GamificationStrip state={gamificationStore.guided.gamification} compact />
+					<div class="hud">
+						{#if showHud && gamification}
+							<div class="hud-level">
+								<small>STUFE {gamification.level}</small>
+								<b>
+									{gamification.level_title}
+									<i>
+										{gamification.current_streak > 0
+											? `+ ${gamification.current_streak} ${gamification.current_streak === 1 ? 'Tag' : 'Tage'} Serie`
+											: 'Serie startet heute'}
+									</i>
+								</b>
+							</div>
+							<div
+								class="hud-xp"
+								role="meter"
+								aria-label={`Stufe ${gamification.level} · ${gamification.total_xp} von ${gamification.next_level_xp} XP`}
+								aria-valuemin={0}
+								aria-valuemax={gamification.next_level_xp}
+								aria-valuenow={Math.min(gamification.total_xp, gamification.next_level_xp)}
+							>
+								<span>
+									<i>{gamification.total_xp} XP</i>
+									<i>{gamification.next_level_xp} XP</i>
+								</span>
+								<div class="hud-xp-track" aria-hidden="true">
+									<b style={`transform: scaleX(${(xpPct / 100).toFixed(4)})`}></b>
+								</div>
+							</div>
+						{/if}
+
+						<div class="topbar-timer">
+							<FocusTimer compact tone="topbar" align="right" />
+						</div>
+
+						<button
+							type="button"
+							class="icon-btn"
+							aria-label="Suche öffnen"
+							title="Suchen (⌘K)"
+							onclick={() => uiStore.openCommand()}
+						>
+							<Search size={18} strokeWidth={1.7} />
+						</button>
+
+						<button
+							type="button"
+							class="icon-btn"
+							aria-label={themeStore.resolved === 'dark'
+								? 'Zum hellen Modus wechseln'
+								: 'Zum dunklen Modus wechseln'}
+							title={themeStore.resolved === 'dark' ? 'Heller Modus' : 'Dunkler Modus'}
+							aria-pressed={themeStore.resolved === 'dark'}
+							onclick={() => themeStore.toggle()}
+						>
+							{#if themeStore.resolved === 'dark'}
+								<Sun size={18} strokeWidth={1.7} />
+							{:else}
+								<Moon size={18} strokeWidth={1.7} />
+							{/if}
+						</button>
+
+						{#if sessionStore.user}
+							<a
+								href="/einstellungen"
+								class="avatar"
+								aria-label={`Einstellungen · ${userLabel}`}
+								title={userLabel}
+								onclick={() => void tapHaptic()}
+							>
+								<span aria-hidden="true">{initials}</span>
+							</a>
+						{/if}
 					</div>
-				{/if}
-				<div class="flex items-center justify-between gap-2">
-					<a
-						href="/einstellungen"
-						class="flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-xs text-[var(--fg-secondary)] hover:text-[var(--fg)]"
-					>
-						<Settings size={15} strokeWidth={1.7} />
-						<span class="truncate">
-							{sessionStore.user?.display_name || sessionStore.user?.email || 'Einstellungen'}
-						</span>
-					</a>
+				</div>
+
+				{#if werkstattOpen}
 					<button
 						type="button"
-						class="inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--fg-secondary)] hover:bg-[var(--surface-sunken)] hover:text-[var(--fg)]"
-						aria-label={themeStore.resolved === 'dark'
-							? 'Zum hellen Modus wechseln'
-							: 'Zum dunklen Modus wechseln'}
-						onclick={() => themeStore.toggle()}
-					>
-						{#if themeStore.resolved === 'dark'}
-							<Sun size={16} strokeWidth={1.7} />
-						{:else}
-							<Moon size={16} strokeWidth={1.7} />
-						{/if}
-					</button>
-				</div>
-			</div>
-		</aside>
+						tabindex="-1"
+						class="menu-backdrop"
+						aria-label="Werkstatt schliessen"
+						onclick={() => closeWerkstatt(false)}
+					></button>
+					<div id="werkstatt-panel" class="werkstatt-panel">
+						<div class="werkstatt-head">
+							<div>
+								<p class="werkstatt-kicker">Werkstatt</p>
+								<p class="werkstatt-lede">
+									Labore, Klang, Zeitplan und Werkzeuge — alles neben dem Faden.
+								</p>
+							</div>
+							<button
+								type="button"
+								class="werkstatt-close"
+								aria-label="Werkstatt schliessen"
+								onclick={() => closeWerkstatt(true)}
+							>
+								<X size={18} strokeWidth={1.7} />
+							</button>
+						</div>
 
-		<!-- Mobile Compact Header -->
-		<header
-			class="sticky top-0 z-20 flex h-[var(--mobile-header-h)] items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-3 md:hidden"
-			style="padding-top: env(safe-area-inset-top); height: calc(var(--mobile-header-h) + env(safe-area-inset-top));"
-		>
-			<a href="/" class="inline-flex min-h-[44px] items-center gap-2 md:min-h-0">
-				<span
-					class="font-editorial flex h-7 w-7 items-center justify-center bg-[var(--accent)] text-xs font-extrabold text-[var(--accent-fg)]"
-					aria-hidden="true"
-				>
-					P
-				</span>
-				<span class="font-editorial text-base font-bold text-[var(--fg)]">Passerelle 2027</span>
-			</a>
-			<div class="flex items-center gap-1">
-				<FocusTimer compact align="right" />
-				<button
-					type="button"
-					class="touch-target inline-flex h-11 w-11 items-center justify-center text-[var(--fg-secondary)]"
-					aria-label="Suchen"
-					onclick={() => uiStore.openCommand()}
-				>
-					<Search size={18} strokeWidth={1.8} />
-				</button>
-				<button
-					type="button"
-					class="touch-target inline-flex h-11 w-11 items-center justify-center text-[var(--fg-secondary)]"
-					aria-label="Menü öffnen"
-					onclick={() => (uiStore.mobileMenuOpen = !uiStore.mobileMenuOpen)}
-				>
-					{#if uiStore.mobileMenuOpen}
-						<X size={19} strokeWidth={1.8} />
-					{:else}
-						<Menu size={19} strokeWidth={1.8} />
-					{/if}
-				</button>
-			</div>
-		</header>
+						<div class="werkstatt-grid">
+							{#each workshopItems as item (item.href)}
+								{@const Icon = item.icon}
+								<a
+									href={item.href}
+									class="werkstatt-item"
+									class:active={isActive(item.href)}
+									aria-current={isActive(item.href) ? 'page' : undefined}
+									onclick={() => {
+										werkstattOpen = false;
+										void tapHaptic();
+									}}
+								>
+									<span class="werkstatt-item-top">
+										<Icon size={16} strokeWidth={1.7} />
+										<span>{item.label}</span>
+									</span>
+									<span class="werkstatt-note">{item.note}</span>
+								</a>
+							{/each}
+						</div>
 
-		<!-- Mobile Werkstatt Sheet -->
-		{#if uiStore.mobileMenuOpen}
-			<div
-				class="fixed inset-x-0 top-[calc(var(--mobile-header-h)+env(safe-area-inset-top))] z-40 max-h-[calc(100dvh-var(--mobile-header-h))] overflow-y-auto border-b-2 border-[var(--fg)] bg-[var(--surface-elevated)] p-4 md:hidden"
-				style="box-shadow: var(--shadow-floating);"
-			>
-				<p class="pb-2 text-[11px] font-semibold text-[var(--fg-muted)]">Werkstatt</p>
-				<div class="grid grid-cols-2 gap-1.5">
-					{#each workshopItems as item (item.href)}
-						{@const Icon = item.icon}
-						<a
-							href={item.href}
-							class="btn btn-secondary justify-start"
-							onclick={() => (uiStore.mobileMenuOpen = false)}
-						>
-							<Icon size={15} strokeWidth={1.8} />
-							{item.label}
-						</a>
-					{/each}
-					<a
-						href="/suche"
-						class="btn btn-secondary justify-start"
-						onclick={() => (uiStore.mobileMenuOpen = false)}
-					>
-						<Search size={15} strokeWidth={1.8} /> Suche
-					</a>
-					<a
-						href="/einstellungen"
-						class="btn btn-secondary justify-start"
-						onclick={() => (uiStore.mobileMenuOpen = false)}
-					>
-						<Settings size={15} strokeWidth={1.8} /> Einstellungen
-					</a>
-				</div>
-				<button
-					type="button"
-					class="btn btn-ghost mt-1.5 w-full justify-start border border-[var(--border)]"
-					onclick={() => {
-						themeStore.toggle();
-						uiStore.mobileMenuOpen = false;
-					}}
-				>
-					{#if themeStore.resolved === 'dark'}
-						<Sun size={15} strokeWidth={1.8} /> Heller Modus
-					{:else}
-						<Moon size={15} strokeWidth={1.8} /> Dunkler Modus
-					{/if}
-				</button>
-			</div>
+						<div class="werkstatt-tabs">
+							<span class="werkstatt-tabs-label">Werkzeuge direkt</span>
+							{#each werkzeugTabs as tab (tab.href)}
+								<a href={tab.href} onclick={() => closeWerkstatt(false)}>{tab.label}</a>
+							{/each}
+						</div>
+
+						<div class="werkstatt-foot">
+							<a href="/einstellungen" onclick={() => closeWerkstatt(false)}>
+								Einstellungen &amp; Profil
+							</a>
+							<div class="werkstatt-timer">
+								<span>Fokus-Timer</span>
+								<FocusTimer tone="default" align="left" />
+							</div>
+						</div>
+					</div>
+				{/if}
+			</header>
 		{/if}
 
-		<!-- Main Content Area -->
 		<main
-			class={`min-h-screen ${hideDesktopRail ? 'md:pl-0' : 'md:pl-[var(--rail-left)]'} ${
-				playerStore.track
-					? 'pb-[calc(var(--mobile-tabs-h)+var(--player-bar-h)+env(safe-area-inset-bottom)+1rem)] md:pb-[calc(var(--player-bar-h)+1.5rem)]'
-					: 'pb-[calc(var(--mobile-tabs-h)+env(safe-area-inset-bottom)+1rem)] md:pb-8'
-			}`}
+			id="main-content"
+			class="app-main"
+			class:has-player={Boolean(playerStore.track)}
+			inert={werkstattOpen}
 		>
 			{@render children()}
 		</main>
-
-		<!-- Mobile 5-Tab Bottom Navigation Bar -->
-		<nav
-			class="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-5 border-t border-[var(--border)] bg-[var(--surface)] md:hidden"
-			style="padding-bottom: env(safe-area-inset-bottom);"
-			aria-label="Mobile Navigation"
-		>
-			{#each mobileTabs as tab (tab.href)}
-				{@const Icon = tab.icon}
-				{@const active = isActive(tab.href)}
-				<a
-					href={tab.href}
-					class={`flex min-h-[60px] flex-col items-center justify-center gap-0.5 border-t-[3px] text-[11px] font-semibold ${
-						active
-							? 'border-[var(--accent)] text-[var(--fg)]'
-							: 'border-transparent text-[var(--fg-muted)]'
-					}`}
-					aria-current={active ? 'page' : undefined}
-					onclick={() => void tapHaptic()}
-				>
-					<Icon size={19} strokeWidth={active ? 2.2 : 1.7} />
-					<span>{tab.label}</span>
-				</a>
-			{/each}
-			<button
-				type="button"
-				class={`flex min-h-[60px] flex-col items-center justify-center gap-0.5 border-t-[3px] text-[11px] font-semibold ${
-					inWorkshop || uiStore.mobileMenuOpen
-						? 'border-[var(--accent)] text-[var(--fg)]'
-						: 'border-transparent text-[var(--fg-muted)]'
-				}`}
-				aria-label="Mehr"
-				aria-expanded={uiStore.mobileMenuOpen}
-				onclick={() => {
-					uiStore.mobileMenuOpen = !uiStore.mobileMenuOpen;
-					void tapHaptic();
-				}}
-			>
-				<LayoutGrid size={19} strokeWidth={inWorkshop || uiStore.mobileMenuOpen ? 2.2 : 1.7} />
-				<span>Mehr</span>
-			</button>
-		</nav>
 
 		<AudioPlayerBar />
 		<CommandPalette />
@@ -406,14 +394,17 @@
 
 		<!-- Toast Notifications -->
 		{#if uiStore.toasts.length > 0}
-			<div class="fixed right-4 bottom-20 z-50 flex flex-col gap-2 md:bottom-6" aria-live="polite">
+			<div
+				class="pointer-events-none fixed right-3 bottom-20 left-3 z-50 flex flex-col items-end gap-2 sm:left-auto md:bottom-6"
+				aria-live="polite"
+			>
 				{#each uiStore.toasts as t (t.id)}
 					<div
-						class={`rounded-[2px] border px-3.5 py-2 text-xs font-medium ${
+						class={`pointer-events-auto border-l-2 px-3.5 py-2 text-xs font-medium ${
 							t.tone === 'error'
-								? 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]'
+								? 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--fg)]'
 								: t.tone === 'success'
-									? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)]'
+									? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--fg)]'
 									: 'border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--fg)]'
 						}`}
 					>
@@ -424,3 +415,524 @@
 		{/if}
 	</div>
 {/if}
+
+<style>
+	.topbar {
+		position: relative;
+		z-index: 40;
+		background-color: var(--topbar-bg);
+		color: var(--topbar-fg);
+	}
+
+	.topbar-inner {
+		display: flex;
+		align-items: center;
+		gap: clamp(20px, 3vw, 42px);
+		min-height: 76px;
+		padding: 0 clamp(20px, 2.4vw, 34px);
+	}
+
+	.brand {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 9px;
+		min-width: 192px;
+		flex-shrink: 0;
+		color: var(--topbar-fg);
+		text-decoration: none;
+	}
+
+	.brand-name {
+		font-family: var(--font-display);
+		font-size: 25px;
+		font-weight: 560;
+		letter-spacing: -0.02em;
+		line-height: 1;
+	}
+
+	.brand-year {
+		font-family: var(--font-mono);
+		font-size: 9px;
+		letter-spacing: 0.08em;
+		color: var(--topbar-soft);
+	}
+
+	.primary-nav {
+		display: flex;
+		align-items: center;
+		gap: clamp(14px, 2.2vw, 28px);
+		min-width: 0;
+	}
+
+	.primary-nav a,
+	.nav-menu-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 44px;
+		padding: 0.6rem 0;
+		border: 0;
+		background: transparent;
+		color: var(--topbar-muted);
+		font-family: var(--font-sans);
+		font-size: 13.5px;
+		font-weight: 400;
+		line-height: 1.2;
+		text-decoration: none;
+		white-space: nowrap;
+		cursor: pointer;
+		transition: color var(--dur-fast) var(--ease-out);
+	}
+
+	.primary-nav a:hover,
+	.nav-menu-btn:hover,
+	.primary-nav a:focus-visible,
+	.nav-menu-btn:focus-visible {
+		color: var(--topbar-fg);
+	}
+
+	.primary-nav a.active,
+	.nav-menu-btn.active {
+		color: var(--topbar-fg);
+		font-weight: 600;
+	}
+
+	.primary-nav a:focus-visible,
+	.nav-menu-btn:focus-visible {
+		outline: 2px solid var(--topbar-fg);
+		outline-offset: 4px;
+	}
+
+	.hud {
+		margin-left: auto;
+		display: flex;
+		align-items: center;
+		gap: clamp(6px, 1.4vw, 22px);
+		min-width: 0;
+	}
+
+	.hud-level {
+		display: flex;
+		flex-direction: column;
+		line-height: 1.2;
+		white-space: nowrap;
+	}
+
+	.hud-level small {
+		font-family: var(--font-mono);
+		font-size: 8.5px;
+		letter-spacing: 0.05em;
+		color: var(--topbar-muted);
+	}
+
+	.hud-level b {
+		font-family: var(--font-display);
+		font-weight: 500;
+		font-size: 16px;
+		letter-spacing: -0.01em;
+		color: var(--topbar-fg);
+	}
+
+	.hud-level b i {
+		font-style: normal;
+		font-family: var(--font-sans);
+		font-size: 11px;
+		font-weight: 500;
+		color: var(--topbar-soft);
+		margin-left: 5px;
+	}
+
+	.hud-xp {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 128px;
+	}
+
+	.hud-xp > span {
+		display: flex;
+		justify-content: space-between;
+		font-family: var(--font-mono);
+		font-size: 8.5px;
+		letter-spacing: 0.02em;
+		color: var(--topbar-soft);
+	}
+
+	.hud-xp > span i {
+		font-style: normal;
+	}
+
+	.hud-xp-track {
+		height: 3px;
+		width: 128px;
+		background-color: var(--topbar-track);
+		overflow: hidden;
+	}
+
+	.hud-xp-track b {
+		display: block;
+		height: 100%;
+		width: 100%;
+		background-color: var(--topbar-track-fill);
+		transform-origin: left center;
+		transition: transform var(--dur-base) var(--ease-out);
+	}
+
+	.topbar-timer {
+		display: flex;
+		align-items: center;
+	}
+
+	.icon-btn {
+		display: inline-grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex-shrink: 0;
+		border: 0;
+		background: transparent;
+		color: var(--topbar-soft);
+		cursor: pointer;
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out);
+	}
+
+	.icon-btn:hover {
+		background-color: rgba(255, 255, 255, 0.07);
+		color: var(--topbar-fg);
+	}
+
+	.icon-btn:focus-visible {
+		outline: 2px solid var(--topbar-fg);
+		outline-offset: -2px;
+	}
+
+	.avatar {
+		display: inline-grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex-shrink: 0;
+		text-decoration: none;
+	}
+
+	.avatar span {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		border: 1px solid var(--topbar-avatar-border);
+		font-family: var(--font-display);
+		font-size: 13px;
+		letter-spacing: 0.01em;
+		color: var(--topbar-soft);
+		transition:
+			border-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out);
+	}
+
+	.avatar:hover span {
+		border-color: var(--topbar-fg);
+		color: var(--topbar-fg);
+	}
+
+	.avatar:focus-visible {
+		outline: 2px solid var(--topbar-fg);
+		outline-offset: -2px;
+	}
+
+	.menu-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 30;
+		cursor: default;
+		background: transparent;
+		border: 0;
+	}
+
+	.werkstatt-panel {
+		position: absolute;
+		top: 100%;
+		right: 0;
+		left: 0;
+		z-index: 50;
+		background-color: var(--surface);
+		color: var(--fg);
+		border-bottom: 1px solid var(--border-strong);
+		padding: 22px var(--pad-x) 20px;
+		box-shadow: var(--shadow-floating);
+	}
+
+	.werkstatt-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 14px;
+	}
+
+	.werkstatt-kicker {
+		font-family: var(--font-mono);
+		font-size: 10px;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--accent-2);
+		margin: 0;
+	}
+
+	.werkstatt-lede {
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: 16px;
+		color: var(--fg-secondary);
+		margin: 2px 0 0;
+	}
+
+	.werkstatt-close {
+		display: inline-grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex-shrink: 0;
+		border: 0;
+		background: transparent;
+		color: var(--fg-secondary);
+		cursor: pointer;
+	}
+
+	.werkstatt-close:hover {
+		background-color: var(--surface-sunken);
+		color: var(--fg);
+	}
+
+	.werkstatt-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		border-top: 1px solid var(--border);
+	}
+
+	.werkstatt-item {
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+		min-height: 72px;
+		padding: 14px 16px 12px 0;
+		color: var(--fg);
+		text-decoration: none;
+		border-bottom: 1px solid var(--border);
+		transition: background-color var(--dur-fast) var(--ease-out);
+	}
+
+	.werkstatt-item:hover {
+		background-color: var(--surface-sunken);
+	}
+
+	.werkstatt-item.active .werkstatt-item-top span {
+		text-decoration: underline;
+		text-decoration-color: var(--accent-2);
+		text-underline-offset: 4px;
+	}
+
+	.werkstatt-item-top {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-family: var(--font-display);
+		font-size: 22px;
+		font-weight: 540;
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+	}
+
+	.werkstatt-item-top :global(svg) {
+		color: var(--accent-2);
+		flex-shrink: 0;
+	}
+
+	.werkstatt-note {
+		font-size: 12px;
+		color: var(--fg-secondary);
+	}
+
+	.werkstatt-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 16px;
+		padding: 12px 0 4px;
+	}
+
+	.werkstatt-tabs-label {
+		font-family: var(--font-mono);
+		font-size: 9.5px;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: var(--fg-secondary);
+		margin-right: 4px;
+	}
+
+	.werkstatt-tabs a {
+		font-size: 12px;
+		color: var(--fg-secondary);
+		text-decoration: none;
+		transition: color var(--dur-fast) var(--ease-out);
+	}
+
+	.werkstatt-tabs a:hover {
+		color: var(--fg);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.werkstatt-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px 18px;
+		margin-top: 10px;
+		padding-top: 12px;
+		border-top: 1px solid var(--border);
+		font-size: 12px;
+	}
+
+	.werkstatt-foot > a {
+		color: var(--fg-secondary);
+		text-decoration: none;
+	}
+
+	.werkstatt-foot > a:hover {
+		color: var(--fg);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.werkstatt-timer {
+		display: none;
+		align-items: center;
+		gap: 10px;
+		font-size: 12px;
+		color: var(--fg-secondary);
+	}
+
+	.app-main.has-player {
+		padding-bottom: calc(var(--player-bar-h) + 1.5rem);
+	}
+
+	@media (max-width: 1320px) {
+		.brand {
+			min-width: 0;
+		}
+
+		.topbar-inner {
+			gap: 20px;
+		}
+
+		.hud-level {
+			display: none;
+		}
+
+		.hud {
+			gap: 10px;
+		}
+	}
+
+	@media (max-width: 900px) {
+		.topbar-timer {
+			display: none;
+		}
+
+		.topbar-inner {
+			flex-wrap: wrap;
+			gap: 0 10px;
+			min-height: 0;
+			padding: 6px 14px 0;
+			padding-top: calc(6px + env(safe-area-inset-top));
+		}
+
+		.brand {
+			order: 1;
+			min-height: 44px;
+			align-items: center;
+		}
+
+		.brand-name {
+			font-size: 21px;
+		}
+
+		.brand-year {
+			display: none;
+		}
+
+		.hud {
+			order: 2;
+			gap: 2px;
+		}
+
+		.hud-xp {
+			min-width: 68px;
+			width: 68px;
+			margin-right: 4px;
+		}
+
+		.hud-xp > span {
+			font-size: 7.5px;
+		}
+
+		.hud-xp-track {
+			width: 68px;
+		}
+
+		.icon-btn {
+			width: 44px;
+			height: 44px;
+		}
+
+		.primary-nav {
+			order: 3;
+			flex-basis: 100%;
+			width: 100%;
+			gap: clamp(8px, 3.4vw, 16px);
+			padding-bottom: 2px;
+		}
+
+		.primary-nav a,
+		.nav-menu-btn {
+			font-size: 13px;
+			padding: 0.35rem 0;
+		}
+
+		.werkstatt-panel {
+			padding: 16px 14px 14px;
+			box-shadow: none;
+		}
+
+		.werkstatt-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			column-gap: 14px;
+		}
+
+		.werkstatt-item {
+			padding: 12px 8px 10px 0;
+			min-height: 64px;
+		}
+
+		.werkstatt-item-top {
+			font-size: 19px;
+		}
+
+		.werkstatt-note {
+			font-size: 11px;
+		}
+
+		.werkstatt-timer {
+			display: flex;
+		}
+
+		.app-main.has-player {
+			padding-bottom: calc(var(--player-bar-h) + 0.75rem + env(safe-area-inset-bottom));
+		}
+	}
+</style>

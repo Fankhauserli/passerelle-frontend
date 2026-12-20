@@ -16,74 +16,56 @@
 	const allVisible = $derived(visibleCount >= steps.length);
 </script>
 
-<article class="my-6 border border-[var(--border-strong)] bg-[var(--surface-elevated)]">
-	<header
-		class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5"
-	>
-		<div class="flex items-center gap-2">
-			<span
-				class="font-data rounded-[2px] bg-[var(--subject-chem)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--solid-fg)]"
-			>
-				Beispiel
-			</span>
-			<h4 class="font-editorial text-base font-semibold text-[var(--fg)]">{title}</h4>
+<article class="worked-example">
+	<header class="worked-head">
+		<div>
+			<div class="worked-kicker">MUSTERBEISPIEL · SCHRITT FÜR SCHRITT</div>
+			<h4><MarkdownView markdown={title} inline variant="faden" /></h4>
 		</div>
-		<span class="font-data text-[11px] text-[var(--fg-muted)]">
-			{visibleCount} / {steps.length} Schritte
-		</span>
+		<span class="worked-count">{visibleCount} / {steps.length} SCHRITTE</span>
 	</header>
 
 	{#if prompt_md}
-		<div class="border-b border-[var(--border)] px-4 py-3 text-sm">
-			<MarkdownView markdown={prompt_md} compact />
+		<div class="worked-prompt">
+			<MarkdownView markdown={prompt_md} compact variant="faden" />
 		</div>
 	{/if}
 
 	{#if visibleCount > 0}
-		<ol class="divide-y divide-[var(--border)] px-4">
+		<ol class="worked-steps">
 			{#each steps.slice(0, visibleCount) as step, idx (`step-${idx}`)}
-				<li class="grid grid-cols-[28px_1fr] gap-2.5 py-3 text-sm">
-					<span
-						class="font-data flex h-6 w-6 items-center justify-center rounded-[2px] bg-[var(--surface-sunken)] text-[11px] font-semibold text-[var(--fg)]"
-					>
-						{idx + 1}
-					</span>
-					<div class="min-w-0">
-						<MarkdownView markdown={step} compact />
+				<li class="worked-step">
+					<span class="worked-step-num">{String(idx + 1).padStart(2, '0')}</span>
+					<div>
+						<MarkdownView markdown={step} compact variant="faden" />
 					</div>
 				</li>
 			{/each}
 		</ol>
 	{/if}
 
-	<footer
-		class="flex flex-wrap items-center gap-2 border-t border-[var(--border)] bg-[var(--surface)]/50 px-4 py-2.5"
-	>
+	<footer class="worked-foot">
 		{#if !allVisible}
 			<button
 				type="button"
-				class="btn btn-primary min-h-[44px] text-xs md:min-h-[34px]"
+				class="faden-btn faden-btn-primary faden-btn-sm"
 				onclick={() => (visibleCount = Math.min(steps.length, visibleCount + 1))}
 			>
-				<ChevronRight size={14} strokeWidth={2} />
+				<ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
 				{visibleCount === 0 ? 'Ersten Schritt zeigen' : 'Nächster Schritt'}
 			</button>
 			{#if steps.length > 1}
 				<button
 					type="button"
-					class="btn btn-secondary min-h-[44px] text-xs md:min-h-[34px]"
+					class="faden-btn faden-btn-sm"
 					onclick={() => (visibleCount = steps.length)}
 				>
-					<Eye size={14} strokeWidth={1.7} /> Alle zeigen
+					<Eye size={14} strokeWidth={1.7} aria-hidden="true" /> Alle zeigen
 				</button>
 			{/if}
 		{:else}
-			<button
-				type="button"
-				class="btn btn-secondary min-h-[44px] text-xs md:min-h-[34px]"
-				onclick={() => (visibleCount = 0)}
-			>
-				<EyeOff size={14} strokeWidth={1.7} /> Schritte verbergen
+			<button type="button" class="faden-btn faden-btn-sm" onclick={() => (visibleCount = 0)}>
+				<EyeOff size={14} strokeWidth={1.7} aria-hidden="true" /> Schritte verbergen
 			</button>
 		{/if}
 	</footer>

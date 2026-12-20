@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Passerelle 2027">
-  <rect width="64" height="64" fill="#EDF0EE" />
-  <rect x="10" y="10" width="44" height="44" fill="none" stroke="#0F1518" stroke-width="3" />
-  <rect x="16" y="16" width="10" height="32" fill="#C4161C" />
-  <rect x="32" y="16" width="16" height="8" fill="#0F1518" />
-  <rect x="32" y="28" width="12" height="8" fill="#0F1518" />
-  <rect x="32" y="40" width="6" height="8" fill="#C4161C" />
+  <rect width="64" height="64" fill="#0E2D2B" />
+  <path d="M20 48V16h11.2c7.3 0 11.6 3.8 11.6 10 0 6.3-4.3 10.1-11.6 10.1H27V48h-7Zm7-17.4h3.8c3.1 0 4.8-1.6 4.8-4.5 0-2.8-1.7-4.4-4.8-4.4H27v8.9Z" fill="#F1F0E4" />
+  <rect x="42" y="16" width="3" height="32" fill="#9FC9B8" />
 </svg>

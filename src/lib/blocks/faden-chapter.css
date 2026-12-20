@@ -1,0 +1,3453 @@
+/*
+ * Passerelle 2027 — "Der Faden" · Kapitel & Rich Content
+ * Editorial, full-bleed chapter reader: paper main column + sticky fog rail.
+ * Colours intentionally come ONLY from shared tokens (see layout.css).
+ */
+
+.faden-chapter {
+	--faden-serif: 'Newsreader Variable', 'Newsreader', Georgia, 'Times New Roman', serif;
+	--faden-sans:
+		var(--font-sans, 'Public Sans Variable'), 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+	--faden-mono:
+		var(--font-mono, 'JetBrains Mono Variable'), 'JetBrains Mono', ui-monospace, monospace;
+	background-color: var(--surface);
+	color: var(--fg);
+	font-family: var(--faden-sans);
+	font-size: 15px;
+	line-height: 1.55;
+	min-height: 100vh;
+	overflow-x: clip;
+}
+
+.faden-chapter *,
+.faden-chapter *::before,
+.faden-chapter *::after {
+	box-sizing: border-box;
+}
+
+.faden-chapter :where(a) {
+	color: inherit;
+}
+
+.faden-chapter :focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* ── Layout: full-bleed paper + fog rail ───────────────────────────── */
+.faden-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(330px, 31vw);
+	min-height: calc(100vh - 76px);
+	width: 100%;
+}
+
+.faden-main {
+	background-color: var(--surface);
+	min-width: 0;
+	padding: clamp(22px, 3.1vw, 46px) clamp(20px, 4vw, 64px) clamp(48px, 6vw, 80px);
+}
+
+.faden-main-inner {
+	width: 100%;
+	max-width: 1040px;
+	margin: 0;
+	min-width: 0;
+}
+
+.faden-chapter.is-focus .faden-layout {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.faden-chapter.is-focus .faden-rail-cell {
+	display: none;
+}
+
+.faden-chapter.is-focus .faden-main-inner {
+	max-width: 780px;
+	margin-inline: auto;
+}
+
+.faden-rail-cell {
+	background-color: var(--bg);
+	min-width: 0;
+}
+
+.faden-rail {
+	position: sticky;
+	top: 0;
+	min-height: calc(100vh - 76px);
+	max-height: calc(100vh - 76px);
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	display: flex;
+	flex-direction: column;
+	gap: clamp(20px, 2.8vh, 30px);
+	padding: clamp(26px, 3.1vw, 40px) clamp(22px, 2.8vw, 46px) 28px;
+}
+
+/* ── Loading / error ───────────────────────────────────────────────── */
+.faden-loading {
+	padding-top: 8px;
+}
+
+.faden-skeleton {
+	background-color: var(--surface-sunken);
+	animation: fadenPulse 1.6s ease-in-out infinite;
+}
+
+.faden-skeleton.is-fog {
+	background-color: var(--border);
+}
+
+@keyframes fadenPulse {
+	0%,
+	100% {
+		opacity: 0.65;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+
+.faden-error {
+	background-color: var(--surface-sunken);
+	padding: clamp(20px, 3vw, 32px);
+	max-width: 620px;
+}
+
+.faden-error h1 {
+	font-family: var(--faden-serif);
+	font-size: clamp(1.6rem, 3vw, 2.2rem);
+	font-weight: 540;
+	letter-spacing: -0.025em;
+	margin: 0 0 8px;
+	color: var(--fg);
+}
+
+.faden-error p {
+	margin: 0 0 16px;
+	color: var(--fg-secondary);
+	font-size: 0.92rem;
+}
+
+/* ── Shared small typography ───────────────────────────────────────── */
+.faden-chapter .faden-mono,
+.faden-chapter .faden-kicker,
+.faden-chapter .plate-kicker,
+.faden-chapter .plate-meta {
+	font-family: var(--faden-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+/* ── Header ────────────────────────────────────────────────────────── */
+.faden-crumb {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 8px;
+	font-family: var(--faden-mono);
+	font-size: 10px;
+	letter-spacing: 0.02em;
+	color: var(--fg-muted);
+	margin-bottom: clamp(18px, 2.4vw, 26px);
+}
+
+.faden-crumb a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 24px;
+	color: var(--fg-muted);
+	text-decoration: none;
+}
+
+.faden-crumb a:hover {
+	color: var(--fg);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.faden-crumb .crumb-strong {
+	color: var(--accent);
+	font-weight: 500;
+}
+
+.faden-crumb .crumb-sep {
+	color: var(--border-strong);
+	user-select: none;
+}
+
+.faden-header {
+	margin-bottom: clamp(22px, 3vw, 32px);
+}
+
+.faden-kicker {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 8px;
+	font-size: 10px;
+	letter-spacing: 0.04em;
+	color: var(--accent-2, var(--accent));
+	margin-bottom: 10px;
+}
+
+.faden-kicker .kicker-sep {
+	color: var(--border-strong);
+}
+
+.faden-title {
+	font-family: var(--faden-serif);
+	font-weight: 540;
+	font-size: clamp(2.5rem, 5.4vw, 4.75rem);
+	line-height: 0.98;
+	letter-spacing: -0.038em;
+	color: var(--fg);
+	margin: 0 0 16px;
+	max-width: 22ch;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+}
+
+.faden-lede {
+	font-family: var(--faden-serif);
+	font-weight: 400;
+	font-size: clamp(1.12rem, 1.6vw, 1.32rem);
+	line-height: 1.38;
+	color: var(--fg-secondary);
+	max-width: 54ch;
+	margin: 0 0 14px;
+}
+
+.faden-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 0;
+	font-family: var(--faden-mono);
+	font-size: 10px;
+	color: var(--fg-muted);
+	letter-spacing: 0.01em;
+}
+
+.faden-meta b {
+	color: var(--fg);
+	font-weight: 500;
+}
+
+.faden-meta .meta-sep {
+	margin: 0 7px;
+	color: var(--border-strong);
+}
+
+.faden-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 12px;
+}
+
+.faden-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-family: var(--faden-mono);
+	font-size: 9.5px;
+	letter-spacing: 0.03em;
+	color: var(--fg-secondary);
+	background-color: var(--surface-sunken);
+	padding: 4px 8px;
+}
+
+.faden-tag.is-accent {
+	color: var(--accent-2, var(--accent));
+}
+
+/* Status + reading tools */
+.faden-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 18px;
+	margin-top: 22px;
+}
+
+.faden-status {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 10px;
+}
+
+.faden-status-label {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+}
+
+.faden-status-group {
+	display: inline-flex;
+	flex-wrap: wrap;
+	background-color: var(--surface-sunken);
+	padding: 2px;
+	gap: 2px;
+}
+
+.faden-status-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	min-height: 36px;
+	padding: 0 11px;
+	border: 0;
+	background: transparent;
+	color: var(--fg-secondary);
+	font-family: var(--faden-sans);
+	font-size: 12px;
+	font-weight: 500;
+	cursor: pointer;
+	white-space: nowrap;
+	transition:
+		background-color 140ms ease,
+		color 140ms ease;
+}
+
+.faden-status-btn:hover {
+	color: var(--fg);
+}
+
+.faden-status-btn.is-active {
+	background-color: var(--accent);
+	color: var(--accent-fg);
+	font-weight: 600;
+}
+
+.faden-status-btn.is-mastered.is-active {
+	background-color: var(--accent-2, var(--accent));
+}
+
+.faden-status-btn .short {
+	display: none;
+}
+
+.faden-tools {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.faden-tool-group {
+	display: inline-flex;
+	align-items: center;
+	background-color: var(--surface-sunken);
+	padding: 2px;
+	gap: 2px;
+}
+
+.faden-tool-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 36px;
+	min-width: 36px;
+	padding: 0 10px;
+	border: 0;
+	background: transparent;
+	color: var(--fg-secondary);
+	font-family: var(--faden-mono);
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	cursor: pointer;
+	transition:
+		background-color 140ms ease,
+		color 140ms ease;
+}
+
+.faden-tool-btn:hover {
+	color: var(--fg);
+}
+
+.faden-tool-btn.is-active {
+	background-color: var(--accent);
+	color: var(--accent-fg);
+}
+
+.faden-tool-btn.is-text {
+	font-family: var(--faden-sans);
+	font-size: 12px;
+	font-weight: 500;
+	text-transform: none;
+	padding: 0 12px;
+}
+
+.faden-tool-btn.is-open {
+	background-color: var(--accent-soft);
+	color: var(--accent);
+}
+
+.faden-tool-timer {
+	display: inline-flex;
+}
+
+.faden-sketch-panel {
+	margin-top: 16px;
+}
+
+/* Offline notice */
+.faden-offline {
+	margin: 0 0 20px;
+	padding: 10px 14px;
+	background-color: var(--surface-sunken);
+	color: var(--fg-secondary);
+	font-size: 12.5px;
+}
+
+/* Podcast + GIBB context */
+.faden-audio {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 16px;
+}
+
+.faden-audio-label {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+	margin-right: 4px;
+}
+
+.faden-audio-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	min-height: 44px;
+	max-width: 100%;
+	padding: 7px 14px 7px 8px;
+	border: 0;
+	background-color: var(--surface-sunken);
+	color: var(--fg);
+	text-align: left;
+	cursor: pointer;
+	transition: background-color 140ms ease;
+}
+
+.faden-audio-btn:hover,
+.faden-audio-btn.is-playing {
+	background-color: var(--accent-soft);
+}
+
+.faden-audio-play {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	flex-shrink: 0;
+	border-radius: 999px;
+	background-color: var(--accent);
+	color: var(--accent-fg);
+}
+
+.faden-audio-btn.is-playing .faden-audio-play {
+	background-color: var(--accent-2, var(--accent));
+}
+
+.faden-audio-code {
+	font-family: var(--faden-mono);
+	font-size: 10px;
+	font-weight: 600;
+	color: var(--accent-2, var(--accent));
+	flex-shrink: 0;
+}
+
+.faden-audio-title {
+	font-size: 13px;
+	font-weight: 500;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+.faden-gibb {
+	margin: 0 0 26px;
+	background-color: var(--surface-sunken);
+}
+
+.faden-gibb > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 44px;
+	padding: 10px 16px;
+	list-style: none;
+	cursor: pointer;
+	font-family: var(--faden-mono);
+	font-size: 9.5px;
+	letter-spacing: 0.04em;
+	color: var(--accent-2, var(--accent));
+	user-select: none;
+}
+
+.faden-gibb > summary::-webkit-details-marker {
+	display: none;
+}
+
+.faden-gibb > summary .gibb-toggle {
+	color: var(--fg-muted);
+}
+
+.faden-gibb[open] > summary .gibb-open {
+	display: none;
+}
+
+.faden-gibb:not([open]) > summary .gibb-close {
+	display: none;
+}
+
+.faden-gibb-body {
+	padding: 0 16px 14px;
+}
+
+/* ── Rich material: hero figure plate ──────────────────────────────── */
+.faden-hero-figure {
+	display: grid;
+	grid-template-columns: minmax(220px, 0.92fr) minmax(230px, 1.08fr);
+	gap: clamp(18px, 2.6vw, 30px);
+	align-items: center;
+	background-color: var(--surface-sunken);
+	padding: 16px 18px;
+	margin: 0 0 clamp(28px, 3.4vw, 38px);
+	width: 100%;
+}
+
+.faden-hero-media {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background-color: var(--surface-elevated);
+	cursor: zoom-in;
+	overflow: hidden;
+}
+
+.faden-hero-media img {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 420px;
+	object-fit: contain;
+}
+
+.faden-hero-caption {
+	min-width: 0;
+}
+
+.faden-hero-caption .plate-kicker {
+	font-size: 9px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+	margin-bottom: 7px;
+}
+
+.faden-hero-caption h2 {
+	font-family: var(--faden-serif);
+	font-weight: 540;
+	font-size: clamp(1.35rem, 2.1vw, 1.7rem);
+	line-height: 1.14;
+	letter-spacing: -0.02em;
+	color: var(--fg);
+	margin: 0 0 8px;
+}
+
+.faden-hero-caption p {
+	font-size: 13px;
+	line-height: 1.6;
+	color: var(--fg-secondary);
+	margin: 0 0 14px;
+	max-width: 44ch;
+}
+
+.faden-zoom-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-family: var(--faden-mono);
+	font-size: 9.5px;
+	letter-spacing: 0.03em;
+	color: var(--accent-2, var(--accent));
+}
+
+/* Figure strips inside reading flow */
+.faden-figure-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	margin: 0 0 clamp(26px, 3vw, 34px);
+}
+
+.faden-figure-grid > * {
+	min-width: 0;
+}
+
+/* Plate shared */
+.faden-chapter .faden-plate,
+.faden-chapter .figure-plate,
+.faden-chapter .mermaid-plate {
+	background-color: var(--surface-sunken);
+	margin: 0 0 clamp(26px, 3vw, 34px);
+	padding: 16px 18px;
+}
+
+.faden-chapter .figure-plate.is-grid {
+	margin: 0;
+	padding: 12px;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+}
+
+.faden-chapter .figure-plate.is-grid .figure-media {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.faden-chapter .figure-plate.is-grid .figure-media img {
+	max-height: 260px;
+}
+
+.faden-chapter .figure-plate-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 4px 12px;
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+	margin-bottom: 10px;
+}
+
+.faden-chapter .figure-media {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background-color: var(--surface-elevated);
+	cursor: zoom-in;
+	overflow: hidden;
+	position: relative;
+}
+
+.faden-chapter .figure-media img {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 460px;
+	object-fit: contain;
+	margin: 0 auto;
+}
+
+.faden-chapter .figure-caption {
+	margin-top: 10px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 4px 12px;
+	font-size: 12.5px;
+	line-height: 1.5;
+	color: var(--fg-secondary);
+}
+
+.faden-chapter .figure-caption .fig-num {
+	font-family: var(--faden-mono);
+	font-size: 9.5px;
+	font-weight: 500;
+	color: var(--fg);
+	margin-right: 6px;
+}
+
+[data-theme='dark'] .faden-chapter .faden-diagram-img {
+	/* Keeps diagram hues while adapting light paper grounds to the dark plate */
+	filter: invert(0.89) hue-rotate(180deg) brightness(0.95) contrast(0.98) saturate(1.08);
+}
+
+/* ── Subject visual plate (Fachtafel) ──────────────────────────────── */
+.sv-plate {
+	background-color: var(--surface-sunken);
+	padding: clamp(16px, 2vw, 20px);
+	margin: 0 0 clamp(28px, 3.4vw, 38px);
+}
+
+.sv-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 4px 12px;
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+	margin-bottom: 14px;
+}
+
+.sv-head .sv-accent {
+	color: var(--accent-2, var(--accent));
+}
+
+.sv-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+	gap: clamp(18px, 3vw, 34px);
+	align-items: center;
+}
+
+.sv-art {
+	min-width: 0;
+}
+
+.sv-art svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 330px;
+}
+
+.sv-caption {
+	min-width: 0;
+}
+
+.sv-caption h3 {
+	font-family: var(--faden-serif);
+	font-weight: 540;
+	font-size: clamp(1.35rem, 2vw, 1.68rem);
+	line-height: 1.12;
+	letter-spacing: -0.024em;
+	color: var(--fg);
+	margin: 0 0 8px;
+}
+
+.sv-caption p {
+	font-size: 13px;
+	line-height: 1.58;
+	color: var(--fg-secondary);
+	margin: 0 0 14px;
+	max-width: 46ch;
+}
+
+.sv-legend {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+}
+
+.sv-legend-row {
+	display: grid;
+	grid-template-columns: minmax(88px, max-content) minmax(0, 1fr);
+	gap: 12px;
+	align-items: baseline;
+}
+
+.sv-legend dt {
+	font-family: var(--faden-serif);
+	font-weight: 560;
+	font-size: 0.95rem;
+	color: var(--fg);
+	margin: 0;
+}
+
+.sv-legend dd {
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--fg-muted);
+	overflow-wrap: anywhere;
+}
+
+/* Subject SVG primitives (theme-aware via CSS variables) */
+.sv-svg {
+	color: var(--fg);
+	overflow: visible;
+}
+
+.sv-grid {
+	stroke: var(--border);
+	stroke-width: 0.8;
+	fill: none;
+}
+
+.sv-axis {
+	stroke: var(--border-strong);
+	stroke-width: 1.2;
+	fill: none;
+}
+
+.sv-ink {
+	stroke: var(--fg);
+	stroke-width: 1.8;
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.sv-ink-thin {
+	stroke: var(--fg-secondary);
+	stroke-width: 1.2;
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.sv-accent-line {
+	stroke: var(--accent-2, var(--accent));
+	stroke-width: 2;
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.sv-accent-line-thin {
+	stroke: var(--accent-2, var(--accent));
+	stroke-width: 1.3;
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.sv-accent-fill {
+	fill: var(--accent-2, var(--accent));
+}
+
+.sv-accent-wash {
+	fill: var(--accent-2, var(--accent));
+	fill-opacity: 0.16;
+}
+
+.sv-ink-fill {
+	fill: var(--fg);
+}
+
+.sv-muted-fill {
+	fill: var(--fg-muted);
+}
+
+.sv-sheet-fill {
+	fill: var(--surface-elevated);
+}
+
+.sv-sunken-fill {
+	fill: var(--surface);
+}
+
+.sv-dash {
+	stroke-dasharray: 4 4;
+}
+
+.sv-label {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.03em;
+	fill: var(--fg-muted);
+}
+
+.sv-serif {
+	font-family: var(--faden-serif);
+	font-size: 13px;
+	font-style: italic;
+	fill: var(--fg);
+}
+
+.sv-serif-strong {
+	font-family: var(--faden-serif);
+	font-size: 14px;
+	font-weight: 560;
+	fill: var(--fg);
+}
+
+.sv-area {
+	fill: var(--accent-2, var(--accent));
+	fill-opacity: 0.2;
+	stroke: var(--accent-2, var(--accent));
+	stroke-width: 1.4;
+	stroke-linejoin: round;
+}
+
+.sv-data-bar {
+	fill: var(--accent-2, var(--accent));
+	fill-opacity: 0.24;
+	stroke: var(--accent-2, var(--accent));
+	stroke-width: 1;
+}
+
+.sv-shape {
+	fill: var(--surface);
+	stroke: var(--fg);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.sv-charge-pos {
+	fill: var(--accent-soft);
+	stroke: var(--accent-2, var(--accent));
+	stroke-width: 1.6;
+}
+
+.sv-charge-neg {
+	fill: var(--surface-elevated);
+	stroke: var(--fg-secondary);
+	stroke-width: 1.6;
+}
+
+.sv-nucleus {
+	fill: var(--accent-2, var(--accent));
+	stroke: var(--fg);
+	stroke-width: 1.2;
+}
+
+/* HTML-based subject diagrams */
+.sv-chronology {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px;
+	background-color: var(--surface-elevated);
+}
+
+.sv-chrono-item {
+	background-color: var(--surface-elevated);
+	padding: 12px 14px;
+	min-width: 0;
+}
+
+.sv-chrono-item:nth-child(4n + 1),
+.sv-chrono-item:nth-child(4n) {
+	background-color: var(--surface);
+}
+
+.sv-chrono-period {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	font-weight: 500;
+	letter-spacing: 0.03em;
+	color: var(--accent-2, var(--accent));
+	margin-bottom: 3px;
+}
+
+.sv-chrono-title {
+	font-family: var(--faden-serif);
+	font-size: 1rem;
+	font-weight: 540;
+	line-height: 1.16;
+	color: var(--fg);
+}
+
+.sv-flow {
+	display: grid;
+	gap: 2px;
+	background-color: var(--surface-elevated);
+}
+
+.sv-flow-row {
+	display: grid;
+	grid-template-columns: 34px minmax(0, 0.72fr) minmax(0, 1.28fr);
+	gap: 10px;
+	align-items: baseline;
+	padding: 10px 12px;
+	background-color: var(--surface-elevated);
+}
+
+.sv-flow-row:nth-child(even) {
+	background-color: var(--surface);
+}
+
+.sv-flow-num {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	color: var(--accent-2, var(--accent));
+}
+
+.sv-flow-term {
+	font-family: var(--faden-serif);
+	font-size: 1rem;
+	font-weight: 560;
+	color: var(--fg);
+}
+
+.sv-flow-text {
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--fg-secondary);
+}
+
+.sv-grid-matrix {
+	display: grid;
+	grid-template-columns: 0.8fr repeat(3, minmax(0, 1fr));
+	background-color: var(--surface-elevated);
+	gap: 1px;
+}
+
+.sv-grid-matrix > * {
+	padding: 9px 10px;
+	background-color: var(--surface-elevated);
+	min-width: 0;
+}
+
+.sv-matrix-head {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+	background-color: var(--surface) !important;
+}
+
+.sv-matrix-row-head {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	font-weight: 500;
+	color: var(--accent-2, var(--accent));
+	background-color: var(--surface) !important;
+}
+
+.sv-matrix-cell {
+	font-family: var(--faden-serif);
+	font-size: 0.92rem;
+	font-style: italic;
+	color: var(--fg);
+}
+
+.sv-layers {
+	display: grid;
+	gap: 2px;
+	background-color: var(--surface-elevated);
+}
+
+.sv-layer {
+	padding: 12px 14px;
+	background-color: var(--surface-elevated);
+}
+
+.sv-layer:nth-child(even) {
+	background-color: var(--surface);
+}
+
+.sv-layer b {
+	display: block;
+	font-family: var(--faden-serif);
+	font-size: 1.02rem;
+	font-weight: 560;
+	line-height: 1.15;
+	color: var(--fg);
+	margin-bottom: 3px;
+}
+
+.sv-layer span {
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--fg-secondary);
+}
+
+.sv-steps {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 2px;
+	align-items: end;
+	background-color: var(--surface-elevated);
+}
+
+.sv-step {
+	background-color: var(--surface-elevated);
+	padding: 10px 9px;
+	min-width: 0;
+}
+
+.sv-step:nth-child(even) {
+	background-color: var(--surface);
+}
+
+.sv-step.is-peak {
+	background-color: var(--accent-soft);
+}
+
+.sv-step small {
+	display: block;
+	font-family: var(--faden-mono);
+	font-size: 8px;
+	color: var(--fg-muted);
+	margin-bottom: 4px;
+}
+
+.sv-step b {
+	display: block;
+	font-family: var(--faden-serif);
+	font-size: 0.95rem;
+	font-weight: 540;
+	line-height: 1.12;
+	color: var(--fg);
+}
+
+.sv-timebar {
+	display: flex;
+	gap: 2px;
+	background-color: var(--surface-elevated);
+	min-height: 150px;
+}
+
+.sv-timebar-seg {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 11px 10px;
+	background-color: var(--surface-elevated);
+	min-width: 0;
+}
+
+.sv-timebar-seg:nth-child(even) {
+	background-color: var(--surface);
+}
+
+.sv-timebar-seg small {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	color: var(--accent-2, var(--accent));
+}
+
+.sv-timebar-seg b {
+	font-family: var(--faden-serif);
+	font-size: 0.98rem;
+	font-weight: 540;
+	color: var(--fg);
+	line-height: 1.1;
+}
+
+.sv-timebar-seg span {
+	font-size: 11px;
+	line-height: 1.35;
+	color: var(--fg-secondary);
+}
+
+.sv-bars {
+	display: grid;
+	gap: 2px;
+	background-color: var(--surface-elevated);
+}
+
+.sv-bar-row {
+	display: grid;
+	grid-template-columns: 116px minmax(0, 1fr);
+	gap: 10px;
+	align-items: center;
+	padding: 9px 11px;
+	background-color: var(--surface-elevated);
+}
+
+.sv-bar-track {
+	display: flex;
+	gap: 2px;
+	align-items: center;
+	min-width: 0;
+}
+
+.sv-bar {
+	display: flex;
+	align-items: center;
+	height: 26px;
+	padding: 0 8px;
+	background-color: var(--accent-soft);
+	color: var(--fg);
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+}
+
+.sv-bar.is-long {
+	background-color: var(--accent-2, var(--accent));
+	color: var(--accent-fg);
+}
+
+.sv-triad {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 2px;
+	background-color: var(--surface-elevated);
+}
+
+.sv-triad-col {
+	background-color: var(--surface-elevated);
+	padding: 12px;
+	min-width: 0;
+}
+
+.sv-triad-col small {
+	display: block;
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	color: var(--accent-2, var(--accent));
+	margin-bottom: 5px;
+}
+
+.sv-triad-col b {
+	display: block;
+	font-family: var(--faden-serif);
+	font-size: 1rem;
+	font-weight: 560;
+	line-height: 1.15;
+	color: var(--fg);
+	margin-bottom: 4px;
+}
+
+.sv-triad-col span {
+	display: block;
+	font-size: 11.5px;
+	line-height: 1.42;
+	color: var(--fg-secondary);
+}
+
+/* ── Reading stages ────────────────────────────────────────────────── */
+.faden-stage {
+	scroll-margin-top: 96px;
+	margin-bottom: clamp(34px, 4.2vw, 48px);
+}
+
+.faden-stage:last-of-type {
+	margin-bottom: 28px;
+}
+
+.faden-stage-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 6px 16px;
+	margin-bottom: 6px;
+}
+
+.stage-kicker {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.05em;
+	color: var(--fg-muted);
+	margin-bottom: 5px;
+}
+
+.stage-kicker b {
+	color: var(--accent-2, var(--accent));
+	font-weight: 500;
+}
+
+.stage-title {
+	font-family: var(--faden-serif);
+	font-weight: 540;
+	font-size: clamp(1.6rem, 3vw, 2rem);
+	line-height: 1.12;
+	letter-spacing: -0.026em;
+	color: var(--fg);
+	margin: 0 0 14px;
+	overflow-wrap: anywhere;
+}
+
+.stage-title .faden-inline {
+	font-family: inherit;
+}
+
+.stage-lede {
+	font-family: var(--faden-serif);
+	font-size: 1.05rem;
+	line-height: 1.45;
+	color: var(--fg-secondary);
+	max-width: 60ch;
+	margin: 0 0 18px;
+}
+
+.stage-hint {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.03em;
+	color: var(--fg-muted);
+	margin: 0 0 14px;
+}
+
+.faden-link {
+	color: var(--accent-2, var(--accent));
+	font-size: 12.5px;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.faden-link:hover {
+	color: var(--fg);
+}
+
+/* ── Reading prose (MarkdownView variant="faden") ──────────────────── */
+.faden-chapter {
+	--faden-reading-size: 1.03rem;
+	--faden-reading-leading: 1.72;
+}
+
+.faden-chapter.reading-scale-s {
+	--faden-reading-size: 0.94rem;
+	--faden-reading-leading: 1.62;
+}
+
+.faden-chapter.reading-scale-m {
+	--faden-reading-size: 1.03rem;
+	--faden-reading-leading: 1.72;
+}
+
+.faden-chapter.reading-scale-l {
+	--faden-reading-size: 1.15rem;
+	--faden-reading-leading: 1.78;
+}
+
+.faden-chapter .faden-prose {
+	font-family: var(--faden-sans);
+	font-size: var(--faden-reading-size);
+	line-height: var(--faden-reading-leading);
+	color: var(--fg-secondary);
+	max-width: 68ch;
+	word-break: break-word;
+}
+
+.faden-chapter .faden-prose > *:first-child {
+	margin-top: 0;
+}
+
+.faden-chapter .faden-prose > *:last-child {
+	margin-bottom: 0;
+}
+
+.faden-chapter .faden-prose p {
+	margin: 0.72rem 0;
+}
+
+.faden-chapter .faden-prose em {
+	font-family: var(--faden-serif);
+	font-style: italic;
+	font-size: 1.04em;
+	color: var(--fg);
+}
+
+.faden-chapter .faden-prose strong {
+	font-weight: 620;
+	color: var(--fg);
+}
+
+.faden-chapter .faden-prose h1,
+.faden-chapter .faden-prose h2,
+.faden-chapter .faden-prose h3,
+.faden-chapter .faden-prose h4 {
+	font-family: var(--faden-serif);
+	color: var(--fg);
+	letter-spacing: -0.02em;
+	line-height: 1.18;
+	font-weight: 560;
+}
+
+.faden-chapter .faden-prose h1 {
+	font-size: 1.85rem;
+	margin: 1.8rem 0 0.7rem;
+}
+
+.faden-chapter .faden-prose h2 {
+	font-size: 1.5rem;
+	margin: 1.7rem 0 0.65rem;
+	padding-bottom: 0;
+	border-bottom: 0;
+}
+
+.faden-chapter .faden-prose h3 {
+	font-size: 1.24rem;
+	margin: 1.45rem 0 0.5rem;
+}
+
+.faden-chapter .faden-prose h4 {
+	font-family: var(--faden-sans);
+	font-size: 0.95rem;
+	font-weight: 650;
+	letter-spacing: 0;
+	margin: 1.1rem 0 0.35rem;
+}
+
+.faden-chapter .faden-prose ul,
+.faden-chapter .faden-prose ol {
+	margin: 0.7rem 0;
+	padding-left: 1.35rem;
+}
+
+.faden-chapter .faden-prose ul {
+	list-style: disc;
+}
+
+.faden-chapter .faden-prose ol {
+	list-style: decimal;
+}
+
+.faden-chapter .faden-prose li {
+	margin: 0.32rem 0;
+	padding-left: 0.15rem;
+}
+
+.faden-chapter .faden-prose li::marker {
+	color: var(--accent-2, var(--accent));
+	font-family: var(--faden-mono);
+	font-size: 0.85em;
+}
+
+.faden-chapter .faden-prose hr {
+	border: 0;
+	height: 1px;
+	background-color: var(--border);
+	margin: 1.8rem 0;
+}
+
+.faden-chapter .faden-prose blockquote {
+	margin: 1.1rem 0;
+	padding: 0.2rem 0 0.2rem 1.1rem;
+	border-left: 2px solid var(--accent-2, var(--accent));
+	color: var(--fg-secondary);
+	font-family: var(--faden-serif);
+	font-size: 1.05rem;
+}
+
+.faden-chapter .faden-prose a {
+	color: var(--accent-2, var(--accent));
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 2px;
+}
+
+.faden-chapter .faden-prose a:hover {
+	color: var(--fg);
+}
+
+.faden-chapter .faden-prose a.wikilink {
+	color: var(--accent-2, var(--accent));
+	text-decoration-style: dotted;
+}
+
+.faden-chapter .faden-prose a.wikilink:hover {
+	text-decoration-style: solid;
+}
+
+.faden-chapter .faden-prose code {
+	font-family: var(--faden-mono);
+	font-size: 0.82em;
+	background-color: var(--surface-sunken);
+	color: var(--fg);
+	padding: 0.12em 0.36em;
+}
+
+.faden-chapter .faden-prose pre {
+	background-color: var(--surface-sunken);
+	padding: 0.95rem 1rem;
+	overflow-x: auto;
+	font-family: var(--faden-mono);
+	font-size: 0.8rem;
+	line-height: 1.5;
+	margin: 1rem 0;
+}
+
+.faden-chapter .faden-prose pre code {
+	background: transparent;
+	padding: 0;
+}
+
+.faden-chapter .faden-prose .table-scroll {
+	overflow-x: auto;
+	max-width: 100%;
+	margin: 1.1rem 0;
+	background-color: var(--surface-sunken);
+}
+
+.faden-chapter .faden-prose table {
+	width: 100%;
+	border-collapse: collapse;
+	font-family: var(--faden-sans);
+	font-size: 0.84rem;
+	line-height: 1.45;
+	color: var(--fg-secondary);
+}
+
+.faden-chapter .faden-prose thead {
+	background-color: var(--surface);
+}
+
+.faden-chapter .faden-prose th {
+	text-align: left;
+	font-family: var(--faden-mono);
+	font-size: 0.7rem;
+	font-weight: 500;
+	letter-spacing: 0.02em;
+	color: var(--fg-muted);
+	padding: 0.6rem 0.8rem;
+	white-space: nowrap;
+}
+
+.faden-chapter .faden-prose td {
+	padding: 0.58rem 0.8rem;
+	border-top: 1px solid var(--border);
+	vertical-align: top;
+}
+
+.faden-chapter .faden-prose tbody tr:nth-child(odd) {
+	background-color: var(--surface-elevated);
+}
+
+.faden-chapter .faden-prose td:first-child {
+	color: var(--fg);
+}
+
+/* Math */
+.faden-chapter .faden-prose .math-inline .katex {
+	font-size: 1.03em;
+}
+
+.faden-chapter .faden-prose .math-block-plate {
+	position: relative;
+	background-color: var(--surface-sunken);
+	padding: 1.1rem 1.2rem;
+	margin: 1.15rem 0;
+	overflow-x: auto;
+	text-align: center;
+}
+
+.faden-chapter .faden-prose .math-block-plate .katex-display {
+	margin: 0.15rem 0;
+}
+
+.faden-chapter .faden-prose .math-copy-btn {
+	position: absolute;
+	top: 0.4rem;
+	right: 0.5rem;
+	min-height: 28px;
+	padding: 0.1rem 0.45rem;
+	border: 0;
+	background-color: var(--surface);
+	color: var(--fg-muted);
+	font-family: var(--faden-mono);
+	font-size: 0.62rem;
+	font-weight: 500;
+	cursor: pointer;
+	opacity: 0.78;
+}
+
+.faden-chapter .faden-prose .math-copy-btn:hover,
+.faden-chapter .faden-prose .math-copy-btn:focus-visible {
+	opacity: 1;
+	color: var(--fg);
+}
+
+.faden-chapter .faden-prose .math-copy-btn.copied {
+	opacity: 1;
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-chapter .faden-prose .katex-error {
+	color: var(--fg-muted);
+	font-family: var(--faden-mono);
+	font-size: 0.85em;
+}
+
+/* Mermaid plates inside markdown */
+.faden-chapter .mermaid-plate {
+	padding: 14px 18px 12px;
+	margin: 1.2rem 0;
+}
+
+.faden-chapter .mermaid-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 4px 12px;
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+	margin-bottom: 10px;
+}
+
+.faden-chapter .mermaid-body {
+	display: flex;
+	justify-content: center;
+	overflow-x: auto;
+	padding: 2px 0;
+}
+
+.faden-chapter .mermaid-body svg {
+	max-width: 100%;
+	height: auto;
+}
+
+.faden-chapter .mermaid-caption {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 10px;
+	padding-top: 0;
+	border-top: 0;
+	font-family: var(--faden-serif);
+	font-style: italic;
+	font-size: 0.82rem;
+	color: var(--fg-muted);
+}
+
+.faden-chapter .mermaid-zoom-btn {
+	min-height: 32px;
+	padding: 2px 6px;
+	border: 0;
+	background: transparent;
+	color: var(--accent-2, var(--accent));
+	font-family: var(--faden-mono);
+	font-style: normal;
+	font-size: 9px;
+	letter-spacing: 0.03em;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.faden-chapter .mermaid-zoom-btn:hover {
+	color: var(--fg);
+}
+
+/* Embedded figures & audio inside prose */
+.faden-chapter .faden-prose .embed-figure {
+	margin: 1.2rem 0;
+	background-color: var(--surface-sunken);
+	padding: 12px;
+}
+
+.faden-chapter .faden-prose .embed-figure-btn {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background-color: var(--surface-elevated);
+	cursor: zoom-in;
+}
+
+.faden-chapter .faden-prose .embed-figure img {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 520px;
+	object-fit: contain;
+}
+
+.faden-chapter .faden-prose .embed-figure figcaption {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	margin-top: 9px;
+	font-family: var(--faden-sans);
+	font-size: 0.78rem;
+	color: var(--fg-secondary);
+}
+
+.faden-chapter .faden-prose .embed-figure figcaption span:last-child {
+	font-family: var(--faden-mono);
+	font-size: 0.64rem;
+	letter-spacing: 0.03em;
+	color: var(--accent-2, var(--accent));
+	white-space: nowrap;
+}
+
+.faden-chapter .faden-prose .embed-audio-btn {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	margin: 0.85rem 0;
+	padding: 0.7rem 0.9rem;
+	min-height: 44px;
+	background-color: var(--surface-sunken);
+	border: 0;
+	color: var(--fg);
+	font-family: var(--faden-sans);
+	font-size: 0.86rem;
+	font-weight: 500;
+	text-align: left;
+	cursor: pointer;
+}
+
+.faden-chapter .faden-prose .embed-audio-btn:hover {
+	background-color: var(--accent-soft);
+}
+
+.faden-chapter .faden-prose .embed-audio-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 999px;
+	background-color: var(--accent);
+	color: var(--accent-fg);
+	font-size: 0.68rem;
+	flex-shrink: 0;
+}
+
+.faden-chapter .faden-prose .embed-audio-meta {
+	font-family: var(--faden-mono);
+	font-size: 0.64rem;
+	letter-spacing: 0.03em;
+	color: var(--accent-2, var(--accent));
+	margin-left: auto;
+}
+
+/* Obsidian callouts (rendered through MarkdownView or BlockRenderer) */
+.faden-chapter .obsidian-callout {
+	margin: 1.15rem 0;
+	padding: 0;
+	border: 0;
+	background-color: var(--surface-sunken);
+	font-family: var(--faden-sans);
+	font-size: 0.92rem;
+	line-height: 1.58;
+	color: var(--fg-secondary);
+}
+
+.faden-chapter .obsidian-callout-header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 14px 0;
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-chapter details.obsidian-callout > summary.obsidian-callout-header {
+	cursor: pointer;
+	list-style: none;
+	min-height: 44px;
+	padding: 10px 14px;
+	user-select: none;
+}
+
+.faden-chapter details.obsidian-callout > summary.obsidian-callout-header::-webkit-details-marker {
+	display: none;
+}
+
+.faden-chapter details.obsidian-callout > summary.obsidian-callout-header::after {
+	margin-left: auto;
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	font-weight: 400;
+	color: var(--fg-muted);
+}
+
+.faden-chapter details.obsidian-callout:not([open]) > summary.obsidian-callout-header::after {
+	content: 'Anzeigen';
+}
+
+.faden-chapter details.obsidian-callout[open] > summary.obsidian-callout-header::after {
+	content: 'Verbergen';
+}
+
+.faden-chapter .obsidian-callout-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 4px;
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	font-weight: 600;
+	color: var(--accent-2, var(--accent));
+	background-color: var(--surface);
+}
+
+.faden-chapter .obsidian-callout-body {
+	padding: 0 14px 12px;
+	color: var(--fg-secondary);
+}
+
+.faden-chapter .obsidian-callout-body > *:first-child {
+	margin-top: 0.35rem;
+}
+
+.faden-chapter .obsidian-callout-body > *:last-child {
+	margin-bottom: 0;
+}
+
+.faden-chapter .obsidian-callout-body .faden-prose {
+	font-size: calc(var(--faden-reading-size) * 0.9);
+	line-height: var(--faden-reading-leading);
+}
+
+.faden-chapter .obsidian-callout.callout-success,
+.faden-chapter .obsidian-callout.callout-tip {
+	background-color: var(--success-soft, var(--surface-sunken));
+}
+
+.faden-chapter .obsidian-callout.callout-question,
+.faden-chapter .obsidian-callout.callout-info {
+	background-color: var(--info-soft, var(--surface-sunken));
+}
+
+.faden-chapter .obsidian-callout.callout-warning,
+.faden-chapter .obsidian-callout.callout-danger,
+.faden-chapter .obsidian-callout.callout-important {
+	background-color: var(--surface-sunken);
+}
+
+.faden-chapter .obsidian-callout.callout-warning .obsidian-callout-header,
+.faden-chapter .obsidian-callout.callout-danger .obsidian-callout-header,
+.faden-chapter .obsidian-callout.callout-important .obsidian-callout-header {
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-chapter .faden-prose .task-list-item {
+	list-style: none;
+	margin-left: -1.35rem;
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.faden-chapter .faden-prose .task-list-item input[type='checkbox'] {
+	width: 17px;
+	height: 17px;
+	margin-top: 0.25rem;
+	accent-color: var(--accent);
+	flex-shrink: 0;
+}
+
+.faden-chapter .faden-prose-compact {
+	font-size: calc(var(--faden-reading-size) * 0.88);
+	line-height: 1.55;
+}
+
+.faden-chapter .faden-prose-compact > p:first-child {
+	margin-top: 0;
+}
+
+.faden-chapter .faden-prose-compact > p:last-child {
+	margin-bottom: 0;
+}
+
+.faden-chapter .faden-inline {
+	display: inline;
+}
+
+.faden-chapter .faden-inline .math-inline {
+	white-space: nowrap;
+}
+
+.faden-chapter .faden-lede .katex {
+	font-size: 1em;
+}
+
+.faden-chapter .feedback-pop {
+	animation: fadenPop 180ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes fadenPop {
+	0% {
+		transform: scale(0.97);
+	}
+	55% {
+		transform: scale(1.02);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.faden-chapter .faden-stage-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 4px 16px;
+	margin-bottom: 4px;
+}
+
+.faden-chapter .faden-stage-head .stage-title {
+	margin-bottom: 6px;
+}
+
+/* ── Typed content blocks ──────────────────────────────────────────── */
+.faden-chapter .block-stream {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	min-width: 0;
+}
+
+/* Key concept grid */
+.faden-chapter .concept-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px;
+	background-color: var(--surface-sunken);
+	margin: 22px 0 26px;
+}
+
+.faden-chapter .concept-card {
+	background-color: var(--surface-sunken);
+	padding: 15px 16px;
+	min-width: 0;
+}
+
+.faden-chapter .concept-card:nth-child(even) {
+	background-color: var(--surface);
+}
+
+.faden-chapter .concept-card-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 6px;
+}
+
+.faden-chapter .concept-term {
+	font-family: var(--faden-serif);
+	font-size: 1.08rem;
+	font-weight: 560;
+	line-height: 1.2;
+	letter-spacing: -0.015em;
+	color: var(--fg);
+	margin: 0;
+}
+
+.faden-chapter .concept-num {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	color: var(--accent-2, var(--accent));
+	flex-shrink: 0;
+}
+
+.faden-chapter .concept-body {
+	font-size: 13px;
+	line-height: 1.52;
+	color: var(--fg-secondary);
+}
+
+.faden-chapter .concept-body .faden-prose {
+	font-size: 0.84rem;
+	line-height: 1.52;
+	max-width: none;
+}
+
+/* Comparison / derivation tables */
+.faden-chapter .comparison-plate {
+	margin: 22px 0 26px;
+	background-color: var(--surface-sunken);
+	padding: 12px 0 10px;
+}
+
+.faden-chapter .comparison-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 4px 12px;
+	padding: 0 18px 8px;
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+}
+
+.faden-chapter .comparison-scroll {
+	overflow-x: auto;
+	max-width: 100%;
+}
+
+.faden-chapter .comparison-table {
+	width: 100%;
+	border-collapse: collapse;
+	text-align: left;
+	font-size: 0.82rem;
+	color: var(--fg-secondary);
+}
+
+.faden-chapter .comparison-table th {
+	padding: 9px 18px;
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	font-weight: 500;
+	letter-spacing: 0.03em;
+	color: var(--fg-muted);
+	white-space: nowrap;
+	text-align: left;
+}
+
+.faden-chapter .comparison-table td {
+	padding: 9px 18px;
+	vertical-align: top;
+	line-height: 1.5;
+}
+
+.faden-chapter .comparison-table tbody tr:nth-child(odd) {
+	background-color: var(--surface-elevated);
+}
+
+.faden-chapter .comparison-table td:first-child {
+	font-family: var(--faden-serif);
+	font-size: 1rem;
+	color: var(--fg);
+	font-weight: 500;
+}
+
+.faden-chapter .comparison-table td:first-child .faden-prose {
+	font-family: var(--faden-serif);
+	font-size: 1rem;
+	color: var(--fg);
+}
+
+.faden-chapter .comparison-table .cell-mark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	margin-right: 5px;
+	vertical-align: middle;
+	background-color: var(--surface);
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-chapter .comparison-table .cell-mark.is-no {
+	color: var(--fg-muted);
+}
+
+.faden-chapter .comparison-table .faden-prose {
+	font-size: 0.82rem;
+	line-height: 1.5;
+	max-width: none;
+	display: inline;
+}
+
+.faden-chapter .comparison-table .faden-prose p {
+	margin: 0;
+}
+
+.faden-chapter .comparison-foot {
+	margin: 6px 18px 0;
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	color: var(--fg-muted);
+}
+
+/* Timeline band (typographic, no lines or dots) */
+.faden-chapter .timeline-plate {
+	margin: 22px 0 26px;
+	background-color: var(--surface-sunken);
+	padding: 15px 16px;
+}
+
+.faden-chapter .timeline-head {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+	margin-bottom: 10px;
+}
+
+.faden-chapter .timeline-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px;
+	background-color: var(--surface-sunken);
+}
+
+.faden-chapter .timeline-item {
+	display: grid;
+	grid-template-columns: minmax(74px, 0.34fr) minmax(0, 1fr);
+	gap: 10px;
+	align-items: baseline;
+	width: 100%;
+	padding: 11px 13px;
+	border: 0;
+	background-color: var(--surface-elevated);
+	color: var(--fg);
+	text-align: left;
+	cursor: pointer;
+	min-height: 44px;
+}
+
+.faden-chapter .timeline-item:hover {
+	background-color: var(--accent-soft);
+}
+
+.faden-chapter .timeline-item.is-active {
+	background-color: var(--accent);
+	color: var(--accent-fg);
+}
+
+.faden-chapter .timeline-period {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.02em;
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-chapter .timeline-item.is-active .timeline-period {
+	color: var(--accent-fg);
+	opacity: 0.82;
+}
+
+.faden-chapter .timeline-title {
+	font-family: var(--faden-serif);
+	font-size: 1.02rem;
+	font-weight: 520;
+	line-height: 1.16;
+	letter-spacing: -0.012em;
+}
+
+.faden-chapter .timeline-detail {
+	margin-top: 10px;
+	background-color: var(--surface-elevated);
+	padding: 13px 15px;
+}
+
+.faden-chapter .timeline-detail-meta {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.03em;
+	color: var(--accent-2, var(--accent));
+	margin-bottom: 4px;
+}
+
+.faden-chapter .timeline-detail h4 {
+	font-family: var(--faden-serif);
+	font-size: 1.15rem;
+	font-weight: 560;
+	color: var(--fg);
+	margin: 0 0 5px;
+}
+
+.faden-chapter .timeline-detail .faden-prose {
+	font-size: 0.88rem;
+	line-height: 1.55;
+}
+
+/* Formula plaque */
+.faden-chapter .formula-plaque {
+	margin: 22px 0 24px;
+	background-color: var(--surface-sunken);
+	padding: 14px 18px 16px;
+}
+
+.faden-chapter .formula-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px 12px;
+	margin-bottom: 8px;
+}
+
+.faden-chapter .formula-label {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+}
+
+.faden-chapter .formula-copy {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	min-height: 32px;
+	padding: 2px 7px;
+	border: 0;
+	background-color: var(--surface);
+	color: var(--fg-muted);
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.02em;
+	cursor: pointer;
+}
+
+.faden-chapter .formula-copy:hover {
+	color: var(--fg);
+}
+
+.faden-chapter .formula-body {
+	overflow-x: auto;
+	text-align: center;
+	padding: 4px 0;
+}
+
+.faden-chapter .formula-body .katex-display {
+	margin: 0.2rem 0;
+}
+
+/* Exam trap */
+.faden-chapter .exam-trap {
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr);
+	background-color: var(--surface-sunken);
+	margin: 22px 0 26px;
+}
+
+.faden-chapter .exam-trap-aside {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 6px;
+	padding: 16px;
+	background-color: var(--accent);
+	color: var(--accent-fg);
+}
+
+.faden-chapter .exam-trap-aside svg {
+	flex-shrink: 0;
+}
+
+.faden-chapter .exam-trap-aside small {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.04em;
+	opacity: 0.85;
+}
+
+.faden-chapter .exam-trap-aside strong {
+	font-family: var(--faden-serif);
+	font-size: 1.05rem;
+	font-weight: 540;
+	line-height: 1.16;
+}
+
+.faden-chapter .exam-trap-body {
+	padding: 14px 16px;
+}
+
+.faden-chapter .exam-trap-body .faden-prose {
+	max-width: none;
+	font-size: 0.92rem;
+}
+
+/* Literary quote */
+.faden-chapter .literary-quote {
+	margin: 30px 0;
+	padding: 18px 0;
+	background-color: var(--surface-sunken);
+	padding-inline: 22px;
+}
+
+.faden-chapter .literary-quote blockquote {
+	font-family: var(--faden-serif);
+	font-size: clamp(1.25rem, 2vw, 1.55rem);
+	font-style: italic;
+	font-weight: 400;
+	line-height: 1.36;
+	letter-spacing: -0.012em;
+	color: var(--fg);
+	margin: 0;
+	max-width: 50ch;
+}
+
+.faden-chapter .literary-quote figcaption {
+	margin-top: 12px;
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+}
+
+/* Worked example / step reveal */
+.faden-chapter .worked-example {
+	margin: 24px 0 28px;
+	background-color: var(--surface-sunken);
+}
+
+.faden-chapter .worked-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 6px 12px;
+	padding: 13px 16px 10px;
+}
+
+.faden-chapter .worked-kicker {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.04em;
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-chapter .worked-head h4 {
+	font-family: var(--faden-serif);
+	font-size: 1.25rem;
+	font-weight: 540;
+	letter-spacing: -0.015em;
+	color: var(--fg);
+	margin: 2px 0 0;
+}
+
+.faden-chapter .worked-count {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	color: var(--fg-muted);
+}
+
+.faden-chapter .worked-prompt {
+	padding: 0 16px 12px;
+}
+
+.faden-chapter .worked-prompt .faden-prose {
+	max-width: none;
+	font-size: 0.93rem;
+}
+
+.faden-chapter .worked-steps {
+	list-style: none;
+	margin: 0;
+	padding: 0 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.faden-chapter .worked-step {
+	display: grid;
+	grid-template-columns: 28px minmax(0, 1fr);
+	gap: 10px;
+	align-items: start;
+	background-color: var(--surface-elevated);
+	padding: 11px 12px;
+}
+
+.faden-chapter .worked-step-num {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	color: var(--accent-2, var(--accent));
+	padding-top: 3px;
+}
+
+.faden-chapter .worked-step .faden-prose {
+	max-width: none;
+	font-size: 0.9rem;
+}
+
+.faden-chapter .worked-foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 12px 16px;
+}
+
+/* Inline lab teaser */
+.faden-chapter .lab-teaser {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	background-color: var(--surface-sunken);
+	padding: 18px 20px;
+	margin: 26px 0 30px;
+}
+
+.faden-chapter .lab-teaser-main {
+	min-width: 0;
+	flex: 1 1 260px;
+}
+
+.faden-chapter .lab-teaser-kicker {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.04em;
+	color: var(--accent-2, var(--accent));
+	margin-bottom: 5px;
+}
+
+.faden-chapter .lab-teaser h4 {
+	font-family: var(--faden-serif);
+	font-size: 1.3rem;
+	font-weight: 540;
+	letter-spacing: -0.02em;
+	line-height: 1.14;
+	color: var(--fg);
+	margin: 0 0 4px;
+}
+
+.faden-chapter .lab-teaser p {
+	font-size: 12.5px;
+	line-height: 1.5;
+	color: var(--fg-secondary);
+	margin: 0;
+	max-width: 54ch;
+}
+
+/* Buttons */
+.faden-chapter .faden-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-height: 40px;
+	padding: 0 15px;
+	border: 0;
+	background-color: var(--surface-elevated);
+	color: var(--fg);
+	font-family: var(--faden-sans);
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color 140ms ease,
+		color 140ms ease;
+}
+
+.faden-chapter .faden-btn:hover {
+	background-color: var(--surface);
+}
+
+.faden-chapter .faden-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.faden-chapter .faden-btn-primary {
+	background-color: var(--accent);
+	color: var(--accent-fg);
+}
+
+.faden-chapter .faden-btn-primary:hover {
+	background-color: var(--accent-hover, var(--accent));
+}
+
+.faden-chapter .faden-btn-ghost {
+	background-color: transparent;
+	color: var(--fg-secondary);
+}
+
+.faden-chapter .faden-btn-ghost:hover {
+	background-color: var(--surface-elevated);
+	color: var(--fg);
+}
+
+.faden-chapter .faden-btn-sm {
+	min-height: 34px;
+	padding: 0 11px;
+	font-size: 12px;
+}
+
+.faden-chapter .faden-btn.is-active {
+	background-color: var(--accent);
+	color: var(--accent-fg);
+}
+
+/* ── Right rail ────────────────────────────────────────────────────── */
+.faden-rail .rail-label {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.05em;
+	color: var(--fg-muted);
+	margin-bottom: 8px;
+}
+
+.rail-progress .rail-pct {
+	font-family: var(--faden-serif);
+	font-weight: 500;
+	font-size: clamp(3.2rem, 4.6vw, 4rem);
+	line-height: 0.9;
+	letter-spacing: -0.04em;
+	color: var(--fg);
+}
+
+.rail-progress .rail-pct small {
+	font-size: 0.38em;
+	font-weight: 500;
+	color: var(--accent-2, var(--accent));
+	margin-left: 2px;
+}
+
+.rail-progress .rail-meta {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--fg-muted);
+	margin-top: 10px;
+}
+
+.rail-progress .rail-reward {
+	font-family: var(--faden-serif);
+	font-style: italic;
+	font-size: 1.2rem;
+	color: var(--accent);
+	margin-top: 14px;
+}
+
+.rail-progress .rail-reward b {
+	font-style: normal;
+	font-weight: 600;
+}
+
+.rail-bar {
+	height: 3px;
+	background-color: var(--surface-sunken);
+	margin-top: 14px;
+	overflow: hidden;
+}
+
+.rail-bar > span {
+	display: block;
+	height: 100%;
+	background-color: var(--accent-2, var(--accent));
+	transform-origin: left center;
+	transition: transform 120ms linear;
+}
+
+.rail-stages {
+	min-width: 0;
+	min-height: 0;
+	flex: 0 1 auto;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	padding-right: 2px;
+}
+
+.rail-progress,
+.rail-next,
+.rail-back {
+	flex-shrink: 0;
+}
+
+.rail-stage-list {
+	list-style: none;
+	margin: 0 -11px;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.rail-stage {
+	display: grid;
+	grid-template-columns: 24px minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: 8px;
+	min-height: 36px;
+	padding: 7px 11px;
+	color: var(--fg-muted);
+	text-decoration: none;
+	transition: background-color 140ms ease;
+}
+
+.rail-stage:hover {
+	background-color: var(--surface-sunken);
+}
+
+.rail-stage .rail-num {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	color: var(--fg-muted);
+}
+
+.rail-stage .rail-title {
+	font-family: var(--faden-serif);
+	font-size: 1.12rem;
+	font-weight: 450;
+	letter-spacing: -0.015em;
+	line-height: 1.15;
+	color: var(--fg-secondary);
+}
+
+.rail-stage .rail-state {
+	font-family: var(--faden-mono);
+	font-size: 8px;
+	letter-spacing: 0.03em;
+	color: var(--fg-muted);
+	white-space: nowrap;
+}
+
+.rail-stage.is-done .rail-state {
+	color: var(--accent-2, var(--accent));
+}
+
+.rail-stage.is-now {
+	background-color: var(--surface-sunken);
+}
+
+.rail-stage.is-now .rail-num {
+	color: var(--accent);
+}
+
+.rail-stage.is-now .rail-title {
+	color: var(--fg);
+	font-weight: 600;
+	font-size: 1.22rem;
+}
+
+.rail-stage.is-now .rail-state {
+	color: var(--accent-2, var(--accent));
+}
+
+.rail-next {
+	background-color: var(--accent);
+	color: var(--accent-fg);
+	padding: 20px 20px 18px;
+	margin-top: auto;
+}
+
+.rail-next .rail-label {
+	color: var(--accent-fg);
+	opacity: 0.72;
+	margin-bottom: 6px;
+}
+
+.rail-next h2 {
+	font-family: var(--faden-serif);
+	font-weight: 520;
+	font-size: 1.5rem;
+	line-height: 1.12;
+	letter-spacing: -0.025em;
+	color: var(--accent-fg);
+	margin: 0 0 6px;
+}
+
+.rail-next p {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	line-height: 1.65;
+	letter-spacing: 0.02em;
+	color: var(--accent-fg);
+	opacity: 0.72;
+	margin: 0 0 14px;
+}
+
+.rail-next-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	padding: 0 14px;
+	background-color: var(--accent-soft);
+	color: var(--accent);
+	font-family: var(--faden-sans);
+	font-size: 12.5px;
+	font-weight: 650;
+	text-decoration: none;
+}
+
+.rail-next-btn:hover {
+	background-color: var(--surface-elevated);
+}
+
+.rail-next-btn .arrow {
+	font-family: var(--faden-mono);
+	font-weight: 400;
+}
+
+.rail-back {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 6px 12px;
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	color: var(--fg-muted);
+}
+
+.rail-back a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 32px;
+	font-family: var(--faden-serif);
+	font-style: italic;
+	font-size: 15px;
+	color: var(--fg);
+	text-decoration: none;
+}
+
+.rail-back a:hover {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+/* Light mode rail next: deep pine via accent token */
+[data-theme='light'] .faden-chapter .rail-next,
+:root:not([data-theme='dark']) .faden-chapter .rail-next {
+	background-color: var(--accent);
+	color: var(--accent-fg);
+}
+
+/* Dark mode rail next: deep pine-tonal block, light ink, pale button */
+[data-theme='dark'] .faden-chapter .rail-next {
+	background-color: var(--topbar-track, var(--surface-sunken));
+	color: var(--fg);
+}
+
+[data-theme='dark'] .faden-chapter .rail-next h2 {
+	color: var(--fg);
+}
+
+[data-theme='dark'] .faden-chapter .rail-next .rail-label,
+[data-theme='dark'] .faden-chapter .rail-next p {
+	color: var(--fg-secondary);
+	opacity: 1;
+}
+
+[data-theme='dark'] .faden-chapter .rail-next-btn {
+	background-color: var(--accent);
+	color: var(--accent-fg);
+}
+
+[data-theme='dark'] .faden-chapter .rail-next-btn:hover {
+	background-color: var(--accent-hover, var(--accent));
+}
+
+/* ── Drill & exercises ─────────────────────────────────────────────── */
+.faden-drill {
+	margin: 4px 0 26px;
+}
+
+.faden-subhead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 6px 14px;
+	margin: 28px 0 12px;
+}
+
+.faden-subhead h3,
+.faden-subtitle {
+	font-family: var(--faden-serif);
+	font-size: clamp(1.25rem, 2.2vw, 1.45rem);
+	font-weight: 540;
+	letter-spacing: -0.02em;
+	color: var(--fg);
+	margin: 0;
+}
+
+.faden-subhead .faden-mono {
+	font-size: 9px;
+	color: var(--fg-muted);
+}
+
+.faden-progress-line {
+	max-width: 280px;
+	margin-top: 8px;
+}
+
+.faden-exercises {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.faden-exercise {
+	background-color: var(--surface-sunken);
+	padding: 16px 18px;
+}
+
+.faden-exercise-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px 12px;
+	margin-bottom: 8px;
+}
+
+.faden-exercise-title {
+	font-family: var(--faden-serif);
+	font-size: 1.18rem;
+	font-weight: 560;
+	letter-spacing: -0.015em;
+	color: var(--fg);
+	margin: 0;
+}
+
+.faden-exercise-num {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	color: var(--accent-2, var(--accent));
+	margin-right: 8px;
+}
+
+.faden-rating-tag {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.03em;
+	padding: 3px 7px;
+	background-color: var(--surface-elevated);
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-rating-tag.is-nochmal {
+	color: var(--fg-muted);
+}
+
+.faden-exercise .faden-prose {
+	max-width: none;
+	font-size: 0.94rem;
+}
+
+.faden-exercise-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px solid var(--border);
+}
+
+.faden-exercise-actions .push-right {
+	margin-left: auto;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.faden-solution {
+	margin-top: 14px;
+	background-color: var(--success-soft, var(--surface-elevated));
+	padding: 13px 15px;
+}
+
+.faden-solution-label {
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.04em;
+	color: var(--accent-2, var(--accent));
+	margin-bottom: 6px;
+}
+
+.faden-solution .faden-prose {
+	font-size: 0.92rem;
+}
+
+.faden-note {
+	font-size: 13px;
+	line-height: 1.55;
+	color: var(--fg-muted);
+	margin: 16px 0;
+}
+
+.faden-form {
+	background-color: var(--surface-sunken);
+	padding: 18px;
+	margin-top: 16px;
+}
+
+.faden-form h3 {
+	font-family: var(--faden-serif);
+	font-size: 1.2rem;
+	font-weight: 560;
+	color: var(--fg);
+	margin: 0 0 12px;
+}
+
+.faden-form-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.faden-field {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	margin-bottom: 12px;
+}
+
+.faden-field label {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.03em;
+	color: var(--fg-muted);
+}
+
+.faden-chapter .faden-input {
+	width: 100%;
+	min-height: 44px;
+	padding: 9px 11px;
+	border: 0;
+	background-color: var(--surface-elevated);
+	color: var(--fg);
+	font-family: var(--faden-sans);
+	font-size: 0.9rem;
+	line-height: 1.45;
+}
+
+.faden-chapter .faden-input::placeholder {
+	color: var(--fg-muted);
+}
+
+.faden-chapter .faden-input:focus {
+	outline: 2px solid var(--accent);
+	outline-offset: 0;
+}
+
+.faden-chapter select.faden-input {
+	appearance: auto;
+}
+
+.faden-form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+/* ── Flashcards ────────────────────────────────────────────────────── */
+.faden-card-shell {
+	max-width: 620px;
+}
+
+.faden-card-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+	margin-bottom: 12px;
+}
+
+.faden-card-counter {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.03em;
+	color: var(--fg-muted);
+}
+
+.faden-card-nav {
+	display: flex;
+	gap: 4px;
+}
+
+.faden-card-scene {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+	perspective: 1400px;
+}
+
+.faden-card-inner {
+	position: relative;
+	width: 100%;
+	min-height: 190px;
+	transform-style: preserve-3d;
+	transition: transform 0.42s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.faden-card-inner.is-flipped {
+	transform: rotateY(180deg);
+}
+
+.faden-card-face {
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 190px;
+	padding: 20px 22px;
+	background-color: var(--surface-sunken);
+}
+
+.faden-card-face.is-back {
+	position: absolute;
+	inset: 0;
+	transform: rotateY(180deg);
+	overflow-y: auto;
+	background-color: var(--accent-soft);
+}
+
+.faden-card-face .card-kicker {
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+}
+
+.faden-card-face .card-hint {
+	font-family: var(--faden-serif);
+	font-style: italic;
+	font-size: 0.85rem;
+	color: var(--fg-muted);
+}
+
+.faden-card-face .faden-prose {
+	max-width: none;
+	font-size: 1.02rem;
+	line-height: 1.55;
+	color: var(--fg);
+}
+
+.faden-card-face.is-back .faden-prose {
+	font-size: 0.96rem;
+}
+
+/* ── Objectives & notes ────────────────────────────────────────────── */
+.faden-notes-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: clamp(22px, 3vw, 36px);
+	align-items: start;
+}
+
+.faden-objectives {
+	list-style: none;
+	margin: 10px 0 0;
+	padding: 0;
+	background-color: var(--surface-sunken);
+}
+
+.faden-objectives li + li {
+	border-top: 1px solid var(--surface);
+}
+
+.faden-objective {
+	display: flex;
+	align-items: flex-start;
+	gap: 11px;
+	min-height: 44px;
+	padding: 12px 13px;
+	cursor: pointer;
+	font-size: 0.9rem;
+	line-height: 1.5;
+	color: var(--fg);
+}
+
+.faden-objective:hover {
+	background-color: var(--surface-elevated);
+}
+
+.faden-objective input[type='checkbox'] {
+	width: 18px;
+	height: 18px;
+	margin-top: 2px;
+	flex-shrink: 0;
+	accent-color: var(--accent);
+	cursor: pointer;
+}
+
+.faden-objective.is-checked .objective-text {
+	color: var(--fg-muted);
+	text-decoration: line-through;
+}
+
+.faden-goal-list {
+	list-style: none;
+	margin: 10px 0 0;
+	padding: 0;
+	background-color: var(--surface-sunken);
+}
+
+.faden-goal-list li {
+	padding: 11px 13px;
+	font-size: 0.9rem;
+	color: var(--fg);
+}
+
+.faden-goal-list li + li {
+	border-top: 1px solid var(--surface);
+}
+
+.faden-note-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-top: 10px;
+}
+
+.faden-note-actions .faden-mono {
+	font-size: 9px;
+	color: var(--fg-muted);
+}
+
+.faden-empty {
+	background-color: var(--surface-sunken);
+	padding: 16px;
+	font-size: 13px;
+	color: var(--fg-muted);
+}
+
+/* ── Links, prev/next ──────────────────────────────────────────────── */
+.faden-links-section {
+	margin: 32px 0 26px;
+}
+
+.faden-link-list {
+	list-style: none;
+	margin: 8px 0 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.faden-link-list a {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 44px;
+	padding: 9px 13px;
+	background-color: var(--surface-sunken);
+	color: var(--fg);
+	text-decoration: none;
+	font-family: var(--faden-serif);
+	font-size: 1.02rem;
+	font-style: italic;
+}
+
+.faden-link-list a:hover {
+	background-color: var(--accent-soft);
+}
+
+.faden-link-list a .arrow {
+	font-family: var(--faden-mono);
+	font-style: normal;
+	font-size: 11px;
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-prevnext {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px;
+	margin-top: 34px;
+	scroll-margin-top: 96px;
+}
+
+.faden-prevnext-link {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 72px;
+	padding: 14px 16px;
+	background-color: var(--surface-sunken);
+	text-decoration: none;
+	color: var(--fg);
+}
+
+.faden-prevnext-link:hover {
+	background-color: var(--accent-soft);
+}
+
+.faden-prevnext-link.is-next {
+	text-align: right;
+	justify-content: flex-end;
+}
+
+.faden-prevnext-link .pn-label {
+	display: block;
+	font-family: var(--faden-mono);
+	font-size: 8.5px;
+	letter-spacing: 0.04em;
+	color: var(--fg-muted);
+	margin-bottom: 3px;
+}
+
+.faden-prevnext-link .pn-title {
+	display: block;
+	font-family: var(--faden-serif);
+	font-size: 1.02rem;
+	font-weight: 540;
+	line-height: 1.15;
+	color: var(--fg);
+}
+
+.faden-prevnext-link svg {
+	flex-shrink: 0;
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-end-note {
+	margin: 22px 0 0;
+	font-family: var(--faden-mono);
+	font-size: 9px;
+	letter-spacing: 0.03em;
+	color: var(--fg-muted);
+}
+
+/* ── Responsive ────────────────────────────────────────────────────── */
+@media (max-width: 980px) {
+	.faden-layout {
+		grid-template-columns: minmax(0, 1fr);
+		min-height: 0;
+	}
+
+	.faden-main {
+		padding: 22px 18px 36px;
+	}
+
+	.faden-rail {
+		position: static;
+		min-height: 0;
+		max-height: none;
+		overflow: visible;
+		padding: 28px 18px 34px;
+	}
+
+	.rail-stages {
+		overflow: visible;
+		flex: none;
+	}
+
+	.faden-tool-timer {
+		display: none;
+	}
+
+	.faden-rail .rail-next {
+		margin-top: 4px;
+	}
+
+	.faden-title {
+		font-size: clamp(2.35rem, 10vw, 3.3rem);
+		line-height: 0.98;
+		max-width: none;
+	}
+
+	.faden-lede {
+		font-size: 1.12rem;
+	}
+
+	.faden-hero-figure {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 14px;
+		padding: 14px;
+	}
+
+	.faden-hero-media img {
+		max-height: 320px;
+	}
+
+	.sv-body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+
+	.sv-art svg {
+		max-height: 270px;
+	}
+
+	.concept-grid,
+	.faden-notes-grid,
+	.faden-form-grid,
+	.faden-figure-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.timeline-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.exam-trap {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.exam-trap-aside {
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-start;
+		gap: 10px;
+		padding: 12px 14px;
+	}
+
+	.sv-steps {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.sv-triad {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.sv-flow-row {
+		grid-template-columns: 26px minmax(0, 0.8fr) minmax(0, 1.2fr);
+	}
+
+	.faden-prevnext {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.faden-prevnext-link.is-next {
+		text-align: left;
+		justify-content: flex-start;
+		flex-direction: row-reverse;
+	}
+}
+
+@media (max-width: 640px) {
+	.faden-chapter {
+		font-size: 14.5px;
+	}
+
+	.faden-crumb {
+		font-size: 9px;
+		gap: 0 6px;
+		margin-bottom: 18px;
+	}
+
+	.faden-crumb a {
+		min-height: 44px;
+	}
+
+	.faden-bar {
+		align-items: flex-start;
+		flex-direction: column;
+		gap: 10px;
+		margin-top: 18px;
+	}
+
+	.faden-status-btn {
+		min-height: 44px;
+		padding: 0 10px;
+	}
+
+	.faden-status-btn .full {
+		display: none;
+	}
+
+	.faden-status-btn .short {
+		display: inline;
+	}
+
+	.faden-tool-btn {
+		min-height: 44px;
+		min-width: 44px;
+	}
+
+	.faden-chapter .faden-btn {
+		min-height: 44px;
+	}
+
+	.faden-chapter .math-copy-btn {
+		min-height: 44px;
+		padding-inline: 10px;
+	}
+
+	.faden-chapter .mermaid-zoom-btn {
+		min-height: 44px;
+		padding-inline: 10px;
+	}
+
+	.faden-chapter .formula-copy {
+		min-height: 44px;
+		padding-inline: 10px;
+	}
+
+	.faden-chapter .rail-stage {
+		min-height: 44px;
+	}
+
+	.faden-card-face {
+		padding: 16px;
+		min-height: 170px;
+	}
+
+	.faden-card-inner {
+		min-height: 170px;
+	}
+
+	.faden-chapter .faden-prose {
+		font-size: 0.98rem;
+		line-height: 1.66;
+	}
+
+	.faden-chapter .faden-prose h2 {
+		font-size: 1.34rem;
+	}
+
+	.faden-chapter .faden-prose h3 {
+		font-size: 1.16rem;
+	}
+
+	.sv-chronology {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.sv-flow-row {
+		grid-template-columns: 24px minmax(0, 1fr);
+	}
+
+	.sv-flow-text {
+		grid-column: 2;
+	}
+
+	.sv-grid-matrix {
+		grid-template-columns: 0.8fr repeat(3, minmax(62px, 1fr));
+		overflow-x: auto;
+	}
+
+	.sv-timebar {
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.sv-timebar-seg {
+		flex-direction: row;
+		align-items: baseline;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+
+	.sv-bar-row {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 5px;
+	}
+
+	.faden-audio-title {
+		max-width: 62vw;
+	}
+
+	.faden-exercise {
+		padding: 14px;
+	}
+
+	.faden-exercise-actions .push-right {
+		margin-left: 0;
+		width: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.faden-chapter *,
+	.faden-chapter *::before,
+	.faden-chapter *::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+
+	.faden-card-inner {
+		transition: none;
+	}
+}

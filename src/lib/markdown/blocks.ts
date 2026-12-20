@@ -561,16 +561,16 @@ export function parseSectionBlocks(
 		}
 
 		// 4. Callout or literary pull-quote (> ...)
-		if (/^>\s?/.test(line)) {
-			const calloutMatch = /^>\s*\[!([a-zA-Z]+)\]([+-])?(?:[ \t]+(.*))?$/.exec(line);
+		if (/^\s*>\s?/.test(line)) {
+			const calloutMatch = /^\s*>\s*\[!([a-zA-Z]+)\]([+-])?(?:[ \t]+(.*))?$/.exec(line);
 			const quoteLines: string[] = [];
 			if (calloutMatch) {
 				const kind = calloutMatch[1].toLowerCase();
 				const collapsible = calloutMatch[2] === '-';
 				const title = (calloutMatch[3] || '').trim();
 				i++;
-				while (i < lines.length && /^>/.test(lines[i])) {
-					quoteLines.push(lines[i].replace(/^>\s?/, ''));
+				while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+					quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
 					i++;
 				}
 				const body_md = quoteLines.join('\n').trim();
@@ -603,8 +603,8 @@ export function parseSectionBlocks(
 				}
 				continue;
 			} else {
-				while (i < lines.length && /^>/.test(lines[i])) {
-					quoteLines.push(lines[i].replace(/^>\s?/, ''));
+				while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+					quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
 					i++;
 				}
 				const parsedQuote = parseQuoteBlock(quoteLines);

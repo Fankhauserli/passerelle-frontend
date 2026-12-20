@@ -151,14 +151,14 @@ export function parseStructuredChapter(chapter: ChapterDetail): StructuredChapte
 	let exIdx = 0;
 
 	while (i < lines.length) {
-		const calloutMatch = /^>\s*\[!([a-zA-Z]+)\]([+-])?(?:[ \t]+(.*))?$/.exec(lines[i]);
+		const calloutMatch = /^\s*>\s*\[!([a-zA-Z]+)\]([+-])?(?:[ \t]+(.*))?$/.exec(lines[i]);
 		if (calloutMatch) {
 			const kind = calloutMatch[1].toLowerCase();
 			const title = (calloutMatch[3] || '').trim();
 			const bodyLines: string[] = [];
 			i++;
-			while (i < lines.length && /^>/.test(lines[i])) {
-				bodyLines.push(lines[i].replace(/^>\s?/, ''));
+			while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+				bodyLines.push(lines[i].replace(/^\s*>\s?/, ''));
 				i++;
 			}
 			const body = bodyLines.join('\n').trim();
@@ -196,23 +196,23 @@ export function parseStructuredChapter(chapter: ChapterDetail): StructuredChapte
 						.map((l) => l.replace(/^>\s?/, ''))
 						.join('\n')
 						.trim();
-				} else if (i < lines.length && /^>\s*\[!success\][+-]?/i.test(lines[i])) {
+				} else if (i < lines.length && /^\s*>\s*\[!success\][+-]?/i.test(lines[i])) {
 					i++;
 					const solLines: string[] = [];
-					while (i < lines.length && /^>/.test(lines[i])) {
-						solLines.push(lines[i].replace(/^>\s?/, ''));
+					while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+						solLines.push(lines[i].replace(/^\s*>\s?/, ''));
 						i++;
 					}
 					solution = solLines.join('\n').trim();
 				} else if (
 					i + 1 < lines.length &&
 					lines[i].trim() === '' &&
-					/^>\s*\[!success\][+-]?/i.test(lines[i + 1])
+					/^\s*>\s*\[!success\][+-]?/i.test(lines[i + 1])
 				) {
 					i += 2;
 					const solLines: string[] = [];
-					while (i < lines.length && /^>/.test(lines[i])) {
-						solLines.push(lines[i].replace(/^>\s?/, ''));
+					while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+						solLines.push(lines[i].replace(/^\s*>\s?/, ''));
 						i++;
 					}
 					solution = solLines.join('\n').trim();

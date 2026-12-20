@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/styles/faden-workshop.css';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { Activity, ArrowLeft, Box, Play } from '@lucide/svelte';
@@ -122,7 +123,7 @@
 	let labs = $state<LabCatalogItem[]>(fallbackLabs);
 	let subjectFilter = $state('');
 	let kindFilter = $state<'all' | '3d' | '2d'>('all');
-	let activeLabId = $state<string | null>(page.url.searchParams.get('lab'));
+	let activeLabId = $derived<string | null>(page.url.searchParams.get('lab'));
 
 	$effect(() => {
 		const loader = registryModules['/src/lib/labs/registry.ts'];
@@ -137,13 +138,6 @@
 		}
 	});
 
-	$effect(() => {
-		const param = page.url.searchParams.get('lab');
-		if (param) {
-			activeLabId = param;
-		}
-	});
-
 	const filtered = $derived(
 		labs.filter((lab) => {
 			if (subjectFilter && lab.subject !== subjectFilter) return false;
@@ -153,6 +147,12 @@
 	);
 
 	const activeLab = $derived(labs.find((l) => l.id === activeLabId) ?? null);
+	const count3d = $derived(labs.filter((l) => l.kind === '3d').length);
+	const count2d = $derived(labs.filter((l) => l.kind === '2d').length);
+
+	function subjectName(slug: string): string {
+		return SUBJECTS.find((s) => s.slug === slug)?.name ?? slug;
+	}
 
 	function openLab(id: string) {
 		activeLabId = id;
@@ -166,164 +166,187 @@
 	}
 </script>
 
-<div class={`mx-auto max-w-[1200px] py-4 md:px-8 md:py-8 ${activeLab ? 'px-0' : 'px-4'}`}>
+<div class="fw-page fw-labore" class:fw-labore--active={Boolean(activeLab)}>
 	{#if activeLab}
-		<!-- Single crisp active-lab header (zero duplicate titles; puts 3D canvas edge-to-edge on mobile!) -->
-		<header
-			class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--fg)] px-4 pb-3 md:px-0"
-		>
-			<div class="flex min-w-0 items-center gap-2.5">
+		<!-- Single crisp active-lab header; LabEmbed sits directly below so the 3D stage stays edge-to-edge on mobile. -->
+		<header class="fw-lab-head">
+			<div class="fw-lab-head-top">
 				<button
 					type="button"
-					class="btn btn-ghost shrink-0 px-2 text-xs"
+					class="btn btn-ghost fw-lab-back"
 					onclick={closeLab}
 					aria-label="Alle Labore"
 				>
 					<ArrowLeft size={16} strokeWidth={1.8} />
-					<span class="hidden sm:inline">Alle Labore</span>
+					<span>Alle Labore</span>
 				</button>
-				<span class="text-[var(--border-strong)]" aria-hidden="true">/</span>
-				<SubjectMark slug={activeLab.subject} showCode size="xs" />
-				<h1 class="font-editorial truncate text-lg font-bold text-[var(--fg)] sm:text-2xl">
-					{activeLab.title}
-				</h1>
+				<div class="fw-lab-crumbs fw-meta">
+					<SubjectMark slug={activeLab.subject} showCode size="xs" />
+					<span>{subjectName(activeLab.subject)}</span>
+					<span aria-hidden="true">/</span>
+					<span>{activeLab.kind === '3d' ? '3D-Modell' : '2D-Simulation'}</span>
+				</div>
 			</div>
 
-			<div class="flex shrink-0 items-center gap-3">
-				<span class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--fg-muted)]">
-					{#if activeLab.kind === '3d'}
-						<Box size={12} strokeWidth={1.8} /> 3D-Modell
-					{:else}
-						<Activity size={12} strokeWidth={1.8} /> 2D-Simulation
+			<div class="fw-lab-head-main">
+				<div class="fw-lab-title-wrap">
+					<h1 class="fw-h1 fw-lab-h1">{activeLab.title}</h1>
+					<p class="fw-lab-summary">{activeLab.summary}</p>
+				</div>
+
+				<div class="fw-lab-head-actions">
+					<span class="fw-kindtag">
+						{#if activeLab.kind === '3d'}
+							<Box size={12} strokeWidth={1.8} /> 3D-Modell
+						{:else}
+							<Activity size={12} strokeWidth={1.8} /> 2D-Simulation
+						{/if}
+					</span>
+					{#if activeLab.chapterSlugs[0]}
+						<a
+							href={`/kapitel/${encodeURIComponent(activeLab.chapterSlugs[0])}`}
+							class="btn btn-secondary"
+						>
+							Zum Kapitel
+						</a>
 					{/if}
-				</span>
-				{#if activeLab.chapterSlugs[0]}
-					<a
-						href={`/kapitel/${encodeURIComponent(activeLab.chapterSlugs[0])}`}
-						class="btn btn-secondary shrink-0 text-xs"
-					>
-						Zum Kapitel
-					</a>
-				{/if}
+				</div>
 			</div>
 		</header>
 
 		<LabEmbed labId={activeLab.id} compact />
 	{:else}
-		<header class="border-b-2 border-[var(--fg)] pb-5">
-			<p class="text-[11px] font-semibold text-[var(--accent)]">Werkstatt · 3D & Simulation</p>
-			<h1
-				class="font-editorial mt-1 text-4xl leading-none font-extrabold text-[var(--fg)] sm:text-5xl"
-			>
-				Interaktive 3D- & Simulations-Labore
-			</h1>
-			<p class="mt-2 text-sm text-[var(--fg-secondary)]">
-				{labs.length} interaktive Experimente für Mathematik, Physik, Chemie, Biologie, Geografie und
-				Geschichte.
-			</p>
-
-			<div class="mt-4 flex flex-wrap items-center gap-2">
-				<select
-					aria-label="Fach filtern"
-					bind:value={subjectFilter}
-					class="field-select w-44 text-xs"
-				>
-					<option value="">Alle Fächer</option>
-					{#each SUBJECTS as s (s.slug)}
-						<option value={s.slug}>{s.name}</option>
-					{/each}
-				</select>
-
-				<div class="inline-flex border border-[var(--border-strong)] bg-[var(--surface)]">
-					{#each [{ k: 'all' as const, label: `Alle (${labs.length})` }, { k: '3d' as const, label: '3D-Modelle' }, { k: '2d' as const, label: '2D-Simulationen' }] as opt (opt.k)}
-						<button
-							type="button"
-							aria-pressed={kindFilter === opt.k}
-							class={`touch-target px-3 py-1.5 text-xs font-semibold transition-colors ${
-								kindFilter === opt.k
-									? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-									: 'bg-[var(--surface)] text-[var(--fg-secondary)] hover:text-[var(--fg)]'
-							}`}
-							onclick={() => (kindFilter = opt.k)}
-						>
-							{opt.label}
-						</button>
-					{/each}
+		<div class="fw-split fw-labore-split">
+			<aside class="fw-rail fw-labore-rail" aria-label="Labore-Übersicht">
+				<div>
+					<p class="fw-kicker">Werkstatt · 3D & Simulation</p>
+					<h1 class="fw-h1 fw-labore-h1">Interaktive <em>Labore.</em></h1>
 				</div>
 
-				<span class="text-xs text-[var(--fg-muted)] sm:ml-auto">
-					{filtered.length} von {labs.length} Laboren
-				</span>
-			</div>
-		</header>
+				<p class="fw-lede">
+					{labs.length} Experimente für Mathematik, Physik, Chemie, Biologie, Geografie und Geschichte
+					— Modelle und Simulationen zum Anfassen.
+				</p>
 
-		{#if filtered.length === 0}
-			<div class="py-8">
-				<EmptyState
-					title="Keine Labore im gewählten Filter"
-					description="Setze den Fach- oder Typ-Filter zurück, um alle Labore zu sehen."
-					actionLabel="Filter zurücksetzen"
-					onAction={() => {
-						subjectFilter = '';
-						kindFilter = 'all';
-					}}
-				/>
-			</div>
-		{:else}
-			<div class="grid gap-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
-				{#each filtered as lab (lab.id)}
-					{@const subjectColor =
-						SUBJECTS.find((s) => s.slug === lab.subject)?.colorVar ?? 'var(--border-strong)'}
-					<article
-						class="flex flex-col justify-between border border-t-[3px] border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--border-strong)]"
-						style={`border-top-color: ${subjectColor};`}
-					>
-						<div>
-							<div class="flex items-center justify-between gap-2">
-								<SubjectMark slug={lab.subject} showCode size="xs" />
-								<span
-									class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--fg-muted)]"
-								>
-									{#if lab.kind === '3d'}
-										<Box size={12} strokeWidth={1.8} /> 3D-Modell
-									{:else}
-										<Activity size={12} strokeWidth={1.8} /> 2D-Simulation
-									{/if}
-								</span>
-							</div>
+				<div class="fw-labore-stats" aria-label="Labore nach Typ">
+					<div>
+						<b>{labs.length}</b>
+						<span>Labore</span>
+					</div>
+					<div>
+						<b>{count3d}</b>
+						<span>3D-Modelle</span>
+					</div>
+					<div>
+						<b>{count2d}</b>
+						<span>2D-Simulationen</span>
+					</div>
+				</div>
 
-							<h2 class="font-editorial mt-3 text-xl leading-snug font-bold text-[var(--fg)]">
-								{lab.title}
-							</h2>
-							<p class="mt-1.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
-								{lab.summary}
-							</p>
-						</div>
-
-						<div
-							class="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3"
+				<div class="fw-labore-filters">
+					<div>
+						<label for="lab-subject" class="field-label">Fach</label>
+						<select
+							id="lab-subject"
+							aria-label="Fach filtern"
+							bind:value={subjectFilter}
+							class="field-select"
 						>
-							<button
-								type="button"
-								class="btn btn-primary text-xs"
-								aria-label={`${lab.title} starten`}
-								onclick={() => openLab(lab.id)}
-							>
-								<Play size={13} strokeWidth={1.8} />
-								Starten
-							</button>
-							{#if lab.chapterSlugs[0]}
-								<a
-									href={`/kapitel/${encodeURIComponent(lab.chapterSlugs[0])}`}
-									class="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--accent)] hover:underline"
+							<option value="">Alle Fächer</option>
+							{#each SUBJECTS as s (s.slug)}
+								<option value={s.slug}>{s.name}</option>
+							{/each}
+						</select>
+					</div>
+
+					<div>
+						<span class="field-label" id="lab-kind-label">Typ</span>
+						<div class="fw-segmented" role="group" aria-labelledby="lab-kind-label">
+							{#each [{ k: 'all' as const, label: `Alle (${labs.length})` }, { k: '3d' as const, label: '3D-Modelle' }, { k: '2d' as const, label: '2D-Simulationen' }] as opt (opt.k)}
+								<button
+									type="button"
+									aria-pressed={kindFilter === opt.k}
+									class="fw-seg-btn"
+									class:is-active={kindFilter === opt.k}
+									onclick={() => (kindFilter = opt.k)}
 								>
-									Zum Kapitel
-								</a>
-							{/if}
+									{opt.label}
+								</button>
+							{/each}
 						</div>
-					</article>
-				{/each}
-			</div>
-		{/if}
+					</div>
+
+					<p class="fw-meta">{filtered.length} von {labs.length} Laboren</p>
+				</div>
+
+				<p class="fw-meta fw-labore-note">
+					Tipp: Jedes Labor hat einen eigenen Link — auch aus dem Kapitel heraus.
+				</p>
+			</aside>
+
+			<main class="fw-main fw-labore-main" aria-label="Laborkatalog">
+				<div class="fw-section-head">
+					<div>
+						<p class="fw-kicker">Katalog</p>
+						<h2 class="fw-h2">Experimente <em>im Raum.</em></h2>
+					</div>
+					<p class="fw-meta">{filtered.length} von {labs.length} Laboren</p>
+				</div>
+
+				{#if filtered.length === 0}
+					<div class="fw-empty">
+						<EmptyState
+							title="Keine Labore im gewählten Filter"
+							description="Setze den Fach- oder Typ-Filter zurück, um alle Labore zu sehen."
+							actionLabel="Filter zurücksetzen"
+							onAction={() => {
+								subjectFilter = '';
+								kindFilter = 'all';
+							}}
+						/>
+					</div>
+				{:else}
+					<ol class="fw-lab-list">
+						{#each filtered as lab, i (lab.id)}
+							{@const meta = SUBJECTS.find((s) => s.slug === lab.subject)}
+							<li class="fw-lab-row">
+								<div class="fw-lab-row-index" aria-hidden="true">
+									{String(i + 1).padStart(2, '0')}
+								</div>
+								<div class="fw-lab-row-body">
+									<div class="fw-lab-row-meta">
+										<SubjectMark slug={lab.subject} showCode size="xs" />
+										<span>{meta?.name ?? lab.subject}</span>
+										<span class="fw-dot" aria-hidden="true">·</span>
+										<span>{lab.kind === '3d' ? '3D-Modell' : '2D-Simulation'}</span>
+									</div>
+									<h3 class="fw-lab-row-title">{lab.title}</h3>
+									<p class="fw-lab-row-summary">{lab.summary}</p>
+								</div>
+								<div class="fw-lab-row-actions">
+									<button
+										type="button"
+										class="btn btn-primary"
+										aria-label={`${lab.title} starten`}
+										onclick={() => openLab(lab.id)}
+									>
+										<Play size={13} strokeWidth={1.8} />
+										Starten
+									</button>
+									{#if lab.chapterSlugs[0]}
+										<a
+											href={`/kapitel/${encodeURIComponent(lab.chapterSlugs[0])}`}
+											class="btn btn-ghost"
+										>
+											Zum Kapitel
+										</a>
+									{/if}
+								</div>
+							</li>
+						{/each}
+					</ol>
+				{/if}
+			</main>
+		</div>
 	{/if}
 </div>

@@ -46,21 +46,23 @@
 	const currentPH = $derived(computePH(volAdded, acidKind, pKs));
 	const eqPH = $derived(computePH(V_EQ, acidKind, pKs));
 
+	// Indicator swatches stay within the cool fog/paper/pine/sage system; labels
+	// describe the pH range instead of naming warm hues that are not drawn.
 	function indicatorColor(ph: number, ind: typeof indicator): { color: string; label: string } {
 		if (ind === 'phenolphthalein') {
-			if (ph < 8.2) return { color: '#FFFFFF', label: 'farblos (sauer/neutral)' };
-			if (ph < 10.0) return { color: '#D88AA5', label: 'Umschlag (blassrosa)' };
-			return { color: '#B04A74', label: 'pink-violett (basisch)' };
+			if (ph < 8.2) return { color: '#f1f0e4', label: 'farblos (pH < 8,2)' };
+			if (ph < 10.0) return { color: '#c7d8cf', label: 'Umschlag (pH 8,2–10)' };
+			return { color: '#5a4b6b', label: 'vollständig umgeschlagen (pH > 10)' };
 		}
 		if (ind === 'bromthymolblau') {
-			if (ph < 6.0) return { color: '#D7B24B', label: 'gelb (sauer)' };
-			if (ph < 7.6) return { color: '#5A9676', label: 'Umschlag (grün)' };
-			return { color: '#396E9E', label: 'blau (basisch)' };
+			if (ph < 6.0) return { color: '#cdbfae', label: 'sauer (pH < 6,0)' };
+			if (ph < 7.6) return { color: '#6b6055', label: 'Umschlag (pH 6,0–7,6)' };
+			return { color: '#2f5b7a', label: 'basisch (pH > 7,6)' };
 		}
 		// methylrot
-		if (ph < 4.4) return { color: '#C23B22', label: 'rot (sauer)' };
-		if (ph < 6.2) return { color: '#D48A45', label: 'Umschlag (orange)' };
-		return { color: '#D9C358', label: 'gelb (neutral/basisch)' };
+		if (ph < 4.4) return { color: '#5a4b6b', label: 'sauer (pH < 4,4)' };
+		if (ph < 6.2) return { color: '#4e5d7a', label: 'Umschlag (pH 4,4–6,2)' };
+		return { color: '#356b62', label: 'neutral/basisch (pH > 6,2)' };
 	}
 
 	const indInfo = $derived(indicatorColor(currentPH, indicator));
