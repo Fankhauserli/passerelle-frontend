@@ -28,12 +28,20 @@
 </script>
 
 <div class="mx-auto max-w-[1040px] px-4 py-6 md:px-8 md:py-9">
-	<header class="border-b border-[var(--border-strong)] pb-5">
-		<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">Probetests</h1>
-		<p class="mt-1 text-sm text-[var(--fg-secondary)]">
-			Alle 5 offiziellen SBFI/SMK-Prüfungssimulationen mit Countdown-Timer, versteckten
-			Musterlösungen und Schweizer Notenrechner (1.0–6.0).
-		</p>
+	<header
+		class="flex flex-col gap-4 border-b border-[var(--border-strong)] pb-5 sm:flex-row sm:items-end sm:justify-between"
+	>
+		<div>
+			<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">Probetests</h1>
+			<p class="mt-1 text-sm text-[var(--fg-secondary)]">
+				Alle 5 offiziellen SBFI/SMK-Prüfungssimulationen mit Countdown-Timer, versteckten
+				Musterlösungen und Schweizer Notenrechner (1.0–6.0).
+			</p>
+		</div>
+		<a href="/probetests/muendlich" class="btn btn-primary shrink-0 text-xs">
+			<Mic size={15} strokeWidth={1.8} />
+			Mündliche Prüfung simulieren
+		</a>
 	</header>
 
 	{#if loading}

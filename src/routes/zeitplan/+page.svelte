@@ -6,6 +6,7 @@
 	import { currentStudyWeekNumber } from '$lib/domain/countdown';
 	import type { ScheduleResponse, ScheduleWeek } from '$lib/types';
 	import ErrorState from '$lib/components/ErrorState.svelte';
+	import ExternalAidsChecklist from '$lib/components/ExternalAidsChecklist.svelte';
 
 	let schedule = $state<ScheduleResponse | null>(null);
 	let loading = $state(true);
@@ -138,4 +139,8 @@
 			{/each}
 		</div>
 	{/if}
+
+	<div class="mt-10">
+		<ExternalAidsChecklist />
+	</div>
 </div>

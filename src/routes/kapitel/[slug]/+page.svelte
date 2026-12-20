@@ -743,6 +743,14 @@
 								3D-Labor
 							</button>
 						{/if}
+						{#if ['mathematik', 'physik', 'chemie', 'biologie'].includes(chapter.subject_slug || '')}
+							<a
+								href={`/ueben?family=${chapter.subject_slug === 'biologie' ? 'bio-stammbaum' : chapter.subject_slug === 'chemie' ? 'chemie-stoech' : chapter.subject_slug === 'physik' ? 'physik-mech' : 'ableitung'}`}
+								class="font-data inline-flex items-center gap-1 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+							>
+								Endlos-Drill →
+							</a>
+						{/if}
 					</div>
 
 					<!-- Tactile 4-State Segmented Status Control -->

@@ -14,6 +14,7 @@
 		Search,
 		Settings,
 		Sun,
+		Target,
 		Wrench,
 		X
 	} from '@lucide/svelte';
@@ -38,6 +39,7 @@
 	const navItems = [
 		{ href: '/', label: 'Dashboard', short: 'Start', icon: Home },
 		{ href: '/faecher', label: 'Fächer', short: 'Fächer', icon: BookOpen },
+		{ href: '/ueben', label: 'Drill-Generator', short: 'Üben', icon: Target },
 		{ href: '/labore', label: '3D-Labore', short: 'Labore', icon: Box },
 		{ href: '/probetests', label: 'Probetests', short: 'Tests', icon: FileCheck },
 		{ href: '/podcasts', label: 'Podcasts', short: 'Audio', icon: Headphones },

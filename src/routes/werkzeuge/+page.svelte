@@ -30,6 +30,7 @@
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import PencilCanvas from '$lib/components/PencilCanvas.svelte';
+	import ExternalAidsChecklist from '$lib/components/ExternalAidsChecklist.svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
@@ -836,5 +837,9 @@
 				/>
 			</div>
 		{/if}
+	</div>
+
+	<div class="mt-10 border-t border-[var(--border)] pt-8">
+		<ExternalAidsChecklist />
 	</div>
 </div>

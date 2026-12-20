@@ -418,6 +418,18 @@
 							</a>
 						{/if}
 						<a
+							href="/ueben"
+							class="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
+						>
+							Drill-Generator
+						</a>
+						<a
+							href="/probetests/muendlich"
+							class="inline-flex items-center gap-1 hover:text-[var(--accent)]"
+						>
+							Mündlich
+						</a>
+						<a
 							href="/werkzeuge?tab=karten"
 							class="ml-auto inline-flex items-center gap-1 hover:text-[var(--accent)]"
 						>

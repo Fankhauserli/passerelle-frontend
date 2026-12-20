@@ -1019,6 +1019,22 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	await page.goto('/podcasts/EP01_Biologie_Zelle_und_Stoffwechsel');
 	await expect(page.getByText('Willkommen zur Folge über die Zelle!')).toBeVisible();
 
+	// 5c. Drill-Generator (/ueben) including Bio Stammbaum SVG & Chemie IUPAC SVG
+	await page.goto('/ueben');
+	await expect(page.getByRole('heading', { name: 'Unendlicher Drill-Generator' })).toBeVisible();
+	expect(await page.locator('.katex-error').count()).toBe(0);
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-ueben-light.png` });
+	await page.getByRole('tab', { name: /Stammbaumanalyse/i }).click();
+	await expect(page.locator('svg[aria-label*="Stammbaum"]')).toBeVisible();
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-ueben-stammbaum-light.png` });
+	await page.getByRole('tab', { name: /IUPAC/i }).click();
+	await expect(page.locator('svg[aria-label*="Skelett"]')).toBeVisible();
+
+	// 5d. Mündliche Prüfung Simulator (/probetests/muendlich)
+	await page.goto('/probetests/muendlich');
+	await expect(page.getByRole('heading', { name: 'Mündliche Prüfung Simulator' })).toBeVisible();
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-muendlich-light.png` });
+
 	// 5b. Subject detail + Zeitplan + Einstellungen + Probetest detail + all Werkzeuge tabs
 	await page.goto('/faecher/mathematik');
 	await expect(page.getByRole('heading', { name: 'Mathematik' })).toBeVisible();
