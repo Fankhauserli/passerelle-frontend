@@ -260,6 +260,35 @@ body {
 		aside button {
 			min-height: 44px;
 		}
+
+		/*
+		 * WCAG 2.5.5 touch-target floor: every interactive control outside running prose
+		 * gets at least 44×44 CSS px on phones/coarse pointers. `!important` is deliberate:
+		 * Tailwind size utilities (h-9 w-9, !min-h-[34px]) and component widths must not
+		 * shrink a tap target below the floor.
+		 */
+		a[href],
+		button,
+		select,
+		textarea,
+		summary,
+		[role='button'],
+		[role='tab'],
+		[role='checkbox'],
+		[role='menuitem'],
+		[tabindex]:not([tabindex='-1']),
+		input:not([type='hidden']):not([type='checkbox']):not([type='radio']),
+		label:has(> input[type='checkbox']),
+		label:has(> input[type='radio']) {
+			min-height: 44px !important;
+			min-width: 44px !important;
+		}
+
+		/* Inline links inside editorial prose stay in the reading flow. */
+		.editorial-prose a[href] {
+			min-height: 0 !important;
+			min-width: 0 !important;
+		}
 	}
 
 	.search-snippet mark {

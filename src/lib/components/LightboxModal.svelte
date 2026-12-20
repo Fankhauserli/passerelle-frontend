@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { X, ZoomIn, ZoomOut } from '@lucide/svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
+	import { focusTrap } from '$lib/utils/focus-trap';
 
 	let zoom = $state(1);
 
@@ -21,6 +22,7 @@
 
 {#if uiStore.lightbox}
 	<div
+		use:focusTrap
 		class="fixed inset-0 z-50 flex flex-col bg-[#0F1012]/92 text-[#E8E6E1]"
 		role="dialog"
 		aria-modal="true"

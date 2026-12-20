@@ -44,7 +44,7 @@
 			<div>
 				<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">Fächer & Lernmodule</h1>
 				<p class="mt-1 text-sm text-[var(--fg-secondary)]">
-					8 Prüfungsfächer · 63 interaktive Kapitel mit Lernzielen, Übungen, Musterlösungen und
+					8 Prüfungsfächer · 69 interaktive Kapitel mit Lernzielen, Übungen, Musterlösungen und
 					3D-Laboren.
 				</p>
 			</div>

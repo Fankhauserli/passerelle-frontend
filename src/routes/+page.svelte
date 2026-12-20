@@ -34,6 +34,7 @@
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { playerStore } from '$lib/stores/player.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
+	import { focusTrap } from '$lib/utils/focus-trap';
 
 	let data = $state<DashboardResponse | null>(null);
 	let loading = $state(true);
@@ -759,6 +760,7 @@
 					onclick={() => (normModalOpen = false)}
 				></button>
 				<div
+					use:focusTrap
 					class="relative z-10 w-full max-w-lg rounded-[6px] bg-[var(--surface-elevated)] p-6"
 					style="box-shadow: var(--shadow-floating);"
 				>

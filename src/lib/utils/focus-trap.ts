@@ -1,5 +1,5 @@
 const FOCUSABLE_SELECTOR =
-	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Svelte action trapping Tab/Shift+Tab focus within a modal/dialog container
@@ -45,7 +45,11 @@ export function focusTrap(node: HTMLElement) {
 	return {
 		destroy() {
 			node.removeEventListener('keydown', handleKeydown);
-			if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+			if (
+				previouslyFocused &&
+				previouslyFocused.isConnected &&
+				typeof previouslyFocused.focus === 'function'
+			) {
 				queueMicrotask(() => previouslyFocused.focus());
 			}
 		}

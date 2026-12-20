@@ -937,10 +937,20 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	expect(overflowLight).toBe(false);
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-dashboard-light.png` });
 
-	// Verify Bestehensnorm modal opens cleanly
+	// Verify Bestehensnorm modal opens cleanly, traps Tab focus and closes on Escape
 	await page.getByRole('button', { name: /Bestehensnorm/i }).click();
-	await expect(page.getByRole('dialog', { name: 'Bestehensnorm-Simulator' })).toBeVisible();
+	const normDialog = page.getByRole('dialog', { name: 'Bestehensnorm-Simulator' });
+	await expect(normDialog).toBeVisible();
+	for (let i = 0; i < 12; i++) {
+		await page.keyboard.press('Tab');
+		const inside = await page.evaluate(
+			() =>
+				!!document.activeElement?.closest('[role="dialog"][aria-label="Bestehensnorm-Simulator"]')
+		);
+		expect(inside).toBe(true);
+	}
 	await page.keyboard.press('Escape');
+	await expect(normDialog).toHaveCount(0);
 
 	// Verify CSRF header on milestone toggle
 	await page.getByLabel(/Grundlagenphase abgeschlossen/i).click();
@@ -1035,6 +1045,27 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	expect(bodyTextLab).not.toContain('b_z');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-labore-light.png` });
 
+	// Mobile: 3D lab canvas is full-bleed edge-to-edge (x=0, width=viewport)
+	if (mode === 'mobile') {
+		for (const lab of ['vec3d', 'cell-3d']) {
+			await page.goto(`/labore?lab=${lab}`);
+			await page.waitForTimeout(1100);
+			const canvas = await page.evaluate(() => {
+				const c = Array.from(document.querySelectorAll('canvas')).find(
+					(x) => getComputedStyle(x).display !== 'none'
+				);
+				if (!c) return null;
+				const r = c.getBoundingClientRect();
+				return { x: Math.round(r.x), w: Math.round(r.width), vw: window.innerWidth };
+			});
+			expect(canvas).not.toBeNull();
+			expect(canvas!.x).toBe(0);
+			expect(canvas!.w).toBe(canvas!.vw);
+		}
+		await page.goto('/labore?lab=vec3d');
+		await page.waitForTimeout(600);
+	}
+
 	await setTheme(page, 'dark');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-labore-dark.png` });
 
@@ -1114,6 +1145,63 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	await page.goto('/suche?q=Photosynthese');
 	await expect(page.getByText('2 Treffer')).toBeVisible();
 	await expect(page.locator('.search-snippet mark')).toHaveCount(2);
+
+	// 9. Command palette: focus trap, current chapter count copy, Escape close
+	await page.goto('/');
+	await expect(page.getByRole('heading', { name: 'Atelier-Übersicht' })).toBeVisible();
+	await page.keyboard.press('Control+k');
+	const palette = page.getByRole('dialog', { name: 'Schnellsuche' });
+	await expect(palette).toBeVisible();
+	await expect(palette.getByText('Fächer & Kapitel (69)')).toBeVisible();
+	for (let i = 0; i < 12; i++) {
+		await page.keyboard.press('Tab');
+		const inside = await page.evaluate(
+			() => !!document.activeElement?.closest('[role="dialog"][aria-label="Schnellsuche"]')
+		);
+		expect(inside).toBe(true);
+	}
+	await page.keyboard.press('Escape');
+	await expect(palette).toHaveCount(0);
+
+	// 10. Mobile 390px: every non-prose interactive control meets the 44×44px touch floor
+	if (mode === 'mobile') {
+		for (const route of [
+			'/',
+			'/kapitel/03_Differentialrechnung_und_Kurvendiskussion',
+			'/zeitplan',
+			'/podcasts',
+			'/labore?lab=cell-3d'
+		]) {
+			await page.goto(route);
+			await page.waitForTimeout(route.includes('/labore') ? 1000 : 500);
+			const small = await page.evaluate(() => {
+				const selector =
+					'a[href],button,input:not([type="hidden"]),select,textarea,summary,[role="tab"],[role="button"],[role="checkbox"],[tabindex]:not([tabindex="-1"])';
+				const out: Array<{ text: string; w: number; h: number }> = [];
+				for (const el of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
+					const cs = getComputedStyle(el);
+					if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+					if (el.closest('[aria-hidden="true"]')) continue;
+					if (el.tagName === 'A' && el.closest('.editorial-prose')) continue;
+					let rectEl: Element = el;
+					if (el.matches('input[type="checkbox"], input[type="radio"]')) {
+						rectEl = el.closest('label') ?? el;
+					}
+					const r = rectEl.getBoundingClientRect();
+					if (r.width <= 0 || r.height <= 0) continue;
+					if (r.width < 43.5 || r.height < 43.5) {
+						out.push({
+							text: (el.getAttribute('aria-label') || el.innerText || '').trim().slice(0, 40),
+							w: Math.round(r.width * 10) / 10,
+							h: Math.round(r.height * 10) / 10
+						});
+					}
+				}
+				return out;
+			});
+			expect(small, `touch-target violations on ${route}: ${JSON.stringify(small)}`).toEqual([]);
+		}
+	}
 
 	expect(consoleErrors).toEqual([]);
 	expect(cspErrors).toEqual([]);

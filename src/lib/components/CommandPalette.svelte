@@ -4,6 +4,7 @@
 	import { api } from '$lib/api/endpoints';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import type { SearchResult } from '$lib/types';
+	import { focusTrap } from '$lib/utils/focus-trap';
 	import SubjectMark from './SubjectMark.svelte';
 	import { sanitizeSearchSnippet } from '$lib/markdown/snippet';
 
@@ -16,7 +17,7 @@
 
 	const quickLinks = [
 		{ label: 'Atelier Dashboard', href: '/', icon: Home },
-		{ label: 'Fächer & Kapitel (63)', href: '/faecher', icon: BookOpen },
+		{ label: 'Fächer & Kapitel (69)', href: '/faecher', icon: BookOpen },
 		{ label: 'Probetests (5)', href: '/probetests', icon: FileCheck },
 		{ label: 'Podcasts (25)', href: '/podcasts', icon: Headphones },
 		{ label: 'Zeitplan (34 Wochen)', href: '/zeitplan', icon: Calendar },
@@ -94,6 +95,7 @@
 		></button>
 
 		<div
+			use:focusTrap
 			class="relative z-10 w-full max-w-xl overflow-hidden rounded-[6px] bg-[var(--surface-elevated)]"
 			style="box-shadow: var(--shadow-floating);"
 		>

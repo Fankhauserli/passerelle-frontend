@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { BookMarked, Search, X } from '@lucide/svelte';
 	import katex from 'katex';
+	import { focusTrap } from '$lib/utils/focus-trap';
 
 	interface FormulaItem {
 		subject: 'Mathematik' | 'Physik' | 'Chemie' | 'Biologie';
@@ -151,6 +152,7 @@
 			onclick={() => (open = false)}
 		></button>
 		<aside
+			use:focusTrap
 			class="flex h-full w-full max-w-md flex-col border-l border-[var(--border-strong)] bg-[var(--surface-elevated)]"
 			style="box-shadow: var(--shadow-floating);"
 		>

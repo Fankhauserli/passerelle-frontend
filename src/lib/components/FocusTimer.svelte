@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Coffee, Pause, Play, RotateCcw, Timer } from '@lucide/svelte';
+	import { Coffee, Pause, Play, RotateCcw, Timer, X } from '@lucide/svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { focusTrap } from '$lib/utils/focus-trap';
 
@@ -137,9 +137,10 @@
 			}`}
 			style="box-shadow: var(--shadow-floating);"
 			role="dialog"
+			aria-modal="true"
 			aria-label="Fokus-Timer"
 		>
-			<div class="mb-3 flex items-center justify-between">
+			<div class="mb-3 flex items-center justify-between gap-2">
 				<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fg)]">
 					{#if phase === 'break'}
 						<Coffee size={13} strokeWidth={1.8} class="text-[var(--success)]" />
@@ -149,20 +150,30 @@
 						Fokus-Timer
 					{/if}
 				</span>
-				<div class="flex border border-[var(--border)] bg-[var(--surface)] p-0.5">
-					{#each ['25/5', '50/10'] as const as preset (preset)}
-						<button
-							type="button"
-							class={`font-data rounded-[1px] px-1.5 py-0.5 text-[10px] font-medium ${
-								mode === preset
-									? 'bg-[var(--fg)] text-[var(--bg)]'
-									: 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
-							}`}
-							onclick={() => selectMode(preset)}
-						>
-							{preset}
-						</button>
-					{/each}
+				<div class="flex items-center gap-1">
+					<div class="flex border border-[var(--border)] bg-[var(--surface)] p-0.5">
+						{#each ['25/5', '50/10'] as const as preset (preset)}
+							<button
+								type="button"
+								class={`font-data rounded-[1px] px-1.5 py-0.5 text-[10px] font-medium ${
+									mode === preset
+										? 'bg-[var(--fg)] text-[var(--bg)]'
+										: 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
+								}`}
+								onclick={() => selectMode(preset)}
+							>
+								{preset}
+							</button>
+						{/each}
+					</div>
+					<button
+						type="button"
+						class="inline-flex h-8 w-8 items-center justify-center rounded-[2px] text-[var(--fg-muted)] hover:bg-[var(--surface)] hover:text-[var(--fg)]"
+						aria-label="Fokus-Timer schliessen"
+						onclick={() => (open = false)}
+					>
+						<X size={14} strokeWidth={1.8} />
+					</button>
 				</div>
 			</div>
 

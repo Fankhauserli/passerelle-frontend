@@ -322,7 +322,7 @@
 
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_288px]">
 	<div
-		class="relative min-h-[340px] overflow-hidden rounded-[var(--radius-sm)] border border-border bg-bg sm:min-h-[400px]"
+		class="relative min-h-[340px] overflow-hidden border-y border-border bg-bg sm:min-h-[400px] md:rounded-[var(--radius-sm)] md:border"
 	>
 		<div
 			bind:this={stageEl}
