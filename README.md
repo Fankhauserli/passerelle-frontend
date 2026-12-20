@@ -47,6 +47,16 @@ Playwright projects cover desktop (`1440×900`) and mobile (`390×844`). The E2E
 - **CI / release:** `.github/workflows/release.yml` runs lint, type check, unit tests, node build and Playwright E2E on pushes/PRs, then builds and pushes the container image to `ghcr.io/fankhauserli/passerelle-frontend/passerelle-frontend` and pushes a `v*` Git tag. The workflow also builds a static web bundle and an Android APK artifact: when the optional signing secrets below are configured it builds and uploads a signed release APK (`android/app/build/outputs/apk/release/app-release.apk`); otherwise it falls back to a debug APK so forks/PRs still produce an installable artifact. Production deployment (Helm/Argo CD, TLS, secrets) is managed in the separate infra repository.
 - **Mobile:** Capacitor projects live in `android/` and `ios/` (`capacitor.config.json`, app id `ch.voyagera.passerelle`). Build the static bundle (`bun run build:static` with the mobile Vite env values), then run `bunx cap sync android` / `ios`. Native builds do not use cleartext HTTP, and web tokens never live in browser storage. Android release signing uses the git-ignored `android/keystore.properties` locally or the `PASSERELLE_KEYSTORE_PATH`, `PASSERELLE_KEYSTORE_PASSWORD`, `PASSERELLE_KEY_ALIAS` and `PASSERELLE_KEY_PASSWORD` environment variables; in CI, repository secrets `PASSERELLE_KEYSTORE_BASE64` (base64 of the JKS), `PASSERELLE_KEYSTORE_PASSWORD`, `PASSERELLE_KEY_ALIAS` and `PASSERELLE_KEY_PASSWORD` enable the signed release build.
 
+### GitHub Releases (Android APK + unsigned iOS IPA)
+
+On pushes to `main`, the release workflow builds:
+
+- the **signed Android release APK** (`android` job, using the `PASSERELLE_KEYSTORE_*` repository secrets; falls back to a debug APK when secrets are absent),
+- an **unsigned iOS IPA** (`ios` job on a `macos-latest` runner; `xcodebuild -target App -sdk iphoneos CODE_SIGNING_ALLOWED=NO`),
+- and a **GitHub Release** `v<version>` (`release` job) containing `Passerelle-<version>.apk`, `Passerelle-<version>-unsigned.ipa` and `SHA256SUMS.txt`.
+
+iOS cannot install an unsigned IPA directly from a release page. To sideload it without the App Store, download `Passerelle-<version>-unsigned.ipa` and re-sign it with your own Apple ID using **AltStore**, **SideStore** or **Sideloadly** (AltServer can auto-refresh on the same Wi-Fi). With a free Apple ID the sideloaded app expires after 7 days and must be refreshed/re-signed; a paid Apple Developer account lasts longer. Passerelle progress (XP, objectives, drills, attempts) is stored on the server, so re-signing or reinstalling does not lose learning progress; only local-only data (offline cache, scratchpad sketches) may be lost if the app is deleted. Alternatively, use the web app as a PWA (Safari → "Zum Home-Bildschirm") with no expiry and no Apple account.
+
 ## Configuration
 
 All Vite variables are **build-time inlined** (set them in the environment or CI, then rebuild; changing them at runtime has no effect).

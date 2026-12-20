@@ -254,3 +254,134 @@ jobs:
           name: passerelle-${{ needs.prepare.outputs.version }}-debug.apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  ios:
+    needs: prepare
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build static web bundle
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://passerelle.voyagera.ch' }}
+          VITE_OIDC_ISSUER: ${{ vars.VITE_OIDC_ISSUER || 'https://auth.voyagera.ch' }}
+          VITE_OIDC_MOBILE_CLIENT_ID: ${{ vars.VITE_OIDC_MOBILE_CLIENT_ID || '404622801442439367' }}
+          VITE_OIDC_PROJECT_ID: ${{ vars.VITE_OIDC_PROJECT_ID || '404622801308221639' }}
+        run: bun run build:static
+
+      - name: Sync Capacitor iOS
+        run: bunx cap sync ios
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build unsigned iOS app
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -list
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -target App \
+            -configuration Release \
+            -sdk iphoneos \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/ios-build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            build
+          test -d "$RUNNER_TEMP/ios-build/App.app"
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/ios-build/App.app" "$RUNNER_TEMP/ipa/Payload/App.app"
+          rm -rf "$RUNNER_TEMP/ipa/Payload/App.app/_CodeSignature" "$RUNNER_TEMP/ipa/Payload/App.app/embedded.mobileprovision"
+          version="${{ needs.prepare.outputs.version }}"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/Passerelle-${version}-unsigned.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/Passerelle-${version}-unsigned.ipa"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: passerelle-${{ needs.prepare.outputs.version }}-unsigned.ipa
+          path: Passerelle-${{ needs.prepare.outputs.version }}-unsigned.ipa
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, docker, android, ios]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: passerelle-${{ needs.prepare.outputs.version }}-*
+          path: dist
+          merge-multiple: true
+
+      - name: Prepare release assets and notes
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p assets
+          APK=$(find dist -maxdepth 3 -type f -name '*.apk' | head -n 1)
+          IPA=$(find dist -maxdepth 3 -type f -name '*.ipa' | head -n 1)
+          test -n "$APK"
+          test -n "$IPA"
+          cp "$APK" "assets/Passerelle-${VERSION}.apk"
+          cp "$IPA" "assets/Passerelle-${VERSION}-unsigned.ipa"
+          (cd assets && sha256sum * > SHA256SUMS.txt)
+          cat > release-notes.md <<EOF
+          ## Passerelle 2027 ${VERSION}
+
+          Full-bleed "Der Faden" release: journey dashboard/Katalog, narrative chapter reader with subject visuals and diagrams, 27 drill families, live search, Prüfungssteine, podcasts, 12 labs, tools and dark mode.
+
+          ### Android (signed APK)
+          - Download \`Passerelle-${VERSION}.apk\` and install it on Android (allow installing from this source if prompted).
+          - The APK is signed with the Passerelle release key; server progress is stored in your Passerelle account.
+
+          ### iOS (unsigned IPA — GitHub sideload, no App Store)
+          - Download \`Passerelle-${VERSION}-unsigned.ipa\`.
+          - iOS cannot install unsigned IPAs directly. Re-sign it with your own Apple ID using **AltStore**, **SideStore** or **Sideloadly** on a computer (or AltServer on the same Wi-Fi).
+          - With a free Apple ID the sideloaded app expires after 7 days and must be refreshed/re-signed (AltStore can auto-refresh); a paid Apple Developer account lasts longer. Server progress (XP, objectives, drills, attempts) stays in your account; only local-only data such as offline cache/scratchpad may be lost if the app is deleted.
+          - No Apple account? Use the web app as a PWA: open https://passerelle.voyagera.ch in Safari and choose "Zum Home-Bildschirm".
+
+          SHA-256 checksums are attached in \`SHA256SUMS.txt\`.
+          EOF
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
+            gh release upload "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "Passerelle 2027 ${VERSION}" --notes-file release-notes.md --latest
+          fi
+          echo "Published release $TAG"
