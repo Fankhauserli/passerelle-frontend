@@ -527,6 +527,31 @@
 		});
 	});
 
+	let railStagesEl = $state<HTMLElement | null>(null);
+	let railStagesOverflow = $state(false);
+
+	$effect(() => {
+		const el = railStagesEl;
+		const stageSignature = stagesWithState.map((s) => s.key).join('|');
+		if (typeof window === 'undefined') return;
+		if (!el || !stageSignature) {
+			railStagesOverflow = false;
+			return;
+		}
+		const updateOverflow = () => {
+			railStagesOverflow = el.scrollHeight - el.clientHeight > 2;
+		};
+		updateOverflow();
+		const observer =
+			typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateOverflow) : null;
+		observer?.observe(el);
+		window.addEventListener('resize', updateOverflow);
+		return () => {
+			observer?.disconnect();
+			window.removeEventListener('resize', updateOverflow);
+		};
+	});
+
 	const statusPills: Array<{ key: ChapterStatus; label: string; short: string }> = [
 		{ key: 'offen', label: 'Offen', short: 'Offen' },
 		{ key: 'in_arbeit', label: 'In Arbeit', short: 'Arbeit' },
@@ -838,8 +863,9 @@
 <svelte:window onkeydown={handleKeys} />
 
 <div
-	class={`faden-chapter reading-scale-${uiStore.fontSize}`}
+	class={`faden-chapter reading-scale-${uiStore.fontSize} ${disciplineMeta.accentClass}`}
 	class:is-focus={uiStore.focusMode}
+	data-discipline={discipline}
 	bind:this={rootEl}
 >
 	{#if loading}
@@ -906,9 +932,9 @@
 						</span>
 					</nav>
 
-					<header class="faden-header">
+					<header class={`faden-header ${disciplineMeta.heroClass}`}>
 						<div class="faden-kicker">
-							<span>Kapitel {chapterNumberLabel} · {subjectName.toUpperCase()}</span>
+							<span>Kapitel {chapterNumberLabel} · {subjectName}</span>
 							<span class="kicker-sep" aria-hidden="true">·</span>
 							<span>{disciplineMeta.edition}</span>
 						</div>
@@ -1002,7 +1028,7 @@
 											aria-label={`Schriftgrösse ${sz.toUpperCase()}`}
 											title={`Schriftgrösse ${sz.toUpperCase()}`}
 										>
-											{sz}
+											{sz.toUpperCase()}
 										</button>
 									{/each}
 								</div>
@@ -1128,7 +1154,7 @@
 							</button>
 							<figcaption class="faden-hero-caption">
 								<div class="plate-kicker">
-									GRAFIK · {disciplineMeta.edition.toUpperCase()}
+									Grafik · {disciplineMeta.edition}
 								</div>
 								<h2>{heroTitle}</h2>
 								<p>{heroDescription}</p>
@@ -1662,8 +1688,13 @@
 						</div>
 					</div>
 
-					<nav class="rail-stages" aria-label="Auf diesem Faden">
+					<div class="rail-stages-head">
 						<div class="rail-label">AUF DIESEM FADEN</div>
+						{#if railStagesOverflow}
+							<span class="rail-scroll-hint">scrollen ↓</span>
+						{/if}
+					</div>
+					<nav class="rail-stages" aria-label="Auf diesem Faden" bind:this={railStagesEl}>
 						<ol class="rail-stage-list">
 							{#each stagesWithState as st (st.key)}
 								<li>

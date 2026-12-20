@@ -36,6 +36,20 @@ export interface IdTokenValidationOptions {
 
 const BASE64URL_RE = /^[A-Za-z0-9_-]+$/;
 
+/**
+ * Strict ID-token signature algorithm allowlist, mirroring the backend
+ * (`passerelle-backend` `src/auth/oidc.rs::ALLOWED_ALGORITHMS`) and the
+ * algorithms advertised by Zitadel discovery. Everything else — including
+ * `none`, symmetric `HS*` and any unknown/unsupported algorithm — is rejected
+ * before claims are inspected.
+ */
+export const NATIVE_ID_TOKEN_ALLOWED_ALGORITHMS = Object.freeze([
+	'RS256',
+	'ES256',
+	'EdDSA'
+] as const);
+const ALLOWED_ALGORITHM_SET: ReadonlySet<string> = new Set(NATIVE_ID_TOKEN_ALLOWED_ALGORITHMS);
+
 /** Generate a CSPRNG nonce (32 bytes, base64url without padding). */
 export function generateOidcNonce(): string {
 	return generateRandomString(32);
@@ -108,8 +122,11 @@ export function validateNativeIdToken(
 		throw new Error('Native OIDC ID token malformed');
 	}
 	const header = parseJsonObject(parts[0]);
-	if (typeof header.alg !== 'string' || !header.alg || header.alg.toLowerCase() === 'none') {
+	if (typeof header.alg !== 'string' || !header.alg) {
 		throw new Error('Native OIDC ID token malformed');
+	}
+	if (!ALLOWED_ALGORITHM_SET.has(header.alg)) {
+		throw new Error('Native OIDC ID token algorithm not allowed');
 	}
 	const claims = parseJsonObject(parts[1]);
 

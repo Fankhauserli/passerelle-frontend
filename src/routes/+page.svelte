@@ -17,8 +17,13 @@
 	import { cleanChapterTitle, cleanPodcastTitle } from '$lib/domain/format';
 	import { daysUntil, formatDuration } from '$lib/domain/countdown';
 	import { formatGrade } from '$lib/domain/grades';
+	import {
+		formatProbetestTitle,
+		hasAnyProbetestAttempts,
+		selectNextProbetest
+	} from '$lib/domain/probetests';
 	import { inferLabIdsForChapter } from '$lib/markdown/studio-parser';
-	import type { DashboardResponse, Milestone, SubjectSummary } from '$lib/types';
+	import type { DashboardResponse, Milestone, ProbetestSummary, SubjectSummary } from '$lib/types';
 	import SubjectMark from '$lib/components/SubjectMark.svelte';
 	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import BestehensnormWidget from '$lib/components/BestehensnormWidget.svelte';
@@ -66,6 +71,7 @@
 
 	let data = $state<DashboardResponse | null>(null);
 	let subjectList = $state<SubjectSummary[]>([]);
+	let probetests = $state<ProbetestSummary[] | null>(null);
 	let loading = $state(true);
 	let errorMsg = $state<string | null>(null);
 	let normModalOpen = $state(false);
@@ -411,6 +417,18 @@
 		return null;
 	});
 
+	const nextProbetest = $derived(
+		probetests && probetests.length > 0 ? selectNextProbetest(probetests) : null
+	);
+	const nextProbetestLabel = $derived.by(() => {
+		if (probetests === null || probetests.length === 0) return 'Zu den Probetests';
+		if (!nextProbetest) return 'Alle Prüfungssteine bestanden';
+		return formatProbetestTitle(nextProbetest);
+	});
+	const hasProbetestAttempts = $derived(
+		probetests !== null && probetests.length > 0 ? hasAnyProbetestAttempts(probetests) : false
+	);
+
 	const chaptersTotal = $derived(
 		data?.totals.chapters_total || etappen.reduce((acc, e) => acc + e.total, 0)
 	);
@@ -437,12 +455,14 @@
 		loading = true;
 		errorMsg = null;
 		try {
-			const [dash, subs] = await Promise.all([
+			const [dash, subs, exams] = await Promise.all([
 				api.dashboard(),
-				api.subjects().catch(() => [] as SubjectSummary[])
+				api.subjects().catch(() => [] as SubjectSummary[]),
+				api.probetests().catch(() => null as ProbetestSummary[] | null)
 			]);
 			data = dash;
 			subjectList = Array.isArray(subs) ? subs : [];
+			probetests = Array.isArray(exams) ? exams : null;
 			void gamificationStore.load(dash);
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Dashboard konnte nicht geladen werden.';
@@ -632,15 +652,20 @@
 					<p>
 						Nächster Prüfungsstein:
 						<a href="/probetests" class="foot-link">
-							<b>Probetest {currentEtappe?.name ?? 'Passerelle'}</b>
+							<b>{nextProbetestLabel}</b>
 						</a>
 					</p>
 					<div class="left-tools">
 						<button type="button" class="norm-btn" onclick={() => (normModalOpen = true)}>
 							<Calculator size={13} strokeWidth={1.8} />
 							<span>
-								Bestehensnorm: <b>{formatGrade(data.bestehensnorm.sum)} Pkt</b> ·
-								{data.bestehensnorm.passed ? 'Bestanden' : 'Offen'}
+								Bestehensnorm:
+								{#if hasProbetestAttempts}
+									<b>{formatGrade(data.bestehensnorm.sum)} Pkt</b> ·
+									{data.bestehensnorm.passed ? 'Bestanden' : 'Offen'}
+								{:else}
+									<b>Noch offen</b>
+								{/if}
 							</span>
 							<span class="norm-more">Simulieren</span>
 						</button>
@@ -824,7 +849,7 @@
 								<h3 id="milestones-title" class="section-title">Die grossen Schritte.</h3>
 							</div>
 							<a href="/zeitplan" class="section-link">
-								34-Wochen-Zeitplan <ArrowRight size={13} strokeWidth={1.8} />
+								Zeitplan ansehen <ArrowRight size={13} strokeWidth={1.8} />
 							</a>
 						</div>
 						<ul class="milestones">
@@ -964,7 +989,10 @@
 					>
 						<X size={18} strokeWidth={1.8} />
 					</button>
-					<BestehensnormWidget initialAreas={data.bestehensnorm.areas} />
+					<BestehensnormWidget
+						initialAreas={data.bestehensnorm.areas}
+						hasAttempts={hasProbetestAttempts}
+					/>
 					<p
 						class="mt-5 border-t border-[var(--border)] pt-3 text-xs leading-relaxed text-[var(--fg-secondary)]"
 					>

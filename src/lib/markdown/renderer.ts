@@ -73,6 +73,37 @@ function createMarkedInstance(mermaidBlocks: MermaidBlock[], mermaidIdPrefix: st
 	return instance;
 }
 
+/**
+ * Repairs malformed punctuation emphasis produced by Obsidian/backend prose
+ * (e.g. `Der Text**,** den ...` or `**darauf****,**`). CommonMark cannot parse
+ * emphasis delimiters that wrap only punctuation, leaving raw asterisks visible.
+ * Code spans and fenced blocks are left untouched; math has already been
+ * tokenized and is unaffected.
+ */
+export function normalizeMalformedEmphasis(source: string): string {
+	const parts = source.split(/(```[\s\S]*?```|`[^`\n]+`)/g);
+	return parts
+		.map((segment, index) => {
+			if (index % 2 === 1) return segment;
+			return (
+				segment
+					.replace(/\*\*([,.;:!?])\*\*/g, '$1')
+					.replace(/(^|[^*])\*([,.;:!?])\*(?!\*)/g, '$1$2')
+					// Closing triple-asterisk typo after hyphenated bolditalic syllables
+					// (`***Som**-mer***` → `***Som**-mer*`) leaves a literal `**` otherwise.
+					.replace(/\*\*\*([^*\n]+)\*\*(-[^*\n]+)\*\*\*/g, '***$1**$2*')
+					// Italic spans that contain bold fragments (e.g. `*beim **L**esen, ...*`)
+					// confuse asterisk flanking in CommonMark; underscore delimiters parse cleanly.
+					.replace(
+						/(^|[^\p{L}\p{N}*])\*((?:[^*\n]|\*\*[^*\n]+\*\*)+)\*(?![\p{L}\p{N}*])/gu,
+						(match, prefix: string, inner: string) =>
+							inner.includes('**') ? `${prefix}_${inner}_` : match
+					)
+			);
+		})
+		.join('');
+}
+
 function renderLatexToken(token: MathToken, mathErrors: string[]): string {
 	try {
 		const rendered = katex.renderToString(token.tex, {
@@ -87,16 +118,24 @@ function renderLatexToken(token: MathToken, mathErrors: string[]): string {
 			: `<span class="math-inline">${rendered}</span>`;
 	} catch {
 		mathErrors.push(token.tex.slice(0, 80));
-		const fallback = katex.renderToString(token.tex, {
-			displayMode: token.display,
-			throwOnError: false,
-			strict: 'ignore',
-			trust: false,
-			output: 'htmlAndMathml'
-		});
-		return token.display
-			? `<div class="math-block-plate">${fallback}</div>`
-			: `<span class="math-inline">${fallback}</span>`;
+		try {
+			const fallback = katex.renderToString(token.tex, {
+				displayMode: token.display,
+				throwOnError: false,
+				strict: 'ignore',
+				trust: false,
+				output: 'htmlAndMathml'
+			});
+			return token.display
+				? `<div class="math-block-plate">${fallback}</div>`
+				: `<span class="math-inline">${fallback}</span>`;
+		} catch {
+			// Never inject raw TeX: escape it before embedding in the HTML pipeline.
+			const safe = escapeHtml(String(token.tex ?? ''));
+			return token.display
+				? `<div class="math-block-plate"><code class="math-fallback">${safe}</code></div>`
+				: `<span class="math-inline"><code class="math-fallback">${safe}</code></span>`;
+		}
 	}
 }
 
@@ -108,7 +147,8 @@ function renderChunk(
 	depth = 0
 ): string {
 	if (depth > 4) return escapeHtml(raw);
-	const { markdown: withoutCallouts, callouts } = extractCallouts(raw);
+	const normalized = normalizeMalformedEmphasis(raw);
+	const { markdown: withoutCallouts, callouts } = extractCallouts(normalized);
 	const withInline = transformObsidianInline(withoutCallouts, options.mediaBaseUrl ?? '');
 	let html = marked.parse(withInline) as string;
 
@@ -174,7 +214,10 @@ export function renderAcademicMarkdown(
 
 	let html: string;
 	if (options.inline) {
-		const withInline = transformObsidianInline(mathSafe, options.mediaBaseUrl ?? '');
+		const withInline = transformObsidianInline(
+			normalizeMalformedEmphasis(mathSafe),
+			options.mediaBaseUrl ?? ''
+		);
 		html = marked.parseInline(withInline) as string;
 	} else {
 		html = renderChunk(mathSafe, marked, tokens, options, 0);

@@ -137,7 +137,7 @@
 
 <style>
 	.drill-figure {
-		--fig-accent: var(--accent-2, #3f6f63);
+		--fig-accent: var(--accent-2, #38665a);
 		display: block;
 		width: 100%;
 		min-width: 0;

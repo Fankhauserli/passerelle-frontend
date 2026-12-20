@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fog & Pine dark tokens: splash/status background #08110F. -->
+    <color name="splash_background">#08110F</color>
+    <color name="colorPrimary">#08110F</color>
+    <color name="colorPrimaryDark">#08110F</color>
+    <color name="colorAccent">#9FC9B8</color>
+</resources>

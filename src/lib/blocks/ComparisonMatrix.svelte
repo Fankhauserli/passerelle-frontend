@@ -31,7 +31,7 @@
 <div class="comparison-plate">
 	<div class="comparison-head">
 		<span><MarkdownView markdown={title || 'Übersicht'} inline variant="faden" /></span>
-		<span>TABELLE · {rows.length} ZEILEN</span>
+		<span>Tabelle · {rows.length} Zeilen</span>
 	</div>
 
 	<div class="comparison-scroll">

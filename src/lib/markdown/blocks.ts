@@ -1,4 +1,5 @@
 import type { ContentBlock, KeyConceptItem, TimelineItem } from '$lib/blocks/types';
+import { resolveQuoteFields, resolveQuotePresentation } from '$lib/blocks/quote';
 import type { StructuredSection } from '$lib/types';
 
 function findTableMathClose(line: string, start: number, display: boolean): number {
@@ -379,13 +380,13 @@ function normalizeRawBlock(
 				body_md: typeof raw.body_md === 'string' ? raw.body_md : ''
 			};
 		case 'quote': {
-			const text = typeof raw.text === 'string' ? raw.text : '';
-			return text.trim()
+			const resolved = resolveQuoteFields(raw);
+			return resolved.text.trim()
 				? {
 						type: 'quote',
 						id,
-						text,
-						attribution: typeof raw.attribution === 'string' ? raw.attribution : undefined
+						text: resolved.text,
+						attribution: resolved.attribution
 					}
 				: null;
 		}
@@ -609,12 +610,13 @@ export function parseSectionBlocks(
 				}
 				const parsedQuote = parseQuoteBlock(quoteLines);
 				if (parsedQuote) {
+					const quote = resolveQuotePresentation(parsedQuote.text, parsedQuote.attribution);
 					flushProse();
 					blocks.push({
 						type: 'quote',
 						id: nextId('q'),
-						text: parsedQuote.text,
-						attribution: parsedQuote.attribution
+						text: quote.text,
+						attribution: quote.attribution
 					});
 				} else {
 					proseBuf.push(...quoteLines.map((l) => `> ${l}`));

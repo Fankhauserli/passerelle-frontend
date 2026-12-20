@@ -1,17 +1,21 @@
 <script lang="ts">
-	import { Check, X } from '@lucide/svelte';
+	import { Check, Minus, X } from '@lucide/svelte';
 	import { evaluateBestehensnorm, formatGrade } from '$lib/domain/grades';
 	import type { BestehensnormArea } from '$lib/types';
 
 	let {
 		initialAreas,
-		title = 'Bestehensnorm-Simulator'
+		title = 'Bestehensnorm-Simulator',
+		hasAttempts = false
 	}: {
 		initialAreas: BestehensnormArea[];
 		title?: string;
+		/** Whether any real Probetest attempt exists; defaults to neutral "offen". */
+		hasAttempts?: boolean;
 	} = $props();
 
 	let areas = $state<BestehensnormArea[]>([]);
+	let edited = $state(false);
 
 	$effect(() => {
 		if (initialAreas.length > 0 && areas.length === 0) {
@@ -20,9 +24,11 @@
 	});
 
 	const result = $derived(evaluateBestehensnorm(areas));
+	const showNeutral = $derived(!hasAttempts && !edited);
 	const gradeOptions = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
 
 	function updateGrade(index: number, next: number) {
+		edited = true;
 		areas = areas.map((a, i) => (i === index ? { ...a, grade: next } : a));
 	}
 </script>
@@ -30,22 +36,39 @@
 <section>
 	<div class="flex flex-wrap items-baseline justify-between gap-2 pb-3">
 		<h2 class="font-editorial text-2xl leading-tight font-semibold text-[var(--fg)]">{title}</h2>
-		<span
-			class={`font-data inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium ${
-				result.passed
-					? 'bg-[var(--success-soft)] text-[var(--success)]'
-					: 'bg-[var(--danger-soft)] text-[var(--danger)]'
-			}`}
-		>
-			{#if result.passed}
-				<Check size={13} strokeWidth={2.2} />
-				Bestanden
-			{:else}
-				<X size={13} strokeWidth={2.2} />
-				Nicht bestanden
-			{/if}
-		</span>
+		{#if showNeutral}
+			<span
+				class="font-data inline-flex items-center gap-1.5 bg-[var(--surface-sunken)] px-2 py-0.5 text-[11px] font-medium text-[var(--fg-secondary)]"
+			>
+				<Minus size={13} strokeWidth={2.2} aria-hidden="true" />
+				Noch offen
+			</span>
+		{:else}
+			<span
+				class={`font-data inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium ${
+					result.passed
+						? 'bg-[var(--success-soft)] text-[var(--success)]'
+						: 'bg-[var(--danger-soft)] text-[var(--danger)]'
+				}`}
+			>
+				{#if result.passed}
+					<Check size={13} strokeWidth={2.2} aria-hidden="true" />
+					Bestanden
+				{:else}
+					<X size={13} strokeWidth={2.2} aria-hidden="true" />
+					Nicht bestanden
+				{/if}
+			</span>
+		{/if}
 	</div>
+
+	{#if showNeutral}
+		<p
+			class="font-data -mt-1 mb-3 text-[10px] leading-relaxed tracking-[0.02em] text-[var(--fg-secondary)]"
+		>
+			Noch keine Prüfung absolviert — Startwerte für die Simulation.
+		</p>
+	{/if}
 
 	<div class="border-t border-[var(--border)]">
 		{#each areas as area, i (area.area)}

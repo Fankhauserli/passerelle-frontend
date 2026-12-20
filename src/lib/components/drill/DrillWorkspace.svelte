@@ -25,7 +25,8 @@
 		checkDrillAnswer,
 		DRILL_DIFFICULTIES,
 		DRILL_FAMILIES,
-		generateDrill,
+		generateDrillForRound,
+		normalizeDrillPrompt,
 		type DrillDifficulty,
 		type DrillFamilyId,
 		type DrillQuestion
@@ -60,7 +61,17 @@
 
 	let selectedFamily = $state<DrillFamilyId>(startFamily);
 	let difficulty = $state<DrillDifficulty>(startDifficulty);
-	let question = $state<DrillQuestion>(generateDrill(startFamily, startDifficulty));
+
+	/** Normalized prompts already used by earlier questions in the current round. */
+	const roundPromptKeys = new SvelteSet<string>();
+
+	function drawRoundQuestion(fam: DrillFamilyId, diff: DrillDifficulty): DrillQuestion {
+		const next = generateDrillForRound(fam, diff, roundPromptKeys);
+		roundPromptKeys.add(normalizeDrillPrompt(next.promptMd));
+		return next;
+	}
+
+	let question = $state<DrillQuestion>(drawRoundQuestion(startFamily, startDifficulty));
 	let userAnswer = $state('');
 	let status = $state<'idle' | 'correct' | 'wrong'>('idle');
 	let revealedSteps = $state(0);
@@ -119,8 +130,7 @@
 		}
 		if (nextFamily) selectedFamily = nextFamily;
 		if (nextDifficulty) difficulty = nextDifficulty;
-		question = generateDrill(selectedFamily, difficulty);
-		resetAttemptState();
+		replaceRoundQuestion(selectedFamily, difficulty);
 	});
 
 	function resetAttemptState() {
@@ -132,11 +142,18 @@
 		savingFehler = false;
 	}
 
+	function replaceRoundQuestion(fam: DrillFamilyId, diff: DrillDifficulty) {
+		// Replacing the current question (topic/level switch) does not advance the
+		// round, so release its key and draw a fresh prompt avoiding earlier ones.
+		roundPromptKeys.delete(normalizeDrillPrompt(question.promptMd));
+		question = drawRoundQuestion(fam, diff);
+		resetAttemptState();
+	}
+
 	function loadQuestion(fam: DrillFamilyId = selectedFamily, diff: DrillDifficulty = difficulty) {
 		selectedFamily = fam;
 		difficulty = diff;
-		question = generateDrill(fam, diff);
-		resetAttemptState();
+		replaceRoundQuestion(fam, diff);
 	}
 
 	function selectFamily(id: DrillFamilyId) {
@@ -168,7 +185,7 @@
 			return;
 		}
 		roundPosition += 1;
-		question = generateDrill(selectedFamily, difficulty);
+		question = drawRoundQuestion(selectedFamily, difficulty);
 		resetAttemptState();
 		void focusQuestionHeading();
 	}
@@ -185,7 +202,8 @@
 		roundComplete = false;
 		selectedFamily = fam;
 		difficulty = diff;
-		question = generateDrill(fam, diff);
+		roundPromptKeys.clear();
+		question = drawRoundQuestion(fam, diff);
 		resetAttemptState();
 		if (focus) void focusQuestionHeading();
 	}
@@ -741,7 +759,7 @@
 	.faden-drill {
 		--faden-serif: var(--font-serif, var(--font-display, 'Newsreader Variable', Georgia, serif));
 		--faden-mono: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
-		--faden-sage: var(--accent-2, #3f6f63);
+		--faden-sage: var(--accent-2, #38665a);
 		--faden-sage-strong: color-mix(in srgb, var(--faden-sage) 78%, var(--fg));
 		--faden-muted-strong: color-mix(in srgb, var(--fg-muted) 72%, var(--fg));
 		--plate: var(--surface-sunken);

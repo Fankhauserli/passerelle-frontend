@@ -48,8 +48,8 @@
 		aria-labelledby={`sv-title-${resolved.kind}`}
 	>
 		<div class="sv-head">
-			<span class="sv-accent">FACHTAFEL · {resolved.subjectName.toUpperCase()}</span>
-			<span>{resolved.label.toUpperCase()} · {resolved.meta}</span>
+			<span class="sv-accent">Fachtafel · {resolved.subjectName}</span>
+			<span>{resolved.label} · {resolved.meta}</span>
 		</div>
 
 		<figcaption class="sv-body">
@@ -1175,11 +1175,11 @@
 				{:else if resolved.kind === 'eng-grammar'}
 					<div class="sv-grid-matrix">
 						<span class="sv-matrix-head"></span>
-						<span class="sv-matrix-head">SIMPLE</span>
-						<span class="sv-matrix-head">PROGRESSIVE</span>
-						<span class="sv-matrix-head">PERFECT</span>
+						<span class="sv-matrix-head">Simple</span>
+						<span class="sv-matrix-head">Progressive</span>
+						<span class="sv-matrix-head">Perfect</span>
 						{#each grammarRows as row (row.label)}
-							<span class="sv-matrix-row-head">{row.label.toUpperCase()}</span>
+							<span class="sv-matrix-row-head">{row.label}</span>
 							{#each row.cells as cell, ci (`${row.label}-${ci}`)}
 								<span class="sv-matrix-cell">{cell}</span>
 							{/each}

@@ -24,7 +24,7 @@ function getThemeVars(theme: 'light' | 'dark') {
 	const fgSecondary = token('--fg-secondary', isDark ? '#C5D1CA' : '#334B46');
 	const borderStrong = token('--border-strong', isDark ? '#4A655E' : '#9BAEA5');
 	const border = token('--border', isDark ? '#2C443F' : '#C9D2CC');
-	const accent = token('--accent-2', isDark ? '#9FC9B8' : '#3F6F63');
+	const accent = token('--accent-2', isDark ? '#9FC9B8' : '#38665a');
 	const accentSoft = token('--accent-soft', isDark ? '#1E332E' : '#D8E2DA');
 	const accentFg = token('--accent-fg', isDark ? '#0B1715' : '#F1F0E4');
 	const successSoft = token('--success-soft', isDark ? '#173B36' : '#DCE9E2');

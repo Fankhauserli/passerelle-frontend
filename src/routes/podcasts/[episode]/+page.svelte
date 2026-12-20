@@ -81,11 +81,12 @@
 			playerStore.togglePlay();
 			return;
 		}
+		const cleaned = cleanedEp ?? cleanPodcastTitle(episode.episode_code, episode.title);
 		void playerStore.loadAndPlay(
 			{
 				slug: episode.slug,
-				episodeCode: episode.episode_code,
-				title: episode.title,
+				episodeCode: cleaned.code,
+				title: cleaned.title,
 				audioUrl: episode.audio_url,
 				subjectSlug: episode.subject_slug
 			},

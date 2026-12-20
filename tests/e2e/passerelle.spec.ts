@@ -1234,10 +1234,9 @@ test('Der Faden: top bar & Werkstatt menu, dashboard journey/Etappen/Ziel, Katal
 	await expect(todayLinks.nth(2)).toHaveAttribute('href', '/labore?lab=vec3d');
 	await expect(fadenMain.locator('.left-foot')).toContainText('12 von 69');
 	await expect(fadenMain.locator('.left-foot')).toContainText('17 %');
-	await expect(fadenMain.getByRole('link', { name: 'Probetest Mathematik' })).toHaveAttribute(
-		'href',
-		'/probetests'
-	);
+	await expect(
+		fadenMain.getByRole('link', { name: 'Probetest Naturwissenschaften' })
+	).toHaveAttribute('href', '/probetests');
 	const uebenLink = page.locator('main a[href="/ueben"]').first();
 	await expect(uebenLink).toBeVisible();
 	await expect(uebenLink).toContainText('Drill-Generator');
@@ -1793,7 +1792,7 @@ test('Der Faden redesign: dashboard editorial, dark tokens, chapter plates, labs
 	expect(lightTokens['--surface']).toBe('#f1f0e4');
 	expect(lightTokens['--fg']).toBe('#0e2d2b');
 	expect(lightTokens['--accent']).toBe('#0e2d2b');
-	expect(lightTokens['--accent-2']).toBe('#3f6f63');
+	expect(lightTokens['--accent-2']).toBe('#38665a');
 	expect(lightTokens['--warning']).toBe('#33645a');
 	expect(lightTokens['--danger']).toBe('#3b5a6b');
 	expect(lightTokens['--subject-math']).toBe('#1f4e6b');
@@ -2118,7 +2117,7 @@ test('Der Faden redesign: dashboard editorial, dark tokens, chapter plates, labs
 		'Probetests (5)',
 		'3D-Labore (12)',
 		'Podcasts (25)',
-		'Zeitplan (34 Wochen)',
+		'Zeitplan',
 		'Werkzeuge & Karteikarten'
 	]) {
 		await expect(palette.getByRole('button', { name: label, exact: true })).toHaveCount(1);

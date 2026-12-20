@@ -175,9 +175,25 @@ jobs:
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://passerelle.voyagera.ch' }}
           VITE_OIDC_ISSUER: ${{ vars.VITE_OIDC_ISSUER || 'https://auth.voyagera.ch' }}
-          VITE_OIDC_MOBILE_CLIENT_ID: ${{ vars.VITE_OIDC_MOBILE_CLIENT_ID }}
-          VITE_OIDC_PROJECT_ID: ${{ vars.VITE_OIDC_PROJECT_ID }}
+          # Public native OAuth client/project IDs for the Zitadel "Passerelle
+          # Mobile" app (PKCE public client, not secrets). Repo variables may
+          # override them for staging; otherwise the production defaults keep
+          # the shipped bundle from having an empty client_id.
+          VITE_OIDC_MOBILE_CLIENT_ID: ${{ vars.VITE_OIDC_MOBILE_CLIENT_ID || '404622801442439367' }}
+          VITE_OIDC_PROJECT_ID: ${{ vars.VITE_OIDC_PROJECT_ID || '404622801308221639' }}
         run: bun run build:static
+
+      - name: Verify native OIDC configuration baked into bundle
+        env:
+          VITE_OIDC_MOBILE_CLIENT_ID: ${{ vars.VITE_OIDC_MOBILE_CLIENT_ID || '404622801442439367' }}
+          VITE_OIDC_PROJECT_ID: ${{ vars.VITE_OIDC_PROJECT_ID || '404622801308221639' }}
+        run: |
+          set -euo pipefail
+          test -n "${VITE_OIDC_MOBILE_CLIENT_ID}"
+          test -n "${VITE_OIDC_PROJECT_ID}"
+          grep -rqF --include='*.js' -e "${VITE_OIDC_MOBILE_CLIENT_ID}" build
+          grep -rqF --include='*.js' -e "${VITE_OIDC_PROJECT_ID}" build
+          echo "Verified native OIDC mobile client id and project id in build/"
 
       - name: Sync Capacitor Android
         run: bunx cap sync android

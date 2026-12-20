@@ -691,7 +691,7 @@
 
 <style>
 	.suche-page {
-		--suche-sage: var(--accent-2, #3f6f63);
+		--suche-sage: var(--accent-2, #38665a);
 		--suche-serif: var(--font-serif, var(--font-display, 'Newsreader Variable', Georgia, serif));
 		--suche-sage-strong: color-mix(in srgb, var(--suche-sage) 78%, var(--fg));
 		--suche-muted-strong: color-mix(in srgb, var(--fg-muted) 72%, var(--fg));

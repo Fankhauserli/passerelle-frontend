@@ -19,10 +19,10 @@
 <article class="worked-example">
 	<header class="worked-head">
 		<div>
-			<div class="worked-kicker">MUSTERBEISPIEL · SCHRITT FÜR SCHRITT</div>
+			<div class="worked-kicker">Musterbeispiel · Schritt für Schritt</div>
 			<h4><MarkdownView markdown={title} inline variant="faden" /></h4>
 		</div>
-		<span class="worked-count">{visibleCount} / {steps.length} SCHRITTE</span>
+		<span class="worked-count">{visibleCount} / {steps.length} Schritte</span>
 	</header>
 
 	{#if prompt_md}

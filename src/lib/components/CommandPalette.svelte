@@ -69,7 +69,7 @@
 		{ label: 'Probetests (5)', href: '/probetests', icon: FileCheck },
 		{ label: '3D-Labore (12)', href: '/labore', icon: Box },
 		{ label: 'Podcasts (25)', href: '/podcasts', icon: Headphones },
-		{ label: 'Zeitplan (34 Wochen)', href: '/zeitplan', icon: Calendar },
+		{ label: 'Zeitplan', href: '/zeitplan', icon: Calendar },
 		{ label: 'Werkzeuge & Karteikarten', href: '/werkzeuge', icon: Wrench }
 	];
 

@@ -47,26 +47,30 @@ export function disciplineForSubject(subjectSlug: string | null | undefined): Di
 
 export const DISCIPLINE_META: Record<
 	Discipline,
-	{ edition: string; motto: string; accentClass: string }
+	{ edition: string; motto: string; accentClass: string; heroClass: string }
 > = {
 	exact: {
 		edition: 'Blueprint & Formelsammlung',
 		motto: 'Präzision · Herleitung · Modell',
-		accentClass: 'discipline-exact'
+		accentClass: 'discipline-exact',
+		heroClass: 'blueprint-hero'
 	},
 	natural: {
 		edition: 'Naturkundlicher Atlas',
 		motto: 'Struktur · Prozess · System',
-		accentClass: 'discipline-natural'
+		accentClass: 'discipline-natural',
+		heroClass: 'atlas-plate-hero'
 	},
 	humanities: {
 		edition: 'Chronik & Raumfolio',
 		motto: 'Epoche · Quelle · Raum',
-		accentClass: 'discipline-humanities'
+		accentClass: 'discipline-humanities',
+		heroClass: 'chronicle-hero'
 	},
 	languages: {
 		edition: 'Literarischer Salon',
 		motto: 'Text · Stil · Argument',
-		accentClass: 'discipline-languages'
+		accentClass: 'discipline-languages',
+		heroClass: 'salon-hero'
 	}
 };

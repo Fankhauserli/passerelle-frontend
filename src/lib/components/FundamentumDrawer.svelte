@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { BookMarked, Search, X } from '@lucide/svelte';
 	import katex from 'katex';
+	import { escapeHtml } from '$lib/markdown/obsidian';
 	import { focusTrap } from '$lib/utils/focus-trap';
 
 	interface FormulaItem {
@@ -106,12 +107,14 @@
 		try {
 			return katex.renderToString(tex, {
 				displayMode: true,
-				throwOnError: false,
+				throwOnError: true,
 				strict: 'ignore',
-				trust: false
+				trust: false,
+				output: 'htmlAndMathml'
 			});
 		} catch {
-			return tex;
+			// Never feed raw TeX into {@html}: escape it as plain text fallback.
+			return `<span class="fund-tex-fallback">${escapeHtml(tex)}</span>`;
 		}
 	}
 
@@ -444,6 +447,14 @@
 		text-align: center;
 		color: var(--fg);
 		font-size: 0.875rem;
+	}
+
+	.fund-tex :global(.fund-tex-fallback) {
+		font-family: var(--font-mono, 'JetBrains Mono Variable', ui-monospace, monospace);
+		font-size: 0.75rem;
+		color: var(--fg-secondary);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 
 	.fund-note {

@@ -133,8 +133,8 @@
 			{:else if block.type === 'mermaid'}
 				<figure class="mermaid-plate" data-mermaid-id={block.id}>
 					<div class="mermaid-head">
-						<span>MERMAID · DIAGRAMM</span>
-						<span>{block.caption ? 'SCHEMA' : 'ABLAUF'}</span>
+						<span>Mermaid · Diagramm</span>
+						<span>{block.caption ? 'Schema' : 'Ablauf'}</span>
 					</div>
 					<div class="mermaid-body" id={block.id}>
 						<span class="sv-label">Diagramm wird gerendert…</span>

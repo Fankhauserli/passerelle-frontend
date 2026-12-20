@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	DEFAULT_OIDC_MOBILE_CLIENT_ID,
+	DEFAULT_OIDC_PROJECT_ID,
+	getOidcIssuer,
+	getOidcMobileClientId,
+	getOidcProjectId
+} from '$lib/config';
+import {
+	NATIVE_ID_TOKEN_ALLOWED_ALGORITHMS,
 	buildNativeAuthorizeUrl,
 	generateOidcNonce,
 	parsePendingPkce,
@@ -37,6 +45,56 @@ function validPayload(overrides: Record<string, unknown> = {}): Record<string, u
 		...overrides
 	};
 }
+
+describe('native OIDC build configuration', () => {
+	afterEach(() => {
+		vi.unstubAllEnvs();
+	});
+
+	it('bakes public production mobile client and project IDs when env vars are unset/empty', () => {
+		vi.stubEnv('VITE_OIDC_MOBILE_CLIENT_ID', '');
+		vi.stubEnv('VITE_OIDC_PROJECT_ID', '');
+
+		expect(DEFAULT_OIDC_MOBILE_CLIENT_ID).toBe('404622801442439367');
+		expect(DEFAULT_OIDC_PROJECT_ID).toBe('404622801308221639');
+		expect(getOidcMobileClientId()).toBe(DEFAULT_OIDC_MOBILE_CLIENT_ID);
+		expect(getOidcProjectId()).toBe(DEFAULT_OIDC_PROJECT_ID);
+		// Non-empty, numeric Zitadel IDs (never placeholders or empty strings).
+		expect(getOidcMobileClientId()).toMatch(/^[1-9]\d{14,19}$/);
+		expect(getOidcProjectId()).toMatch(/^[1-9]\d{14,19}$/);
+	});
+
+	it('prefers trimmed build-time overrides when provided', () => {
+		vi.stubEnv('VITE_OIDC_MOBILE_CLIENT_ID', '  404622801442439999  ');
+		vi.stubEnv('VITE_OIDC_PROJECT_ID', ' 404622801308221888 ');
+
+		expect(getOidcMobileClientId()).toBe('404622801442439999');
+		expect(getOidcProjectId()).toBe('404622801308221888');
+	});
+
+	it('builds a production authorize URL with non-empty default client and project scopes', () => {
+		vi.stubEnv('VITE_OIDC_MOBILE_CLIENT_ID', '');
+		vi.stubEnv('VITE_OIDC_PROJECT_ID', '');
+		vi.stubEnv('VITE_OIDC_ISSUER', '');
+
+		const url = new URL(
+			buildNativeAuthorizeUrl({
+				issuer: getOidcIssuer(),
+				clientId: getOidcMobileClientId(),
+				projectId: getOidcProjectId(),
+				state: 'state-abc',
+				nonce: 'nonce-xyz',
+				codeChallenge: 'challenge-123'
+			})
+		);
+		expect(url.origin).toBe('https://auth.voyagera.ch');
+		expect(url.searchParams.get('client_id')).toBe(DEFAULT_OIDC_MOBILE_CLIENT_ID);
+		expect(url.searchParams.get('client_id')).not.toBe('');
+		const scope = url.searchParams.get('scope') ?? '';
+		expect(scope).toContain(`urn:zitadel:iam:org:project:id:${DEFAULT_OIDC_PROJECT_ID}:aud`);
+		expect(scope).toContain('urn:zitadel:iam:org:projects:roles');
+	});
+});
 
 describe('native OIDC nonce generation', () => {
 	it('generates unique 32-byte base64url nonces (no padding or unsafe chars)', () => {
@@ -122,6 +180,42 @@ describe('native OIDC ID token validation', () => {
 		});
 	});
 
+	it('accepts only the allowlisted RS256, ES256 and EdDSA algorithms', () => {
+		expect(NATIVE_ID_TOKEN_ALLOWED_ALGORITHMS).toEqual(['RS256', 'ES256', 'EdDSA']);
+		for (const alg of NATIVE_ID_TOKEN_ALLOWED_ALGORITHMS) {
+			const token = makeIdToken(validPayload(), { alg, typ: 'JWT' });
+			expect(validateNativeIdToken(token, options).nonce).toBe('expected-nonce-value');
+		}
+	});
+
+	it('rejects none, symmetric and unknown/unsupported algorithms', () => {
+		const rejected = [
+			'none',
+			'NONE',
+			'HS256',
+			'HS384',
+			'HS512',
+			'RS384',
+			'RS512',
+			'PS256',
+			'ES384',
+			'ES512',
+			'Ed25519',
+			'RS256 '
+		];
+		for (const alg of rejected) {
+			expect(() =>
+				validateNativeIdToken(makeIdToken(validPayload(), { alg, kid: 'key-1' }), options)
+			).toThrow(/algorithm not allowed/i);
+		}
+		// Missing/non-string alg is still malformed rather than allowed.
+		for (const header of [{ kid: 'key-1' }, { alg: '', kid: 'key-1' }, { alg: 256 }]) {
+			expect(() => validateNativeIdToken(makeIdToken(validPayload(), header), options)).toThrow(
+				/malformed/i
+			);
+		}
+	});
+
 	it('accepts an aud array containing the configured mobile client', () => {
 		const token = makeIdToken(validPayload({ aud: ['other-client', CLIENT_ID] }));
 		expect(validateNativeIdToken(token, options).aud).toEqual(['other-client', CLIENT_ID]);
@@ -158,7 +252,8 @@ describe('native OIDC ID token validation', () => {
 			`${header}.${base64Url('null')}.${base64Url('sig')}`,
 			`${header}.${base64Url('[]')}.${base64Url('sig')}`,
 			`${base64Url([])}.${payload}.${base64Url('sig')}`,
-			`${base64Url({ alg: 'none' })}.${payload}.${base64Url('sig')}`,
+			`${base64Url({ alg: '' })}.${payload}.${base64Url('sig')}`,
+			`${base64Url({ alg: 123 })}.${payload}.${base64Url('sig')}`,
 			`${base64Url({ kid: 'no-alg' })}.${payload}.${base64Url('sig')}`
 		];
 		for (const token of malformed) {

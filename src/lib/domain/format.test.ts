@@ -70,6 +70,16 @@ describe('display formatting helpers (zero raw Obsidian slugs)', () => {
 			code: 'EP17',
 			title: 'Kapitel 1: Historische Methodik'
 		});
+		// Live audio player regression: raw DB title never reaches the player bar twice.
+		expect(
+			cleanPodcastTitle(
+				'EP01',
+				'EP01 Podcast EP01: Zelle, Osmose, Enzyme, Zellatmung & Photosynthese'
+			)
+		).toEqual({
+			code: 'EP01',
+			title: 'Zelle, Osmose, Enzyme, Zellatmung & Photosynthese'
+		});
 		// E2E compatibility titles without the redundant prefix keep working.
 		expect(
 			cleanPodcastTitle('EP01_Biologie_Zelle_und_Stoffwechsel', 'Biologie: Zelle & Stoffwechsel')

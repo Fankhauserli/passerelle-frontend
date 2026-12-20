@@ -19,9 +19,12 @@ import { genChemieAtom, genChemieGleichgewicht, genChemieOrganik } from './chem-
 import { genBioMensch, genBioOekoEvo, genBioStoffwechsel, genBioZelle } from './bio-extra';
 import { genDeutsch, genEnglisch, genGeografie, genGeschichte } from './humanities';
 import { applyPromptVariety } from './variety';
+import { generateDistinctDrill, generateDistinctDrillSequence } from './dedupe';
+import type { DistinctDrillOptions } from './dedupe';
 import type { DrillDifficulty, DrillFamilyId, DrillQuestion, Rng } from './types';
 
 export * from './types';
+export { normalizeDrillPrompt, type DistinctDrillOptions } from './dedupe';
 
 function generateCoreDrill(
 	family: DrillFamilyId,
@@ -92,6 +95,31 @@ export function generateDrill(
 	rng: Rng = Math.random
 ): DrillQuestion {
 	return applyPromptVariety(generateCoreDrill(family, difficulty, rng), rng);
+}
+
+/**
+ * Generate one question for a round, avoiding prompts already shown in that
+ * round. `usedPrompts` holds normalized prompt keys (see `normalizeDrillPrompt`).
+ */
+export function generateDrillForRound(
+	family: DrillFamilyId,
+	difficulty: DrillDifficulty,
+	usedPrompts: Iterable<string>,
+	rng: Rng = Math.random,
+	options: DistinctDrillOptions = {}
+): DrillQuestion {
+	return generateDistinctDrill(generateDrill, family, difficulty, usedPrompts, rng, options);
+}
+
+/** Generate a complete round of distinct-prompt questions. */
+export function generateDrillRound(
+	family: DrillFamilyId,
+	difficulty: DrillDifficulty,
+	count = 5,
+	rng: Rng = Math.random,
+	options: DistinctDrillOptions = {}
+): DrillQuestion[] {
+	return generateDistinctDrillSequence(generateDrill, family, difficulty, count, rng, options);
 }
 
 export function checkDrillAnswer(q: DrillQuestion, rawInput: string): boolean {

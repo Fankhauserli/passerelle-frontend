@@ -84,6 +84,18 @@
 			? Math.min(100, Math.max(0, (gamification.total_xp / gamification.next_level_xp) * 100))
 			: 0
 	);
+	const desktopStreakLabel = $derived(
+		gamification
+			? gamification.current_streak > 0
+				? `+ ${gamification.current_streak} ${gamification.current_streak === 1 ? 'Tag' : 'Tage'} Serie`
+				: 'Serie startet heute'
+			: ''
+	);
+	const compactStreakLabel = $derived(
+		gamification
+			? `${gamification.current_streak} ${gamification.current_streak === 1 ? 'Tag' : 'Tage'} Serie`
+			: ''
+	);
 
 	const initials = $derived.by(() => {
 		const raw = (sessionStore.user?.display_name || sessionStore.user?.email || '').trim();
@@ -240,13 +252,17 @@
 								<small>STUFE {gamification.level}</small>
 								<b>
 									{gamification.level_title}
-									<i>
-										{gamification.current_streak > 0
-											? `+ ${gamification.current_streak} ${gamification.current_streak === 1 ? 'Tag' : 'Tage'} Serie`
-											: 'Serie startet heute'}
-									</i>
+									<i>{desktopStreakLabel}</i>
 								</b>
 							</div>
+							<span class="hud-compact">
+								<span class="sr-only">
+									Stufe {gamification.level} · {gamification.level_title} · {compactStreakLabel}
+								</span>
+								<small aria-hidden="true">Stufe {gamification.level}</small>
+								<b aria-hidden="true">{gamification.level_title}</b>
+								<i aria-hidden="true">{compactStreakLabel}</i>
+							</span>
 							<div
 								class="hud-xp"
 								role="meter"
@@ -308,6 +324,7 @@
 							</a>
 						{/if}
 					</div>
+					<span class="topbar-break" aria-hidden="true"></span>
 				</div>
 
 				{#if werkstattOpen}
@@ -540,6 +557,42 @@
 		font-weight: 500;
 		color: var(--topbar-soft);
 		margin-left: 5px;
+	}
+
+	.hud-compact {
+		display: none;
+		flex-direction: column;
+		justify-content: center;
+		flex-shrink: 0;
+		line-height: 1.06;
+		white-space: nowrap;
+	}
+
+	.hud-compact small {
+		font-family: var(--font-mono);
+		font-size: 8.5px;
+		letter-spacing: 0.05em;
+		color: var(--topbar-muted);
+	}
+
+	.hud-compact b {
+		font-family: var(--font-display);
+		font-weight: 500;
+		font-size: 13.5px;
+		letter-spacing: -0.01em;
+		color: var(--topbar-fg);
+	}
+
+	.hud-compact i {
+		font-style: normal;
+		font-family: var(--font-sans);
+		font-size: 9.5px;
+		font-weight: 500;
+		color: var(--topbar-soft);
+	}
+
+	.topbar-break {
+		display: none;
 	}
 
 	.hud-xp {
@@ -834,8 +887,18 @@
 			display: none;
 		}
 
+		.hud-compact {
+			display: flex;
+		}
+
 		.hud {
 			gap: 10px;
+		}
+	}
+
+	@media (max-width: 1024px) {
+		.topbar-timer {
+			display: none;
 		}
 	}
 
@@ -846,7 +909,7 @@
 
 		.topbar-inner {
 			flex-wrap: wrap;
-			gap: 0 10px;
+			gap: 0;
 			min-height: 0;
 			padding: 6px 14px 0;
 			padding-top: calc(6px + env(safe-area-inset-top));
@@ -867,11 +930,12 @@
 		}
 
 		.hud {
-			order: 2;
-			gap: 2px;
+			display: contents;
 		}
 
 		.hud-xp {
+			order: 2;
+			margin-left: auto;
 			min-width: 68px;
 			width: 68px;
 			margin-right: 4px;
@@ -886,16 +950,48 @@
 		}
 
 		.icon-btn {
+			order: 3;
 			width: 44px;
 			height: 44px;
 		}
 
-		.primary-nav {
+		.avatar {
 			order: 3;
-			flex-basis: 100%;
+		}
+
+		.topbar-break {
+			display: block;
+			order: 4;
+			flex: 0 0 100%;
 			width: 100%;
-			gap: clamp(8px, 3.4vw, 16px);
+			height: 0;
+		}
+
+		.primary-nav {
+			order: 5;
+			flex: 1 1 auto;
+			width: auto;
+			min-width: 0;
+			gap: clamp(6px, 2.2vw, 12px);
 			padding-bottom: 2px;
+		}
+
+		.hud-compact {
+			order: 6;
+			margin-left: auto;
+			padding-left: 8px;
+		}
+
+		.hud-compact small {
+			font-size: 8px;
+		}
+
+		.hud-compact b {
+			font-size: 12.5px;
+		}
+
+		.hud-compact i {
+			font-size: 9px;
 		}
 
 		.primary-nav a,
@@ -933,6 +1029,45 @@
 
 		.app-main.has-player {
 			padding-bottom: calc(var(--player-bar-h) + 0.75rem + env(safe-area-inset-bottom));
+		}
+	}
+
+	@media (max-width: 379px) {
+		.primary-nav {
+			gap: 4px;
+		}
+
+		.primary-nav a,
+		.nav-menu-btn {
+			font-size: 12px;
+		}
+	}
+
+	@media (max-width: 340px) {
+		.primary-nav {
+			gap: 0;
+		}
+
+		.primary-nav a,
+		.nav-menu-btn {
+			font-size: 11.5px;
+		}
+
+		.brand-name {
+			font-size: 19px;
+		}
+
+		.hud-compact {
+			padding-left: 0;
+		}
+
+		.hud-compact b {
+			font-size: 11.5px;
+		}
+
+		.hud-compact small,
+		.hud-compact i {
+			font-size: 8px;
 		}
 	}
 </style>

@@ -12,10 +12,15 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Hide original Java/Kotlin source file names in release stack traces while
+# keeping a crash-usable retrace mapping (build/outputs/mapping/release/mapping.txt,
+# also packaged in the release artifacts). R8 retains LineNumberTable entries
+# for retracing even in release mode; there is no supported ProGuard/R8 flag to
+# strip line-number positions without losing retrace line info.
+-renamesourcefileattribute SourceFile
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep attributes required for reflection/annotations/crash reporting; the
+# default proguard-android-optimize.txt keeps AnnotationDefault, EnclosingMethod,
+# InnerClasses, Signature and Runtime*Annotations, so only explicit exceptions
+# and source-file metadata are re-affirmed here.
+-keepattributes Exceptions,SourceFile

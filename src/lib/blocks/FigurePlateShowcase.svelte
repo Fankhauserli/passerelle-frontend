@@ -19,15 +19,15 @@
 	const src = $derived(`${getApiBaseUrl()}/api/media/diagrams/${encodeURIComponent(filename)}`);
 	const isPhoto = $derived(/^foto[_-]/i.test(filename) || /^photo[_-]/i.test(filename));
 	const figLabel = $derived(
-		figureNumber ? `ABB. ${String(figureNumber).padStart(2, '0')}` : 'GRAFIK'
+		figureNumber ? `Abb. ${String(figureNumber).padStart(2, '0')}` : 'Grafik'
 	);
 </script>
 
 {#if !broken}
 	<figure class={`figure-plate ${layout === 'grid' ? 'is-grid' : ''}`}>
 		<div class="figure-plate-head">
-			<span>{figLabel} · {isPhoto ? 'FOTOGRAFIE' : 'GRAFIK'}</span>
-			<span>ZOOM</span>
+			<span>{figLabel} · {isPhoto ? 'Fotografie' : 'Grafik'}</span>
+			<span>Zoom</span>
 		</div>
 		<button
 			type="button"

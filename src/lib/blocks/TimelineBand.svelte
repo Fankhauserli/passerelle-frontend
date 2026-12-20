@@ -11,7 +11,7 @@
 <div class="timeline-plate">
 	{#if title}
 		<div class="timeline-head">
-			<MarkdownView markdown={title} inline variant="faden" /> · {items.length} STATIONEN
+			<MarkdownView markdown={title} inline variant="faden" /> · {items.length} Stationen
 		</div>
 	{/if}
 

@@ -5,6 +5,13 @@
 	import { api } from '$lib/api/endpoints';
 	import { cleanWikilinkLabel } from '$lib/domain/format';
 	import { currentStudyWeekNumber } from '$lib/domain/countdown';
+	import {
+		formatWeekRange,
+		summarizePhaseWeeks,
+		summarizeSchedule,
+		weekRangeMatchesWeek,
+		type PhaseWeekSummary
+	} from '$lib/domain/schedule';
 	import type { ScheduleResponse, ScheduleWeek } from '$lib/types';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
@@ -16,15 +23,14 @@
 
 	const currentWeek = currentStudyWeekNumber();
 
-	function weekMatchesCurrent(label: string): boolean {
-		const m = /W(\d+)(?:[–-]W?(\d+))?/i.exec(label);
-		if (!m) return false;
-		const start = Number(m[1]);
-		const end = m[2] ? Number(m[2]) : start;
-		return currentWeek >= start && currentWeek <= end;
-	}
+	type PhaseView = {
+		num: number;
+		name: string;
+		weeks: ScheduleWeek[];
+		weekSummary: PhaseWeekSummary | null;
+	};
 
-	const phases = $derived.by(() => {
+	const phases = $derived.by((): PhaseView[] => {
 		if (!schedule) return [];
 		const map = new SvelteMap<number, { name: string; weeks: ScheduleWeek[] }>();
 		for (const w of schedule.weeks) {
@@ -35,17 +41,72 @@
 				map.set(w.phase_number, { name: w.phase_name, weeks: [w] });
 			}
 		}
-		return Array.from(map.entries()).map(([num, val]) => ({ num, ...val }));
+		return Array.from(map.entries()).map(([num, val]) => ({
+			num,
+			...val,
+			weekSummary: summarizePhaseWeeks(val.weeks)
+		}));
 	});
 
-	const totalWeeks = $derived(schedule?.weeks.length ?? 0);
-	const totalPhases = $derived(phases.length);
-	const progressPct = $derived(Math.min(100, Math.round((currentWeek / 36) * 100)));
+	const overview = $derived(summarizeSchedule(schedule?.weeks ?? []));
+	const progressMax = $derived(
+		overview.weekCount > 0 ? overview.weekCount : Math.max(currentWeek, 1)
+	);
+	const progressNow = $derived(Math.min(currentWeek, progressMax));
+	const progressPct = $derived(
+		overview.weekCount > 0 ? Math.min(100, Math.round((currentWeek / overview.weekCount) * 100)) : 0
+	);
+	const remainingWeeks = $derived(
+		Math.max(0, (overview.lastWeek ?? overview.weekCount) - currentWeek)
+	);
+	const scheduleWeekRange = $derived(
+		overview.firstWeek !== null && overview.lastWeek !== null
+			? formatWeekRange({ start: overview.firstWeek, end: overview.lastWeek })
+			: ''
+	);
 
 	const currentPhaseNum = $derived(
-		phases.find((phase) => phase.weeks.some((w) => weekMatchesCurrent(w.week_range_label)))?.num ??
-			null
+		phases.find((phase) =>
+			phase.weeks.some((w) => weekRangeMatchesWeek(w.week_range_label, currentWeek))
+		)?.num ?? null
 	);
+
+	const masterplanKicker = $derived(
+		scheduleWeekRange ? `Masterplan · ${scheduleWeekRange}` : 'Masterplan'
+	);
+	const masterplanLede = $derived.by(() => {
+		if (schedule && overview.weekCount > 0) {
+			const range = scheduleWeekRange ? ` von ${scheduleWeekRange}` : '';
+			return `${overview.weekCount}-Wochen-Masterplan${range} — ${overview.phaseCount} Phasen, ${overview.entryCount} Phasenabschnitte, Schwerpunkte und verknüpfte Kapitel, die aufeinander aufbauen.`;
+		}
+		return 'Phasen, Schwerpunkte und verknüpfte Kapitel, die aufeinander aufbauen.';
+	});
+
+	function phaseKickerLabel(phaseIdx: number, isCurrent: boolean): string {
+		const num = String(phaseIdx + 1).padStart(2, '0');
+		return isCurrent ? `Phase ${num} · Du bist hier` : `Phase ${num}`;
+	}
+
+	function phaseNavLabel(phase: PhaseView, isCurrent: boolean): string {
+		const base = phase.weekSummary
+			? `${phase.weekSummary.weekCount} ${phase.weekSummary.weekCount === 1 ? 'Woche' : 'Wochen'}`
+			: `${phase.weeks.length} ${phase.weeks.length === 1 ? 'Eintrag' : 'Einträge'}`;
+		return isCurrent ? `${base} · Jetzt` : base;
+	}
+
+	function phaseHeadMeta(phase: PhaseView): string {
+		if (!phase.weekSummary) {
+			const n = phase.weeks.length;
+			return `${n} ${n === 1 ? 'Abschnitt' : 'Abschnitte'}`;
+		}
+		const { start, end, weekCount, entryCount } = phase.weekSummary;
+		const span = `${formatWeekRange({ start, end })} · ${weekCount} ${
+			weekCount === 1 ? 'Woche' : 'Wochen'
+		}`;
+		return entryCount !== weekCount
+			? `${span} · ${entryCount} ${entryCount === 1 ? 'Eintrag' : 'Einträge'}`
+			: span;
+	}
 
 	function cleanCell(raw: string): string {
 		return (raw || '')
@@ -55,21 +116,6 @@
 			.replace(/\*([^*]+)\*/g, '$1')
 			.replace(/\s+/g, ' ')
 			.trim();
-	}
-
-	function weekSpan(phase: { weeks: ScheduleWeek[] }): string {
-		if (phase.weeks.length === 0) return '';
-		const first = cleanCell(phase.weeks[0].week_range_label);
-		const last = cleanCell(phase.weeks[phase.weeks.length - 1].week_range_label);
-		const startMatch = /W(\d+)/i.exec(first);
-		const lastMatches = [...last.matchAll(/W(\d+)/gi)];
-		const endMatch = lastMatches[lastMatches.length - 1];
-		if (startMatch && endMatch) {
-			return startMatch[1] === endMatch[1]
-				? `W${startMatch[1]}`
-				: `W${startMatch[1]}–W${endMatch[1]}`;
-		}
-		return first === last ? first : `${first} – ${last}`;
 	}
 
 	async function load() {
@@ -95,10 +141,7 @@
 			<div>
 				<p class="fw-kicker">Werkstatt · Zeitplan 2026 / 2027</p>
 				<h1 class="fw-h1 fw-zeitplan-h1">Zeitplan <em>2026 / 2027.</em></h1>
-				<p class="fw-lede">
-					34-Wochen-Masterplan von W1 bis W36 — Phasen, Schwerpunkte und verknüpfte Kapitel, die
-					aufeinander aufbauen.
-				</p>
+				<p class="fw-lede">{masterplanLede}</p>
 			</div>
 
 			<section class="fw-zeitplan-progress" aria-label="Fortschritt im Zeitplan">
@@ -106,22 +149,29 @@
 				<div class="fw-week-big">
 					<span class="fw-week-big-label">Woche</span>
 					<b>{currentWeek}</b>
-					<span class="fw-week-big-max">/ 36</span>
+					{#if schedule && overview.weekCount > 0}
+						<span class="fw-week-big-max">/ {overview.weekCount}</span>
+					{/if}
 				</div>
 				<p class="fw-meta">Aktuell geschätzte Lernwoche</p>
 				<div
 					class="fw-progress"
 					role="progressbar"
-					aria-label="Fortschritt im 34-Wochen-Masterplan"
+					aria-label={`Fortschritt im ${
+						overview.weekCount > 0 ? `${overview.weekCount}-Wochen-Masterplan` : 'Zeitplan'
+					}`}
 					aria-valuemin={0}
-					aria-valuemax={36}
-					aria-valuenow={currentWeek}
+					aria-valuemax={progressMax}
+					aria-valuenow={progressNow}
 				>
 					<span style={`width: ${progressPct}%`}></span>
 				</div>
-				<p class="fw-meta">
-					{progressPct} % der 36 Wochen · {Math.max(0, 36 - currentWeek)} Wochen bis zum Ziel
-				</p>
+				{#if schedule && overview.weekCount > 0}
+					<p class="fw-meta">
+						{progressPct} % der {overview.weekCount} Wochen · {remainingWeeks}
+						{remainingWeeks === 1 ? 'Woche' : 'Wochen'} bis zum Ziel
+					</p>
+				{/if}
 			</section>
 
 			{#if phases.length > 0}
@@ -141,9 +191,7 @@
 									<span>
 										<span class="fw-phase-link-name">{phase.name}</span>
 										<span class="fw-phase-link-meta">
-											{phase.weeks.length}
-											{phase.weeks.length === 1 ? 'Woche' : 'Wochen'}{#if isCurrent}
-												· Jetzt{/if}
+											{phaseNavLabel(phase, isCurrent)}
 										</span>
 									</span>
 								</a>
@@ -163,11 +211,14 @@
 		<main class="fw-main fw-zeitplan-main" aria-label="Zeitplan">
 			<header class="fw-section-head fw-zeitplan-main-head">
 				<div>
-					<p class="fw-kicker">Masterplan · W1–W36</p>
+					<p class="fw-kicker">{masterplanKicker}</p>
 					<h2 class="fw-h2">Ein Plan, <em>der trägt.</em></h2>
 				</div>
 				<p class="fw-meta">
-					{#if schedule}{totalWeeks} Wochen · {totalPhases} Phasen{:else}34 Wochen · 8 Phasen{/if}
+					{#if schedule && overview.weekCount > 0}
+						{overview.weekCount} Wochen · {overview.phaseCount} Phasen ·
+						{overview.entryCount} Phasenabschnitte
+					{/if}
 				</p>
 			</header>
 
@@ -198,22 +249,15 @@
 							>
 								<header class="fw-phase-head">
 									<div>
-										<p class="fw-kicker">
-											Phase {String(phaseIdx + 1).padStart(2, '0')}{#if isCurrent}
-												· Du bist hier{/if}
-										</p>
+										<p class="fw-kicker">{phaseKickerLabel(phaseIdx, isCurrent)}</p>
 										<h3 class="fw-h3" id={`phase-title-${phase.num}`}>{phase.name}</h3>
 									</div>
-									<p class="fw-meta">
-										{phase.weeks.length}
-										{phase.weeks.length === 1 ? 'Woche' : 'Wochen'} ·
-										{weekSpan(phase)}
-									</p>
+									<p class="fw-meta">{phaseHeadMeta(phase)}</p>
 								</header>
 
 								<ol class="fw-weeks">
 									{#each phase.weeks as w (w.id)}
-										{@const active = weekMatchesCurrent(w.week_range_label)}
+										{@const active = weekRangeMatchesWeek(w.week_range_label, currentWeek)}
 										{@const focus =
 											typeof w.payload?.focus === 'string' ? cleanCell(w.payload.focus) : ''}
 										<li class="fw-week" class:is-current={active}>

@@ -29,7 +29,7 @@
 		{
 			id: 'sage',
 			label: 'Salbei',
-			light: '#3F6F63',
+			light: '#38665a',
 			dark: '#9FC9B8',
 			cssVar: 'var(--pencil-sage)'
 		},
@@ -544,11 +544,11 @@
 <style>
 	.pencil-root {
 		--pencil-ink: #0e2d2b;
-		--pencil-sage: #3f6f63;
+		--pencil-sage: #38665a;
 		--pencil-cobalt: #1f4e6b;
 		--pencil-petrol: #2e6b75;
 		--pencil-slate: #4e5d7a;
-		--pc-sage: var(--accent-2, #3f6f63);
+		--pc-sage: var(--accent-2, #38665a);
 		--pc-muted: color-mix(in srgb, var(--fg-muted) 72%, var(--fg));
 		display: block;
 		width: 100%;

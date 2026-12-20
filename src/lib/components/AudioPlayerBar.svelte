@@ -2,6 +2,7 @@
 	import { Pause, Play, RotateCcw, RotateCw, X } from '@lucide/svelte';
 	import { playerStore } from '$lib/stores/player.svelte';
 	import { formatDuration } from '$lib/domain/countdown';
+	import { cleanPodcastTitle } from '$lib/domain/format';
 
 	const speeds = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -10,9 +11,15 @@
 		const next = speeds[(idx + 1) % speeds.length];
 		playerStore.setRate(next);
 	}
+
+	const cleanedTrack = $derived(
+		playerStore.track
+			? cleanPodcastTitle(playerStore.track.episodeCode, playerStore.track.title)
+			: null
+	);
 </script>
 
-{#if playerStore.track}
+{#if playerStore.track && cleanedTrack}
 	{@const progressPct =
 		playerStore.duration > 0
 			? Math.min(100, (playerStore.currentTime / playerStore.duration) * 100)
@@ -42,9 +49,9 @@
 				href={`/podcasts/${encodeURIComponent(playerStore.track.slug)}`}
 				class="df-player-tracklink"
 			>
-				<span class="df-player-code">{playerStore.track.episodeCode}</span>
+				<span class="df-player-code">{cleanedTrack.code}</span>
 				<span class="df-player-info">
-					<span class="df-player-title">{playerStore.track.title}</span>
+					<span class="df-player-title">{cleanedTrack.title}</span>
 					<span class="df-player-time">
 						{formatDuration(playerStore.currentTime)} / {formatDuration(playerStore.duration)}
 						{#if playerStore.error}

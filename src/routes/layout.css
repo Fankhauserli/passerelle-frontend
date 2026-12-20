@@ -29,7 +29,8 @@
 	--accent-soft: #d8e2da;
 	--accent-fg: #f1f0e4;
 	--solid-fg: #f1f0e4;
-	--accent-2: #3f6f63;
+	/* Deepened sage: ≥5.1:1 on sunken (#e7e4d3) and ≥5.4:1 on fog, all light surfaces AA. */
+	--accent-2: #38665a;
 
 	--success: #2f6f55;
 	--success-soft: #dce9e2;
@@ -610,10 +611,9 @@ input[type='radio'] {
 .editorial-prose th {
 	text-align: left;
 	font-family: var(--font-mono);
-	font-size: 0.72rem;
-	font-weight: 500;
-	letter-spacing: 0.03em;
-	text-transform: uppercase;
+	font-size: 0.74rem;
+	font-weight: 600;
+	letter-spacing: 0.01em;
 	color: var(--fg-secondary);
 	padding: 0.65rem 0.75rem;
 	border-bottom: 1px solid var(--border-strong);
@@ -1044,67 +1044,397 @@ details.obsidian-callout[open] > summary.obsidian-callout-header::after {
 	line-height: 1.78;
 }
 
-/* 4 Disciplinary Editorial Layouts — tonal, flat, no decorative lines */
+/*
+ * 4 Disciplinary Editorial Layouts — tonal, flat, no decorative lines.
+ * Applied on the chapter root (.discipline-*) and hero (<header class="faden-header ...">):
+ *   exact      → .blueprint-hero       (two-column blueprint & formula sheet)
+ *   natural    → .atlas-plate-hero     (title + field-note lede, raised atlas plates)
+ *   humanities → .chronicle-hero       (full-width chronicle masthead + drop cap)
+ *   languages  → .salon-hero           (centred literary salon + italic headings)
+ * All colours come from shared tokens, so light/dark stay in the fog/paper/pine/sage system.
+ */
 
-/* 1. EXACT (Mathematik, Physik): Formelsammlung */
-.blueprint-hero {
+/* 1. EXACT (Mathematik, Physik): Blueprint & Formelsammlung */
+.faden-chapter.discipline-exact .blueprint-hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1.35fr) minmax(210px, 0.65fr);
+	grid-template-areas:
+		'kicker meta'
+		'title tags'
+		'lede tags'
+		'bar bar';
+	column-gap: clamp(18px, 2.4vw, 32px);
+	row-gap: 0;
+	align-items: start;
 	background-color: var(--surface-elevated);
+	padding: clamp(18px, 2.2vw, 26px) clamp(18px, 2.4vw, 28px);
+	margin-bottom: clamp(22px, 3vw, 32px);
 }
 
-.discipline-exact .formula-plaque {
-	background-color: var(--surface-sunken);
+.faden-chapter.discipline-exact .blueprint-hero .faden-kicker {
+	grid-area: kicker;
+	margin-bottom: 6px;
 }
 
-.discipline-exact .section-heading {
+.faden-chapter.discipline-exact .blueprint-hero .faden-title {
+	grid-area: title;
+	font-size: clamp(2.2rem, 4.4vw, 3.7rem);
+	line-height: 0.99;
+	max-width: 24ch;
+	margin-bottom: 12px;
+}
+
+.faden-chapter.discipline-exact .blueprint-hero .faden-lede {
+	grid-area: lede;
+	margin-bottom: 2px;
+}
+
+.faden-chapter.discipline-exact .blueprint-hero .faden-meta {
+	grid-area: meta;
+	justify-content: flex-start;
+}
+
+.faden-chapter.discipline-exact .blueprint-hero .faden-tags {
+	grid-area: tags;
+	align-content: flex-start;
+	margin-top: 2px;
+}
+
+.faden-chapter.discipline-exact .blueprint-hero .faden-bar {
+	grid-area: bar;
+	margin-top: 16px;
+}
+
+.faden-chapter.discipline-exact .stage-title {
 	font-family: var(--font-sans);
-	letter-spacing: -0.015em;
 	font-weight: 600;
+	font-size: clamp(1.35rem, 2.2vw, 1.6rem);
+	line-height: 1.22;
+	letter-spacing: -0.015em;
+	max-width: 52ch;
+}
+
+.faden-chapter.discipline-exact .formula-plaque {
+	background-color: var(--surface-elevated);
+	padding: 16px 20px;
+}
+
+.faden-chapter.discipline-exact .formula-label {
+	color: var(--accent-2, var(--accent));
+	letter-spacing: 0.02em;
+}
+
+.faden-chapter.discipline-exact .faden-hero-figure {
+	background-color: var(--surface-elevated);
 }
 
 /* 2. NATURAL (Biologie, Chemie): Naturkundlicher Atlas */
-.discipline-natural .atlas-plate-hero {
+.faden-chapter.discipline-natural .atlas-plate-hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+	grid-template-areas:
+		'kicker kicker'
+		'title lede'
+		'meta meta'
+		'tags tags'
+		'bar bar';
+	column-gap: clamp(20px, 3vw, 40px);
+	row-gap: 0;
+	align-items: end;
+	background-color: var(--surface-elevated);
+	padding: clamp(20px, 2.6vw, 30px) clamp(20px, 2.8vw, 34px);
+	margin-bottom: clamp(22px, 3vw, 32px);
+}
+
+.faden-chapter.discipline-natural .atlas-plate-hero .faden-kicker {
+	grid-area: kicker;
+	margin-bottom: 8px;
+}
+
+.faden-chapter.discipline-natural .atlas-plate-hero .faden-title {
+	grid-area: title;
+	font-size: clamp(2.4rem, 5vw, 4.2rem);
+	line-height: 0.99;
+	margin-bottom: 8px;
+}
+
+.faden-chapter.discipline-natural .atlas-plate-hero .faden-lede {
+	grid-area: lede;
+	align-self: end;
+	margin-bottom: 8px;
+	padding-bottom: 4px;
+}
+
+.faden-chapter.discipline-natural .atlas-plate-hero .faden-meta {
+	grid-area: meta;
+	margin-top: 6px;
+}
+
+.faden-chapter.discipline-natural .atlas-plate-hero .faden-tags {
+	grid-area: tags;
+	margin-top: 4px;
+}
+
+.faden-chapter.discipline-natural .atlas-plate-hero .faden-bar {
+	grid-area: bar;
+	margin-top: 14px;
+}
+
+.faden-chapter.discipline-natural .stage-title {
+	font-family: var(--font-serif);
+	font-weight: 560;
+	font-size: clamp(1.75rem, 3vw, 2.15rem);
+	letter-spacing: -0.024em;
+}
+
+.faden-chapter.discipline-natural .sv-plate,
+.faden-chapter.discipline-natural .faden-hero-figure,
+.faden-chapter.discipline-natural .figure-plate:not(.is-grid) {
 	background-color: var(--surface-elevated);
 }
 
-.discipline-natural .section-heading {
-	font-family: var(--font-serif);
-	font-weight: 560;
-	letter-spacing: -0.02em;
+.faden-chapter.discipline-natural .sv-plate {
+	padding: clamp(18px, 2.4vw, 26px);
+}
+
+.faden-chapter.discipline-natural .sv-body {
+	grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+}
+
+.faden-chapter.discipline-natural .faden-hero-figure {
+	padding: 20px 22px;
+}
+
+.faden-chapter.discipline-natural .sv-head {
+	letter-spacing: 0.02em;
 }
 
 /* 3. HUMANITIES (Geschichte, Geografie): Chronik & Raumfolio */
-.discipline-humanities .chronicle-hero {
-	background-color: var(--surface-elevated);
+.faden-chapter.discipline-humanities .chronicle-hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1.45fr) minmax(180px, 0.55fr);
+	grid-template-areas:
+		'kicker kicker'
+		'title title'
+		'lede meta'
+		'lede tags'
+		'bar bar';
+	column-gap: clamp(20px, 3vw, 40px);
+	row-gap: 0;
+	align-items: start;
+	background-color: var(--surface-sunken);
+	padding: clamp(20px, 2.6vw, 30px) clamp(20px, 2.8vw, 34px);
+	margin-bottom: clamp(22px, 3vw, 32px);
 }
 
-.discipline-humanities .chronicle-lead .editorial-prose > p:first-of-type::first-letter {
-	font-family: var(--font-serif);
+.faden-chapter.discipline-humanities .chronicle-hero .faden-kicker {
+	grid-area: kicker;
+	font-family: var(--faden-serif);
+	font-style: italic;
+	font-size: 0.85rem;
+	letter-spacing: 0;
+	color: var(--fg-secondary);
+	margin-bottom: 8px;
+}
+
+.faden-chapter.discipline-humanities .chronicle-hero .faden-kicker .kicker-sep {
+	color: var(--border-strong);
+}
+
+.faden-chapter.discipline-humanities .chronicle-hero .faden-title {
+	grid-area: title;
+	font-size: clamp(2.5rem, 5.2vw, 4.35rem);
+	max-width: 26ch;
+	margin-bottom: 14px;
+}
+
+.faden-chapter.discipline-humanities .chronicle-hero .faden-lede {
+	grid-area: lede;
+	margin-bottom: 4px;
+}
+
+.faden-chapter.discipline-humanities .chronicle-hero .faden-meta {
+	grid-area: meta;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+	align-self: start;
+	margin-top: 4px;
+}
+
+.faden-chapter.discipline-humanities .chronicle-hero .faden-meta .meta-sep {
+	display: none;
+}
+
+.faden-chapter.discipline-humanities .chronicle-hero .faden-tags {
+	grid-area: tags;
+	align-self: start;
+	margin-top: 4px;
+}
+
+.faden-chapter.discipline-humanities .chronicle-hero .faden-bar {
+	grid-area: bar;
+	margin-top: 16px;
+}
+
+.faden-chapter.discipline-humanities .stage-kicker {
+	font-family: var(--faden-serif);
+	font-style: italic;
+	font-size: 0.84rem;
+	letter-spacing: 0;
+	color: var(--fg-secondary);
+}
+
+.faden-chapter.discipline-humanities .stage-kicker b {
+	font-family: var(--faden-mono);
+	font-style: normal;
+	color: var(--accent-2, var(--accent));
+}
+
+.faden-chapter.discipline-humanities .stage-title {
+	font-weight: 560;
+	font-size: clamp(1.8rem, 3.2vw, 2.2rem);
+}
+
+.faden-chapter.discipline-humanities
+	.faden-stage:first-of-type
+	.faden-blocks
+	> .faden-prose:first-of-type
+	> p:first-of-type::first-letter,
+.faden-chapter.discipline-humanities
+	.faden-stage:first-of-type
+	> .faden-prose
+	> p:first-of-type::first-letter {
 	float: left;
-	font-size: 3.35rem;
-	line-height: 0.85;
-	padding-right: 0.5rem;
-	padding-top: 0.12rem;
+	font-family: var(--faden-serif);
+	font-size: 3.3rem;
+	line-height: 0.82;
+	padding: 0.08rem 0.5rem 0 0;
 	font-weight: 500;
 	color: var(--accent);
 }
 
-/* 4. LANGUAGES (Deutsch, Englisch): Literarischer Salon */
-.discipline-languages .salon-hero {
-	text-align: center;
+.faden-chapter.discipline-humanities .timeline-plate {
 	background-color: var(--surface-elevated);
+	padding: 18px;
 }
 
-.discipline-languages .block-stream > .editorial-prose {
+/* 4. LANGUAGES (Deutsch, Englisch): Literarischer Salon */
+.faden-chapter.discipline-languages .salon-hero {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	background-color: var(--surface-elevated);
+	padding: clamp(24px, 3.4vw, 40px) clamp(20px, 3vw, 36px);
+	margin-bottom: clamp(22px, 3vw, 32px);
+}
+
+.faden-chapter.discipline-languages .salon-hero .faden-kicker,
+.faden-chapter.discipline-languages .salon-hero .faden-meta,
+.faden-chapter.discipline-languages .salon-hero .faden-tags {
+	justify-content: center;
+}
+
+.faden-chapter.discipline-languages .salon-hero .faden-title {
+	max-width: 24ch;
+	margin-inline: auto;
+	font-size: clamp(2.5rem, 5vw, 4.2rem);
+}
+
+.faden-chapter.discipline-languages .salon-hero .faden-lede {
+	margin-inline: auto;
+	font-style: italic;
+}
+
+.faden-chapter.discipline-languages .salon-hero .faden-bar {
+	justify-content: center;
+	width: 100%;
+}
+
+.faden-chapter.discipline-languages .salon-hero .faden-status,
+.faden-chapter.discipline-languages .salon-hero .faden-tools {
+	justify-content: center;
+}
+
+.faden-chapter.discipline-languages .stage-kicker {
+	text-align: center;
+}
+
+.faden-chapter.discipline-languages .stage-title {
+	font-family: var(--font-serif);
+	font-style: italic;
+	font-weight: 500;
+	text-align: center;
+}
+
+.faden-chapter.discipline-languages .faden-blocks > .faden-prose {
 	max-width: 64ch;
 	margin-left: auto;
 	margin-right: auto;
 }
 
-.discipline-languages .section-heading {
-	font-family: var(--font-serif);
-	font-style: italic;
-	font-weight: 500;
+.faden-chapter.discipline-languages .literary-quote {
 	text-align: center;
+}
+
+.faden-chapter.discipline-languages .literary-quote blockquote {
+	margin-inline: auto;
+}
+
+.faden-chapter.discipline-languages .literary-quote figcaption {
+	text-align: center;
+}
+
+@media (max-width: 760px) {
+	.faden-chapter.discipline-exact .blueprint-hero,
+	.faden-chapter.discipline-natural .atlas-plate-hero,
+	.faden-chapter.discipline-humanities .chronicle-hero {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas:
+			'kicker'
+			'title'
+			'lede'
+			'meta'
+			'tags'
+			'bar';
+		align-items: start;
+	}
+
+	.faden-chapter.discipline-natural .atlas-plate-hero .faden-lede {
+		align-self: start;
+		padding-bottom: 0;
+		margin-bottom: 4px;
+	}
+
+	.faden-chapter.discipline-humanities .chronicle-hero .faden-meta {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 0;
+	}
+
+	.faden-chapter.discipline-humanities .chronicle-hero .faden-meta .meta-sep {
+		display: inline;
+	}
+
+	.faden-chapter.discipline-humanities
+		.faden-stage:first-of-type
+		.faden-blocks
+		> .faden-prose:first-of-type
+		> p:first-of-type::first-letter,
+	.faden-chapter.discipline-humanities
+		.faden-stage:first-of-type
+		> .faden-prose
+		> p:first-of-type::first-letter {
+		font-size: 2.7rem;
+	}
+}
+
+@media (max-width: 980px) {
+	.faden-chapter.discipline-natural .sv-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 /* Subtle optimistic micro-feedback */
@@ -1124,22 +1454,22 @@ details.obsidian-callout[open] > summary.obsidian-callout-header::after {
 	animation: feedbackPop 180ms var(--ease-out);
 }
 
-/* Apple Pencil Ink Swatches (cool editorial palette, no red/yellow) */
+/* Apple Pencil Ink Swatches (neutral cool editorial palette, no red/yellow legacy names) */
 :root,
 [data-theme='light'] {
 	--pencil-ink: #0e2d2b;
-	--pencil-vermilion: #5a4b6b;
-	--pencil-cobalt: #1f4e6b;
 	--pencil-sage: #2f6f55;
-	--pencil-ochre: #6b6055;
+	--pencil-cobalt: #1f4e6b;
+	--pencil-petrol: #2e6b75;
+	--pencil-slate: #4e5d7a;
 }
 
 [data-theme='dark'] {
 	--pencil-ink: #f1ecdf;
-	--pencil-vermilion: #b9a9d0;
-	--pencil-cobalt: #8fb8d8;
 	--pencil-sage: #8fd0b2;
-	--pencil-ochre: #cdbfae;
+	--pencil-cobalt: #8fb8d8;
+	--pencil-petrol: #8ed0d8;
+	--pencil-slate: #a9b6da;
 }
 
 /* Apple Pencil Paper Templates (Light Paper & Dark Graphite) */

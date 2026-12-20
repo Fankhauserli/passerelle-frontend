@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fog & Pine brand palette (light); dark overrides in values-night/colors.xml -->
+    <color name="splash_background">#E5ECE7</color>
+    <color name="brand_fog">#E5ECE7</color>
+    <color name="brand_paper">#F1F0E4</color>
+    <color name="brand_pine">#0E2D2B</color>
+    <color name="brand_sage">#3F6F63</color>
+    <color name="brand_pale_sage">#9FC9B8</color>
+
+    <!-- Override the default blue/pink AppCompat colors with brand Pine/Sage. -->
+    <color name="colorPrimary">#0E2D2B</color>
+    <color name="colorPrimaryDark">#08110F</color>
+    <color name="colorAccent">#3F6F63</color>
+</resources>
