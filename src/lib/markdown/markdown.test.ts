@@ -48,6 +48,24 @@ describe('Pre-Markdown Math Tokenizer', () => {
 		}
 	});
 
+	it('keeps inline math whose closing dollar is preceded by source padding', () => {
+		const cases = [
+			'$\\text{Br–Br} \\xrightarrow{h\\nu} 2\\;\\text{Br}\\cdot $',
+			'$\\text{CH}_3\\text{–}\\dot{\\text{C}}\\text{H–CH}_3+\\text{Br}_2\\longrightarrow \\text{CH}_3\\text{–CHBr–CH}_3+\\text{Br}\\cdot $'
+		];
+		for (const expr of cases) {
+			const { tokens, markdown } = tokenizeMath(`Text ${expr} Ende`);
+			expect(tokens, expr).toHaveLength(1);
+			expect(tokens[0].tex).toBe(expr.slice(1, -1).trim());
+			expect(tokens[0].display).toBe(false);
+			expect(markdown).not.toContain('\\text');
+		}
+		// Currency with padding remains rejected.
+		for (const src of ['$5 $10', 'Preis $5 und $10', '$10 bis $20']) {
+			expect(tokenizeMath(src).tokens, src).toHaveLength(0);
+		}
+	});
+
 	it('still ignores currency patterns without math syntax', () => {
 		const cases = [
 			'Preis ist $50 und $20.',

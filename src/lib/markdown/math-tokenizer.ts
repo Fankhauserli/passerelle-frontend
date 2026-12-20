@@ -108,7 +108,7 @@ export function tokenizeMath(source: string): TokenizeMathResult {
 			if (next !== ' ' && next !== '\t' && next !== '\n' && next !== '\r') {
 				const closeIdx = findClosingSingleDollar(source, i + 1);
 				if (closeIdx !== -1) {
-					const tex = source.slice(i + 1, closeIdx);
+					const tex = source.slice(i + 1, closeIdx).trim();
 					const prev = source[i - 1];
 					const afterClose = source[closeIdx + 1];
 					// Avoid currency false positives like "$5 and $10", "$5.50", "USD$5"
@@ -165,15 +165,13 @@ function findClosingSingleDollar(source: string, start: number): number {
 			return -1;
 		}
 		if (ch === '$') {
-			const prev = source[i - 1];
-			// Closing $ must not be preceded by whitespace
-			if (prev === ' ' || prev === '\t' || prev === '\n') {
-				return -1;
-			}
 			// Avoid matching $$ inside inline math
 			if (source[i + 1] === '$') {
 				return -1;
 			}
+			// Allow a whitespace-preceded closing `$` here; the caller's
+			// currency heuristic rejects plain amounts like `$5 und $10`, while
+			// valid LaTeX with trailing source padding (e.g. `...\cdot $`) is kept.
 			return i;
 		}
 		i++;
