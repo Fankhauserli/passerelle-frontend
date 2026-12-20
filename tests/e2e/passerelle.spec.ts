@@ -368,27 +368,69 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 		if (url.pathname === '/api/dashboard') return route.fulfill({ json: mockDashboard });
 		if (url.pathname === '/api/subjects') {
 			return route.fulfill({
-				json: mockDashboard.subjects.map((s, i) => ({
-					slug: s.slug,
-					folder_name: `0${i + 1}_${s.name}`,
-					name: s.name,
-					pruefungsbereich: s.pruefungsbereich,
-					sort_order: i + 1,
-					accent_token: s.accent_token,
-					bm_gap_summary: s.bm_gap_summary,
-					tals_weight_pct: s.tals_weight_pct,
-					target_grade_range: '4.5–5.5',
-					chapters: Array.from({ length: s.chapters_total }, (_, k) => ({
-						slug: `${String(k + 1).padStart(2, '0')}_${s.name}_Kapitel`,
-						chapter_number: k + 1,
-						title: `${String(k + 1).padStart(2, '0')} Kapitel ${s.name}`,
-						bm_gap: 'hoch',
-						estimated_hours: 12,
-						status: k < s.chapters_mastered ? 'gemeistert' : 'offen',
-						objectives_checked: k < s.chapters_mastered ? 5 : 0,
-						objectives_total: 5
+				json: {
+					subjects: mockDashboard.subjects.map((s, i) => ({
+						slug: s.slug,
+						folder_name: `0${i + 1}_${s.name}`,
+						name: s.name,
+						pruefungsbereich: s.pruefungsbereich,
+						sort_order: i + 1,
+						accent_token: s.accent_token,
+						bm_gap_summary: s.bm_gap_summary,
+						tals_weight_pct: s.tals_weight_pct,
+						target_grade_range: '4.5–5.5',
+						chapters: Array.from({ length: s.chapters_total }, (_, k) => ({
+							slug: `${String(k + 1).padStart(2, '0')}_${s.name}_Kapitel`,
+							chapter_number: k + 1,
+							title: `${String(k + 1).padStart(2, '0')} Kapitel ${s.name}`,
+							bm_gap: 'hoch',
+							estimated_hours: 12,
+							status: k < s.chapters_mastered ? 'gemeistert' : 'offen',
+							objectives_checked: k < s.chapters_mastered ? 5 : 0,
+							objectives_total: 5
+						}))
 					}))
-				}))
+				}
+			});
+		}
+		if (url.pathname.startsWith('/api/subjects/')) {
+			const subj = mockDashboard.subjects[0];
+			return route.fulfill({
+				json: {
+					slug: subj.slug,
+					folder_name: '01_Mathematik',
+					name: subj.name,
+					pruefungsbereich: subj.pruefungsbereich,
+					sort_order: 1,
+					accent_token: subj.accent_token,
+					bm_gap_summary: subj.bm_gap_summary,
+					tals_weight_pct: subj.tals_weight_pct,
+					target_grade_range: '4.5–5.5',
+					moc: { slug: '00_MOC_Mathematik', title: 'Fachübersicht Mathematik', body_markdown: '' },
+					chapters: [
+						{
+							slug: '03_Differentialrechnung_und_Kurvendiskussion',
+							chapter_number: 3,
+							title: '03 Differentialrechnung und Kurvendiskussion',
+							bm_gap: 'sehr hoch',
+							estimated_hours: 18,
+							status: 'in_arbeit',
+							objectives_checked: 1,
+							objectives_total: 2
+						}
+					],
+					podcasts: [
+						{
+							slug: 'EP08_Mathematik_Analysis_Differential_und_Integral',
+							episode_code: 'EP08',
+							title: 'Analysis – Ableiten & Integrieren',
+							audio_url: '/api/media/audio/EP08_Mathematik_Analysis_Differential_und_Integral.mp3',
+							turn_count: 74,
+							duration_seconds: 960
+						}
+					],
+					diagrams: []
+				}
 			});
 		}
 		if (url.pathname.startsWith('/api/chapters/')) {
@@ -459,78 +501,144 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 		}
 		if (url.pathname === '/api/probetests') {
 			return route.fulfill({
-				json: [
-					{
-						slug: '01_Probetest_Mathematik_Schriftlich_und_Muendlich',
-						title: '01 Probetest Mathematik Schriftlich und Mündlich',
-						pruefungsbereich: 'mathematik',
-						written_minutes: 180,
-						written_max_points: 60,
-						has_oral: true,
-						oral_prep_minutes: 15,
-						oral_exam_minutes: 15,
-						sections: [],
-						allowed_aids: [],
-						sort_order: 1,
-						latest_attempt: null,
-						best_grade: 5.0,
-						attempt_count: 1
-					},
-					{
-						slug: '02_Probetest_Naturwissenschaften_Bio_Chemie_Physik',
-						title: '02 Probetest Naturwissenschaften',
-						pruefungsbereich: 'naturwissenschaften',
-						written_minutes: 240,
-						written_max_points: 90,
-						has_oral: false,
-						oral_prep_minutes: null,
-						oral_exam_minutes: null,
-						sections: [],
-						allowed_aids: [],
-						sort_order: 2,
-						latest_attempt: null,
-						best_grade: null,
-						attempt_count: 0
-					}
-				]
+				json: {
+					probetests: [
+						{
+							slug: '01_Probetest_Mathematik_Schriftlich_und_Muendlich',
+							title: '01 Probetest Mathematik Schriftlich und Mündlich',
+							pruefungsbereich: 'mathematik',
+							written_minutes: 180,
+							written_max_points: 60,
+							has_oral: true,
+							oral_prep_minutes: 15,
+							oral_exam_minutes: 15,
+							sections: [],
+							allowed_aids: [],
+							sort_order: 1,
+							latest_attempt: null,
+							best_grade: 5.0,
+							attempt_count: 1
+						},
+						{
+							slug: '02_Probetest_Naturwissenschaften_Bio_Chemie_Physik',
+							title: '02 Probetest Naturwissenschaften',
+							pruefungsbereich: 'naturwissenschaften',
+							written_minutes: 240,
+							written_max_points: 90,
+							has_oral: false,
+							oral_prep_minutes: null,
+							oral_exam_minutes: null,
+							sections: [],
+							allowed_aids: [],
+							sort_order: 2,
+							latest_attempt: null,
+							best_grade: null,
+							attempt_count: 0
+						}
+					]
+				}
+			});
+		}
+		if (url.pathname.startsWith('/api/probetests/')) {
+			return route.fulfill({
+				json: {
+					slug: '01_Probetest_Mathematik_Schriftlich_und_Muendlich',
+					title: '01 Probetest Mathematik Schriftlich und Mündlich',
+					pruefungsbereich: 'mathematik',
+					written_minutes: 180,
+					written_max_points: 60,
+					has_oral: true,
+					oral_prep_minutes: 15,
+					oral_exam_minutes: 15,
+					sections: [{ code: 'A', label: 'Analysis', max_points: 30, minutes: 90 }],
+					allowed_aids: ['Fundamentum'],
+					body_markdown: '## Teil A\n\nBestimme die Ableitung von $f(x) = x^3$.',
+					attempts: []
+				}
 			});
 		}
 		if (url.pathname === '/api/podcasts') {
 			return route.fulfill({
-				json: [
-					{
-						slug: 'EP01_Biologie_Zelle_und_Stoffwechsel',
-						episode_code: 'EP01',
-						subject_slug: 'biologie',
-						title: 'Biologie: Zelle & Stoffwechsel',
-						audio_filename: 'EP01_Biologie_Zelle_und_Stoffwechsel.mp3',
-						audio_url: '/api/media/audio/EP01_Biologie_Zelle_und_Stoffwechsel.mp3',
-						turn_count: 80,
-						word_count: 2066,
-						duration_seconds: 840,
-						covered_chapters: ['01_Zellbiologie_und_Biomembranen'],
-						progress: {
-							position_seconds: 312,
+				json: {
+					episodes: [
+						{
+							slug: 'EP01_Biologie_Zelle_und_Stoffwechsel',
+							episode_code: 'EP01',
+							subject_slug: 'biologie',
+							title: 'Biologie: Zelle & Stoffwechsel',
+							audio_filename: 'EP01_Biologie_Zelle_und_Stoffwechsel.mp3',
+							audio_url: '/api/media/audio/EP01_Biologie_Zelle_und_Stoffwechsel.mp3',
+							turn_count: 80,
+							word_count: 2066,
 							duration_seconds: 840,
-							playback_rate: 1,
-							completed: false
+							covered_chapters: ['01_Zellbiologie_und_Biomembranen'],
+							progress: {
+								position_seconds: 312,
+								duration_seconds: 840,
+								playback_rate: 1,
+								completed: false
+							}
+						},
+						{
+							slug: 'EP08_Mathematik_Analysis_Differential_und_Integral',
+							episode_code: 'EP08',
+							subject_slug: 'mathematik',
+							title: 'Mathematik: Analysis – Ableiten & Integrieren',
+							audio_filename: 'EP08_Mathematik_Analysis_Differential_und_Integral.mp3',
+							audio_url: '/api/media/audio/EP08_Mathematik_Analysis_Differential_und_Integral.mp3',
+							turn_count: 74,
+							word_count: 1920,
+							duration_seconds: 960,
+							covered_chapters: ['03_Differentialrechnung_und_Kurvendiskussion'],
+							progress: { position_seconds: 0, playback_rate: 1, completed: false }
 						}
-					},
-					{
-						slug: 'EP08_Mathematik_Analysis_Differential_und_Integral',
-						episode_code: 'EP08',
-						subject_slug: 'mathematik',
-						title: 'Mathematik: Analysis – Ableiten & Integrieren',
-						audio_filename: 'EP08_Mathematik_Analysis_Differential_und_Integral.mp3',
-						audio_url: '/api/media/audio/EP08_Mathematik_Analysis_Differential_und_Integral.mp3',
-						turn_count: 74,
-						word_count: 1920,
-						duration_seconds: 960,
-						covered_chapters: ['03_Differentialrechnung_und_Kurvendiskussion'],
-						progress: null
-					}
-				]
+					]
+				}
 			});
+		}
+		if (url.pathname.startsWith('/api/podcasts/')) {
+			return route.fulfill({
+				json: {
+					slug: 'EP01_Biologie_Zelle_und_Stoffwechsel',
+					episode_code: 'EP01',
+					subject_slug: 'biologie',
+					title: 'Biologie: Zelle & Stoffwechsel',
+					audio_filename: 'EP01_Biologie_Zelle_und_Stoffwechsel.mp3',
+					audio_url: '/api/media/audio/EP01_Biologie_Zelle_und_Stoffwechsel.mp3',
+					turn_count: 2,
+					word_count: 20,
+					duration_seconds: 840,
+					covered_chapters: ['01_Zellbiologie_und_Biomembranen'],
+					transcript: [
+						{ speaker: 'LINA', text: 'Willkommen zur Folge über die Zelle!' },
+						{ speaker: 'ALEX', text: 'Heute starten wir mit Mitochondrien und ATP.' }
+					],
+					progress: { position_seconds: 0, playback_rate: 1, completed: false }
+				}
+			});
+		}
+		if (url.pathname === '/api/diagrams') {
+			return route.fulfill({ json: { diagrams: [] } });
+		}
+		if (url.pathname === '/api/schedule') {
+			return route.fulfill({
+				json: { weeks: [], schedule_document: null, connections_document: null }
+			});
+		}
+		if (url.pathname === '/api/study/milestones') {
+			return route.fulfill({ json: { milestones: mockDashboard.milestones } });
+		}
+		if (url.pathname === '/api/study/flashcards') {
+			return route.fulfill({ json: { cards: [] } });
+		}
+		if (url.pathname === '/api/study/fehlerprotokoll') {
+			return route.fulfill({ json: { entries: [] } });
+		}
+		if (url.pathname === '/api/study/lektuere') {
+			return route.fulfill({ json: { books: [] } });
+		}
+		if (url.pathname === '/api/study/wochenreviews') {
+			return route.fulfill({ json: { reviews: [] } });
 		}
 		if (url.pathname === '/api/study/guided-today') {
 			return route.fulfill({
@@ -777,8 +885,10 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	const cspErrors: string[] = [];
 	page.on('pageerror', (err) => consoleErrors.push(err.message));
 	page.on('console', (msg) => {
-		if (msg.type() === 'error' && /content security policy|refused to load/i.test(msg.text())) {
-			cspErrors.push(msg.text());
+		if (msg.type() === 'error') {
+			const text = msg.text();
+			if (/content security policy|refused to load/i.test(text)) cspErrors.push(text);
+			if (/file:\/\/|not allowed to load local resource/i.test(text)) consoleErrors.push(text);
 		}
 	});
 
@@ -900,11 +1010,28 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	await setTheme(page, 'dark');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-labore-dark.png` });
 
-	// 5. Podcasts (clean titles)
+	// 5. Podcasts (clean titles + real envelope + detail transcript)
 	await setTheme(page, 'light');
 	await page.goto('/podcasts');
 	await expect(page.getByRole('heading', { name: 'Lernpodcasts' })).toBeVisible();
+	await expect(page.getByText('Zelle & Stoffwechsel')).toBeVisible();
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-podcasts-light.png` });
+	await page.goto('/podcasts/EP01_Biologie_Zelle_und_Stoffwechsel');
+	await expect(page.getByText('Willkommen zur Folge über die Zelle!')).toBeVisible();
+
+	// 5b. Subject detail + Zeitplan + Einstellungen + Probetest detail + all Werkzeuge tabs
+	await page.goto('/faecher/mathematik');
+	await expect(page.getByRole('heading', { name: 'Mathematik' })).toBeVisible();
+	await page.goto('/zeitplan');
+	await expect(page.getByRole('heading', { name: /Zeitplan/i })).toBeVisible();
+	await page.goto('/einstellungen');
+	await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
+	await page.goto('/probetests/01_Probetest_Mathematik_Schriftlich_und_Muendlich');
+	await expect(page.getByText('Auswertung & Note')).toBeVisible();
+	for (const tab of ['fehler', 'lektuere', 'review', 'grafiken']) {
+		await page.goto(`/werkzeuge?tab=${tab}`);
+		await page.waitForTimeout(120);
+	}
 
 	// 6. Probetests (clean titles without leading "01 ")
 	await page.goto('/probetests');

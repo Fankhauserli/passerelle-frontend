@@ -68,10 +68,17 @@ class PlayerStore {
 		this.error = null;
 
 		if (!isSame) {
+			const resolved = resolveApiUrl(track.audioUrl);
+			if (!resolved) {
+				this.loading = false;
+				this.playing = false;
+				this.error = 'Ungültige Audio-URL.';
+				return;
+			}
 			this.loading = true;
 			this.currentTime = startAtSeconds;
 			this.duration = 0;
-			el.src = resolveApiUrl(track.audioUrl);
+			el.src = resolved;
 			el.playbackRate = this.playbackRate;
 			if (startAtSeconds > 0) {
 				const onMeta = () => {

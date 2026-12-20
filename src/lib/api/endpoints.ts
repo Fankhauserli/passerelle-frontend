@@ -31,6 +31,19 @@ import type {
 } from '$lib/types';
 import type { Sm2Rating } from '$lib/domain/sm2';
 
+/**
+ * Unwraps backend list envelopes (`{ [key]: T[] }`) safely while also accepting bare arrays
+ * for resilience against proxy/mock variations.
+ */
+export function unwrapList<T>(res: unknown, key: string): T[] {
+	if (Array.isArray(res)) return res as T[];
+	if (res && typeof res === 'object') {
+		const candidate = (res as Record<string, unknown>)[key];
+		if (Array.isArray(candidate)) return candidate as T[];
+	}
+	return [];
+}
+
 export const api = {
 	me: () => apiRequest<UserProfile>('/api/me'),
 	updateMe: (payload: { preferred_lang?: 'de' | 'en'; theme?: ThemePreference }) =>
@@ -40,13 +53,40 @@ export const api = {
 
 	dashboard: () => apiRequest<DashboardResponse>('/api/dashboard'),
 
-	subjects: () => apiRequest<SubjectSummary[]>('/api/subjects'),
-	subject: (slug: string) => apiRequest<SubjectDetail>(`/api/subjects/${encodeURIComponent(slug)}`),
+	subjects: async (): Promise<SubjectSummary[]> =>
+		unwrapList<SubjectSummary>(await apiRequest<unknown>('/api/subjects'), 'subjects'),
+	subject: async (slug: string): Promise<SubjectDetail> => {
+		const raw = await apiRequest<SubjectDetail & { moc?: { body_markdown?: string } | null }>(
+			`/api/subjects/${encodeURIComponent(slug)}`
+		);
+		return {
+			...raw,
+			moc_markdown: raw.moc_markdown ?? raw.moc?.body_markdown ?? null,
+			chapters: Array.isArray(raw.chapters) ? raw.chapters : [],
+			podcasts: Array.isArray(raw.podcasts) ? raw.podcasts : [],
+			diagrams: Array.isArray(raw.diagrams) ? raw.diagrams : []
+		};
+	},
 	chapter: (slug: string) => apiRequest<ChapterDetail>(`/api/chapters/${encodeURIComponent(slug)}`),
 
-	schedule: () => apiRequest<ScheduleResponse>('/api/schedule'),
+	schedule: async (): Promise<ScheduleResponse> => {
+		const raw = await apiRequest<
+			ScheduleResponse & {
+				schedule_document?: { body_markdown?: string } | null;
+				connections_document?: { body_markdown?: string } | null;
+			}
+		>('/api/schedule');
+		return {
+			...raw,
+			weeks: Array.isArray(raw.weeks) ? raw.weeks : [],
+			rhythm_markdown: raw.rhythm_markdown ?? raw.schedule_document?.body_markdown ?? null,
+			interdisciplinary_markdown:
+				raw.interdisciplinary_markdown ?? raw.connections_document?.body_markdown ?? null
+		};
+	},
 
-	probetests: () => apiRequest<ProbetestSummary[]>('/api/probetests'),
+	probetests: async (): Promise<ProbetestSummary[]> =>
+		unwrapList<ProbetestSummary>(await apiRequest<unknown>('/api/probetests'), 'probetests'),
 	probetest: (slug: string) =>
 		apiRequest<ProbetestDetail>(`/api/probetests/${encodeURIComponent(slug)}`),
 	createAttempt: (
@@ -73,7 +113,8 @@ export const api = {
 			{ method: 'DELETE' }
 		),
 
-	podcasts: () => apiRequest<PodcastSummary[]>('/api/podcasts'),
+	podcasts: async (): Promise<PodcastSummary[]> =>
+		unwrapList<PodcastSummary>(await apiRequest<unknown>('/api/podcasts'), 'episodes'),
 	podcast: (slug: string) => apiRequest<PodcastDetail>(`/api/podcasts/${encodeURIComponent(slug)}`),
 	savePodcastProgress: (
 		slug: string,
@@ -89,13 +130,20 @@ export const api = {
 			body: payload
 		}),
 
-	diagrams: (params?: { subject?: string; category?: string; q?: string }) => {
+	diagrams: async (params?: {
+		subject?: string;
+		category?: string;
+		q?: string;
+	}): Promise<DiagramAsset[]> => {
 		const sp = new URLSearchParams();
 		if (params?.subject) sp.set('subject', params.subject);
 		if (params?.category) sp.set('category', params.category);
 		if (params?.q) sp.set('q', params.q);
 		const qs = sp.toString();
-		return apiRequest<DiagramAsset[]>(`/api/diagrams${qs ? `?${qs}` : ''}`);
+		return unwrapList<DiagramAsset>(
+			await apiRequest<unknown>(`/api/diagrams${qs ? `?${qs}` : ''}`),
+			'diagrams'
+		);
 	},
 
 	search: (params: { q: string; type?: string; subject?: string; limit?: number }) => {
@@ -124,7 +172,8 @@ export const api = {
 		),
 
 	// Milestones
-	milestones: () => apiRequest<Milestone[]>('/api/study/milestones'),
+	milestones: async (): Promise<Milestone[]> =>
+		unwrapList<Milestone>(await apiRequest<unknown>('/api/study/milestones'), 'milestones'),
 	createMilestone: (payload: { title: string; target_label?: string; due_date?: string }) =>
 		apiRequest<Milestone>('/api/study/milestones', { method: 'POST', body: payload }),
 	updateMilestone: (
@@ -146,12 +195,15 @@ export const api = {
 		const qs = sp.toString();
 		return apiRequest<FlashcardsDueResponse>(`/api/study/flashcards/due${qs ? `?${qs}` : ''}`);
 	},
-	flashcards: (params?: { subject?: string; q?: string }) => {
+	flashcards: async (params?: { subject?: string; q?: string }): Promise<FlashcardItem[]> => {
 		const sp = new URLSearchParams();
 		if (params?.subject) sp.set('subject', params.subject);
 		if (params?.q) sp.set('q', params.q);
 		const qs = sp.toString();
-		return apiRequest<FlashcardItem[]>(`/api/study/flashcards${qs ? `?${qs}` : ''}`);
+		return unwrapList<FlashcardItem>(
+			await apiRequest<unknown>(`/api/study/flashcards${qs ? `?${qs}` : ''}`),
+			'cards'
+		);
 	},
 	createFlashcard: (payload: {
 		subject_slug: string;
@@ -173,12 +225,18 @@ export const api = {
 	},
 
 	// Fehlerprotokoll
-	fehlerprotokoll: (params?: { subject?: string; resolved?: boolean }) => {
+	fehlerprotokoll: async (params?: {
+		subject?: string;
+		resolved?: boolean;
+	}): Promise<FehlerprotokollEntry[]> => {
 		const sp = new URLSearchParams();
 		if (params?.subject) sp.set('subject', params.subject);
 		if (params?.resolved !== undefined) sp.set('resolved', String(params.resolved));
 		const qs = sp.toString();
-		return apiRequest<FehlerprotokollEntry[]>(`/api/study/fehlerprotokoll${qs ? `?${qs}` : ''}`);
+		return unwrapList<FehlerprotokollEntry>(
+			await apiRequest<unknown>(`/api/study/fehlerprotokoll${qs ? `?${qs}` : ''}`),
+			'entries'
+		);
 	},
 	createFehler: (payload: {
 		occurred_on: string;
@@ -203,12 +261,15 @@ export const api = {
 		apiRequest<void>(`/api/study/fehlerprotokoll/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
 	// Lektüre
-	lektuere: (params?: { subject?: string; status?: string }) => {
+	lektuere: async (params?: { subject?: string; status?: string }): Promise<LektuereBook[]> => {
 		const sp = new URLSearchParams();
 		if (params?.subject) sp.set('subject', params.subject);
 		if (params?.status) sp.set('status', params.status);
 		const qs = sp.toString();
-		return apiRequest<LektuereBook[]>(`/api/study/lektuere${qs ? `?${qs}` : ''}`);
+		return unwrapList<LektuereBook>(
+			await apiRequest<unknown>(`/api/study/lektuere${qs ? `?${qs}` : ''}`),
+			'books'
+		);
 	},
 	createLektuere: (payload: Omit<LektuereBook, 'id'>) =>
 		apiRequest<LektuereBook>('/api/study/lektuere', { method: 'POST', body: payload }),
@@ -221,7 +282,8 @@ export const api = {
 		apiRequest<void>(`/api/study/lektuere/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
 	// Wochenreviews
-	wochenreviews: () => apiRequest<WochenreviewEntry[]>('/api/study/wochenreviews'),
+	wochenreviews: async (): Promise<WochenreviewEntry[]> =>
+		unwrapList<WochenreviewEntry>(await apiRequest<unknown>('/api/study/wochenreviews'), 'reviews'),
 	upsertWochenreview: (isoYear: number, isoWeek: number, payload: Partial<WochenreviewEntry>) =>
 		apiRequest<WochenreviewEntry>(`/api/study/wochenreviews/${isoYear}/${isoWeek}`, {
 			method: 'PUT',

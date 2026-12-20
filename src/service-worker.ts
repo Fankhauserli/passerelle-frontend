@@ -6,8 +6,8 @@
 import { build, files, version } from '$service-worker';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
-const CACHE = `passerelle-static-${version}`;
-const MEDIA_CACHE = `passerelle-media-v1`;
+const CACHE = `passerelle-static-v2-${version}`;
+const MEDIA_CACHE = `passerelle-media-v2`;
 const ASSETS = [...build, ...files];
 
 /**

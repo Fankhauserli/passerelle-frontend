@@ -34,7 +34,13 @@ export function getOidcProjectId(): string {
 }
 
 export function resolveApiUrl(path: string): string {
-	if (/^https?:\/\//i.test(path)) return path;
+	const raw = (path || '').trim();
+	if (!raw) return '';
+	// Reject unsafe schemes (file:, javascript:, data:, vbscript:, etc.)
+	if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) && !/^https?:\/\//i.test(raw)) {
+		return '';
+	}
+	if (/^https?:\/\//i.test(raw)) return raw;
 	const base = getApiBaseUrl();
-	return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+	return `${base}${raw.startsWith('/') ? raw : `/${raw}`}`;
 }
