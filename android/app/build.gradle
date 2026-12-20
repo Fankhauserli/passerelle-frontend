@@ -20,8 +20,8 @@ android {
         applicationId "ch.voyagera.passerelle"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 16
-        versionName "0.1.0-pre.17"
+        versionCode (project.findProperty("passerelleVersionCode") ?: 17) as int
+        versionName (project.findProperty("passerelleVersionName") ?: "0.1.0-pre.19") as String
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
