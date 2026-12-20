@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Coffee, Pause, Play, RotateCcw, Timer } from '@lucide/svelte';
+	import { gamificationStore } from '$lib/stores/gamification.svelte';
 
 	type Mode = '25/5' | '50/10';
 	type Phase = 'focus' | 'break';
@@ -34,6 +35,8 @@
 					phase = 'break';
 					totalSec = durationSeconds(mode, 'break');
 					remainingSec = totalSec;
+					const refId = `focus-${mode}-${new Date().toISOString().slice(0, 16)}`;
+					void gamificationStore.recordEvent('focus_block', refId, 'Fokusblock abgeschlossen!');
 					breakNotice =
 						mode === '50/10'
 							? 'Fokusblock abgeschlossen — 10 Min. Pause empfohlen.'
@@ -79,12 +82,18 @@
 	const circumference = 2 * Math.PI * radius;
 	const progress = $derived(totalSec > 0 ? 1 - remainingSec / totalSec : 0);
 	const dashOffset = $derived(circumference * (1 - progress));
+
+	function handleEsc(e: KeyboardEvent) {
+		if (e.key === 'Escape' && open) open = false;
+	}
 </script>
+
+<svelte:window onkeydown={handleEsc} />
 
 <div class="relative">
 	<button
 		type="button"
-		class={`touch-target inline-flex h-8 min-w-[36px] items-center justify-center gap-1.5 rounded-[2px] border px-2 text-xs font-medium transition-colors md:h-8 ${
+		class={`touch-target inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-[2px] border px-2 text-xs font-medium transition-colors md:h-8 md:min-w-[36px] ${
 			running || breakNotice
 				? 'border-[var(--accent)]/60 bg-[var(--accent-soft)] text-[var(--accent)]'
 				: 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)]'

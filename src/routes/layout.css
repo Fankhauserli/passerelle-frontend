@@ -19,10 +19,11 @@
 	--fg-muted: #66625a;
 	--border: #d6d0c4;
 	--border-strong: #b5ae9e;
-	--accent: #c23b22;
-	--accent-hover: #a5311b;
-	--accent-soft: #f2dfda;
+	--accent: #b0321c;
+	--accent-hover: #942714;
+	--accent-soft: #f5e5e0;
 	--accent-fg: #faf8f3;
+	--solid-fg: #faf8f3;
 
 	--success: #236b48;
 	--success-soft: #e2efe7;
@@ -56,10 +57,11 @@
 	--fg-muted: #8e8a81;
 	--border: #2e3138;
 	--border-strong: #434852;
-	--accent: #e05a40;
-	--accent-hover: #ea6f56;
-	--accent-soft: #331c18;
+	--accent: #f07b62;
+	--accent-hover: #f5927d;
+	--accent-soft: #2e1915;
 	--accent-fg: #131416;
+	--solid-fg: #131416;
 
 	--success: #52b788;
 	--success-soft: #172b22;
@@ -243,6 +245,13 @@ body {
 			min-height: 44px;
 			padding-top: 12px;
 			padding-bottom: 12px;
+		}
+
+		.mermaid-zoom-btn {
+			min-height: 44px;
+			min-width: 44px;
+			padding-left: 0.75rem;
+			padding-right: 0.75rem;
 		}
 	}
 

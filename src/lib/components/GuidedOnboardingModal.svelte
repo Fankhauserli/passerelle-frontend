@@ -38,7 +38,14 @@
 			saving = false;
 		}
 	}
+	function handleEsc(e: KeyboardEvent) {
+		if (e.key === 'Escape' && gamificationStore.onboardingOpen) {
+			gamificationStore.onboardingOpen = false;
+		}
+	}
 </script>
+
+<svelte:window onkeydown={handleEsc} />
 
 {#if gamificationStore.onboardingOpen}
 	<div

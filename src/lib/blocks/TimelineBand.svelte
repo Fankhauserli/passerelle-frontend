@@ -13,7 +13,21 @@
 	} = $props();
 
 	let activeIndex = $state(0);
+	let railEl = $state<HTMLDivElement | null>(null);
+	let hasOverflow = $state(false);
 	const active = $derived(items[activeIndex] ?? items[0] ?? null);
+
+	$effect(() => {
+		const el = railEl;
+		if (!el) return;
+		const check = () => {
+			hasOverflow = el.scrollWidth > el.clientWidth + 4;
+		};
+		check();
+		const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
+		ro?.observe(el);
+		return () => ro?.disconnect();
+	});
 
 	function plain(s: string): string {
 		return (s || '')
@@ -34,10 +48,11 @@
 		</p>
 	{/if}
 
-	<!-- Horizontal Scrollable Era Rail with right-edge scroll fade -->
+	<!-- Horizontal Scrollable Era Rail with right-edge scroll fade (only when overflowing) -->
 	<div class="relative">
 		<div
-			class="relative overflow-x-auto pr-8 pb-3"
+			bind:this={railEl}
+			class={`relative overflow-x-auto pb-3 ${hasOverflow ? 'pr-8' : ''}`}
 			role="tablist"
 			aria-label={title || 'Zeitachse'}
 		>
@@ -61,7 +76,7 @@
 						<span
 							class={`mb-2 inline-flex h-7 items-center rounded-[2px] border px-2 font-mono text-[11px] font-semibold transition-colors ${
 								selected
-									? 'border-transparent text-[#FAF8F3]'
+									? 'border-transparent text-[var(--solid-fg)]'
 									: 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg-secondary)] group-hover:border-[var(--accent)]'
 							}`}
 							style={selected ? `background-color: ${accentVar};` : ''}
@@ -77,12 +92,14 @@
 				{/each}
 			</div>
 		</div>
-		<div
-			class="pointer-events-none absolute top-0 right-0 bottom-3 flex w-10 items-start justify-end bg-gradient-to-l from-[var(--surface-elevated)] to-transparent pt-1.5 pr-1 text-[11px] text-[var(--fg-muted)]"
-			aria-hidden="true"
-		>
-			→
-		</div>
+		{#if hasOverflow}
+			<div
+				class="pointer-events-none absolute top-0 right-0 bottom-3 flex w-10 items-start justify-end bg-gradient-to-l from-[var(--surface-elevated)] to-transparent pt-1.5 pr-1 text-[11px] text-[var(--fg-muted)]"
+				aria-hidden="true"
+			>
+				→
+			</div>
+		{/if}
 	</div>
 
 	<!-- Active Era Detail Card -->

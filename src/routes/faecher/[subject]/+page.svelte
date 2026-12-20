@@ -94,8 +94,8 @@
 			{/if}
 		</header>
 
-		<div class="grid gap-10 pt-8 lg:grid-cols-[1fr_320px]">
-			<section>
+		<div class="grid min-w-0 gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+			<section class="min-w-0">
 				<h2 class="font-editorial pb-3 text-xl font-semibold text-[var(--fg)]">Kapitel</h2>
 				<div class="grid gap-3 sm:grid-cols-2">
 					{#each subject.chapters as ch (ch.slug)}
@@ -103,7 +103,7 @@
 						{@const cleaned = cleanChapterTitle(ch.title, ch.slug)}
 						<a
 							href={`/kapitel/${encodeURIComponent(ch.slug)}`}
-							class="group flex flex-col justify-between border border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--accent)]"
+							class="group flex min-w-0 flex-col justify-between overflow-hidden border border-[var(--border)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--accent)]"
 						>
 							<div>
 								<div class="flex items-center justify-between gap-2">
@@ -146,7 +146,7 @@
 				</div>
 			</section>
 
-			<aside class="space-y-8">
+			<aside class="min-w-0 space-y-8">
 				{#if subject.podcasts.length > 0}
 					<section class="border-t border-[var(--border-strong)] pt-4">
 						<h2 class="font-editorial flex items-center gap-2 pb-3 text-lg font-semibold">
@@ -158,12 +158,12 @@
 								<li class="flex items-center justify-between gap-2 py-2.5">
 									<a
 										href={`/podcasts/${encodeURIComponent(p.slug)}`}
-										class="min-w-0 flex-1 text-sm hover:text-[var(--accent)]"
+										class="flex min-w-0 flex-1 items-baseline gap-1 text-sm hover:text-[var(--accent)]"
 									>
-										<span class="font-data mr-1 text-xs font-semibold text-[var(--accent)]">
+										<span class="font-data shrink-0 text-xs font-semibold text-[var(--accent)]">
 											{ep.code}
 										</span>
-										<span class="truncate">{ep.title}</span>
+										<span class="min-w-0 truncate">{ep.title}</span>
 									</a>
 									<button
 										type="button"

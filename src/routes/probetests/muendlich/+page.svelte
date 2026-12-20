@@ -350,15 +350,17 @@
 						</span>
 					</div>
 
-					{#each [{ label: 'Fachliche Korrektheit & Tiefe', val: critContent, setVal: (v: number) => (critContent = v) }, { label: 'Struktur & roter Faden', val: critStructure, setVal: (v: number) => (critStructure = v) }, { label: 'Sprache & Fachbegriffe', val: critLanguage, setVal: (v: number) => (critLanguage = v) }, { label: 'Transfer & Nachfragen', val: critTransfer, setVal: (v: number) => (critTransfer = v) }] as crit (crit.label)}
+					{#each [{ id: 'oral-c1', label: 'Fachliche Korrektheit & Tiefe', val: critContent, setVal: (v: number) => (critContent = v) }, { id: 'oral-c2', label: 'Struktur & roter Faden', val: critStructure, setVal: (v: number) => (critStructure = v) }, { id: 'oral-c3', label: 'Sprache & Fachbegriffe', val: critLanguage, setVal: (v: number) => (critLanguage = v) }, { id: 'oral-c4', label: 'Transfer & Nachfragen', val: critTransfer, setVal: (v: number) => (critTransfer = v) }] as crit (crit.id)}
 						<div class="space-y-1">
 							<div class="flex justify-between text-sm">
-								<span class="text-[var(--fg)]">{crit.label}</span>
+								<label for={crit.id} class="text-[var(--fg)]">{crit.label}</label>
 								<span class="font-data font-semibold text-[var(--fg)]">
 									{formatGrade(crit.val)}
 								</span>
 							</div>
 							<input
+								id={crit.id}
+								aria-label={crit.label}
 								type="range"
 								min="1"
 								max="6"

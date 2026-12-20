@@ -91,7 +91,7 @@
 	<header class="border-b border-[var(--border-strong)] pb-4">
 		<h1 class="font-editorial text-3xl font-medium text-[var(--fg)]">Volltextsuche</h1>
 		<p class="mt-1 text-sm text-[var(--fg-secondary)]">
-			Durchsuche alle 63 Kapitel, 5 Probetests, 25 Podcast-Transkripte, Grafiken und Notizen.
+			Durchsuche alle 69 Kapitel, 5 Probetests, 25 Podcast-Transkripte, Grafiken und Notizen.
 		</p>
 	</header>
 

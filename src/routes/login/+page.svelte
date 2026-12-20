@@ -26,7 +26,7 @@
 			Passerelle 2027
 		</h1>
 		<p class="mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
-			Persönliches Lernatelier für die Ergänzungsprüfung Passerelle — 63 Kapitel, 5 Probetests, 25
+			Persönliches Lernatelier für die Ergänzungsprüfung Passerelle — 69 Kapitel, 5 Probetests, 25
 			Audio-Podcasts und Karteikarten nach SM-2.
 		</p>
 

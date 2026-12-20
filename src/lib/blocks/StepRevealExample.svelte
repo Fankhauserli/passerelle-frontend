@@ -22,7 +22,7 @@
 	>
 		<div class="flex items-center gap-2">
 			<span
-				class="font-data rounded-[2px] bg-[var(--subject-chem)] px-1.5 py-0.5 text-[10px] font-semibold text-[#FAF8F3]"
+				class="font-data rounded-[2px] bg-[var(--subject-chem)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--solid-fg)]"
 			>
 				Beispiel
 			</span>
@@ -62,7 +62,7 @@
 		{#if !allVisible}
 			<button
 				type="button"
-				class="btn btn-primary !min-h-[34px] text-xs"
+				class="btn btn-primary min-h-[44px] text-xs md:min-h-[34px]"
 				onclick={() => (visibleCount = Math.min(steps.length, visibleCount + 1))}
 			>
 				<ChevronRight size={14} strokeWidth={2} />
@@ -71,7 +71,7 @@
 			{#if steps.length > 1}
 				<button
 					type="button"
-					class="btn btn-secondary !min-h-[34px] text-xs"
+					class="btn btn-secondary min-h-[44px] text-xs md:min-h-[34px]"
 					onclick={() => (visibleCount = steps.length)}
 				>
 					<Eye size={14} strokeWidth={1.7} /> Alle zeigen
@@ -80,7 +80,7 @@
 		{:else}
 			<button
 				type="button"
-				class="btn btn-secondary !min-h-[34px] text-xs"
+				class="btn btn-secondary min-h-[44px] text-xs md:min-h-[34px]"
 				onclick={() => (visibleCount = 0)}
 			>
 				<EyeOff size={14} strokeWidth={1.7} /> Schritte verbergen

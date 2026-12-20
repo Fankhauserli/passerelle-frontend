@@ -146,7 +146,7 @@
 		</header>
 	{/if}
 
-	<div class="p-3 sm:p-5">
+	<div class="p-0 sm:p-5">
 		{#if loading}
 			<div class="flex items-center justify-center gap-2.5 py-20 text-sm text-fg-muted">
 				<RotateCw class="h-4 w-4 animate-spin" strokeWidth={1.6} />

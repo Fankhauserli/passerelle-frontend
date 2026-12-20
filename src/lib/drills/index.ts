@@ -47,12 +47,20 @@ export function checkDrillAnswer(q: DrillQuestion, rawInput: string): boolean {
 	if (q.answerKind === 'choice') {
 		return rawInput.trim().toLowerCase() === (q.choiceAnswer ?? '').trim().toLowerCase();
 	}
-	const normalized = rawInput
+	const cleaned = rawInput
 		.trim()
 		.replace(',', '.')
-		.replace(/[^\d.eE+-]/g, '');
-	if (!normalized) return false;
-	const num = Number(normalized);
+		.replace(/[^\d./eE+-]/g, '');
+	if (!cleaned) return false;
+	let num: number;
+	const fracMatch = /^([+-]?\d+(?:\.\d+)?)\s*\/\s*([+-]?\d+(?:\.\d+)?)$/.exec(cleaned);
+	if (fracMatch) {
+		const denom = Number(fracMatch[2]);
+		if (denom === 0 || !Number.isFinite(denom)) return false;
+		num = Number(fracMatch[1]) / denom;
+	} else {
+		num = Number(cleaned);
+	}
 	if (!Number.isFinite(num) || q.numericAnswer === undefined) return false;
 	const tol = q.tolerance ?? 0.02;
 	return Math.abs(num - q.numericAnswer) <= tol;

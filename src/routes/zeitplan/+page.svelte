@@ -36,6 +36,16 @@
 		return Array.from(map.entries()).map(([num, val]) => ({ num, ...val }));
 	});
 
+	function cleanCell(raw: string): string {
+		return (raw || '')
+			.replace(/\[\[([^\]|]+)\\?\|([^\]]+)\]\]/g, '$2')
+			.replace(/\[\[([^\]]+)\]\]/g, (_, target: string) => cleanWikilinkLabel(target, target))
+			.replace(/\*\*([^*]+)\*\*/g, '$1')
+			.replace(/\*([^*]+)\*/g, '$1')
+			.replace(/\s+/g, ' ')
+			.trim();
+	}
+
 	async function load() {
 		loading = true;
 		errorMsg = null;
@@ -99,7 +109,7 @@
 									<tr class={active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--surface)]'}>
 										<td class="px-3 py-3 align-top">
 											<span class="font-data text-xs font-semibold text-[var(--fg)]">
-												{w.week_range_label}
+												{cleanCell(w.week_range_label)}
 											</span>
 											{#if active}
 												<span class="mt-1 block text-[11px] font-semibold text-[var(--accent)]">
@@ -113,7 +123,7 @@
 													class="grid gap-1.5 text-xs text-[var(--fg-secondary)] md:grid-cols-2 lg:grid-cols-3"
 												>
 													{#each w.payload.cells as cell, i (i)}
-														<div>{cell}</div>
+														<div class="min-w-0 break-words">{cleanCell(cell)}</div>
 													{/each}
 												</div>
 											{/if}

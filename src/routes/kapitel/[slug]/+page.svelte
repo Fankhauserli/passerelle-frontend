@@ -598,7 +598,7 @@
 					(step.key !== 'einstieg' && step.key !== 'konzept' && activeTab === step.tab)}
 				<button
 					type="button"
-					class={`font-data rounded-[2px] border px-2 py-0.5 transition-colors ${
+					class={`touch-target font-data min-h-[44px] rounded-[2px] border px-2.5 py-0.5 transition-colors md:min-h-0 md:px-2 ${
 						active
 							? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
 							: 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--accent)]'
@@ -770,11 +770,11 @@
 								} ${
 									active
 										? pill.key === 'gemeistert'
-											? 'bg-[var(--success)] text-[#FAF8F3]'
+											? 'bg-[var(--success)] text-[var(--solid-fg)]'
 											: pill.key === 'wiederholen'
-												? 'bg-[var(--warning)] text-[#FAF8F3]'
+												? 'bg-[var(--warning)] text-[var(--solid-fg)]'
 												: pill.key === 'in_arbeit'
-													? 'bg-[var(--info)] text-[#FAF8F3]'
+													? 'bg-[var(--info)] text-[var(--solid-fg)]'
 													: 'bg-[var(--fg)] text-[var(--bg)]'
 										: 'text-[var(--fg-secondary)] hover:text-[var(--fg)]'
 								}`}
@@ -922,7 +922,7 @@
 											§{idx + 1}
 										</span>
 									{/if}
-									{sec.heading}
+									<MarkdownView markdown={sec.heading} inline />
 								</h2>
 								<BlockRenderer blocks={sec.blocks} {accentVar} />
 							</section>

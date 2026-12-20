@@ -77,7 +77,7 @@
 				<span
 					class={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border ${
 						ach.unlocked
-							? 'border-[var(--accent)]/50 bg-[var(--accent)] text-[#FAF8F3]'
+							? 'border-[var(--accent)]/50 bg-[var(--accent)] text-[var(--solid-fg)]'
 							: 'border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--fg-muted)]'
 					}`}
 				>

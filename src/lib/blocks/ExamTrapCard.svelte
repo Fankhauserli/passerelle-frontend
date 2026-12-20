@@ -16,13 +16,11 @@
 	role="note"
 >
 	<div
-		class="flex items-center gap-2 border-b border-[var(--accent)]/30 bg-[var(--accent)] px-4 py-2.5 text-[#FAF8F3] sm:flex-col sm:items-start sm:justify-center sm:border-r sm:border-b-0 sm:py-4"
+		class="flex items-center gap-2 border-b border-[var(--accent)]/30 bg-[var(--accent)] px-4 py-2.5 text-[var(--solid-fg)] sm:flex-col sm:items-start sm:justify-center sm:border-r sm:border-b-0 sm:py-4"
 	>
 		<AlertTriangle size={18} strokeWidth={2} class="shrink-0" />
 		<div>
-			<span class="font-data block text-[10px] font-medium tracking-wider uppercase opacity-90">
-				Achtung Prüfung
-			</span>
+			<span class="font-data block text-[11px] font-medium opacity-90"> Achtung Prüfung </span>
 			<span class="font-editorial block text-sm leading-tight font-semibold">{title}</span>
 		</div>
 	</div>

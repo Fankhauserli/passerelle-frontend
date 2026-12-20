@@ -6,9 +6,18 @@
 import { build, files, version } from '$service-worker';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
-const CACHE = `passerelle-static-v2-${version}`;
-const MEDIA_CACHE = `passerelle-media-v2`;
+const CACHE = `passerelle-static-v3-${version}`;
+const MEDIA_CACHE = `passerelle-media-v3`;
 const ASSETS = [...build, ...files];
+const OFFLINE_SHELL_URLS = ['/', '/index.html'];
+
+const OFFLINE_FALLBACK_HTML = `<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Passerelle 2027 — Offline</title>
+<style>body{font-family:system-ui,sans-serif;background:#f6f3ec;color:#1a1917;margin:0;display:grid;min-height:100vh;place-items:center;padding:24px}main{max-width:420px;border-top:3px solid #c23b22;background:#faf8f3;border:1px solid #b5ae9e;border-top-width:3px;padding:28px}h1{font-family:Georgia,serif;margin:0 0 8px}p{color:#47443e;line-height:1.5;font-size:14px}a{color:#c23b22;font-weight:600}</style>
+</head>
+<body><main><h1>Gerade offline</h1><p>Keine Verbindung zu passerelle.voyagera.ch. Bereits gespeicherte Kapitel bleiben nach Wiederverbindung sofort verfügbar.</p><p><a href="/">Erneut versuchen</a></p></main></body>
+</html>`;
 
 /**
  * Security rule: NEVER cache user-scoped API endpoints or auth flows in SW CacheStorage.
@@ -23,7 +32,18 @@ sw.addEventListener('install', (event) => {
 	event.waitUntil(
 		caches
 			.open(CACHE)
-			.then((cache) => cache.addAll(ASSETS))
+			.then(async (cache) => {
+				await cache.addAll(ASSETS);
+				// Best-effort precache of app shell for offline cold start
+				await Promise.allSettled(
+					OFFLINE_SHELL_URLS.map(async (u) => {
+						const res = await fetch(u, { cache: 'reload' });
+						if (res.ok && res.headers.get('content-type')?.includes('text/html')) {
+							await cache.put(u, res);
+						}
+					})
+				);
+			})
 			.then(() => sw.skipWaiting())
 	);
 });
@@ -76,12 +96,18 @@ sw.addEventListener('fetch', (event) => {
 		return;
 	}
 
-	// App shell navigation network-first with index fallback
+	// App shell navigation network-first with cached shell / themed offline fallback
 	if (req.mode === 'navigate') {
 		event.respondWith(
 			fetch(req).catch(async () => {
 				const cached = (await caches.match('/')) ?? (await caches.match('/index.html'));
-				return cached ?? new Response('Offline', { status: 503 });
+				return (
+					cached ??
+					new Response(OFFLINE_FALLBACK_HTML, {
+						status: 200,
+						headers: { 'content-type': 'text/html; charset=utf-8' }
+					})
+				);
 			})
 		);
 	}

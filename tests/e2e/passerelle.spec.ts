@@ -1035,9 +1035,13 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	await expect(page.getByRole('heading', { name: 'Mündliche Prüfung Simulator' })).toBeVisible();
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-muendlich-light.png` });
 
-	// 5b. Subject detail + Zeitplan + Einstellungen + Probetest detail + all Werkzeuge tabs
+	// 5b. Subject detail (verify zero horizontal overflow!) + Zeitplan + Einstellungen + Probetest detail + all Werkzeuge tabs
 	await page.goto('/faecher/mathematik');
 	await expect(page.getByRole('heading', { name: 'Mathematik' })).toBeVisible();
+	const subjectOverflow = await page.evaluate(
+		() => document.documentElement.scrollWidth > window.innerWidth + 1
+	);
+	expect(subjectOverflow).toBe(false);
 	await page.goto('/zeitplan');
 	await expect(page.getByRole('heading', { name: /Zeitplan/i })).toBeVisible();
 	await page.goto('/einstellungen');

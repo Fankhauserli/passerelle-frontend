@@ -85,11 +85,13 @@
 		themeStore.init();
 		uiStore.initPreferences();
 		void registerServiceWorker();
-		void sessionStore.init();
+		if (!isLoginRoute) {
+			void sessionStore.init();
+		}
 	});
 
 	$effect(() => {
-		if (!sessionStore.loading && !sessionStore.user && !isLoginRoute && !sessionStore.error) {
+		if (!isLoginRoute && !sessionStore.loading && !sessionStore.user && !sessionStore.error) {
 			void goto(`/login?return_to=${encodeURIComponent(currentPath)}`, { replaceState: true });
 		}
 	});

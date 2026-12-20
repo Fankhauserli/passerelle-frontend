@@ -27,8 +27,12 @@ const config = {
 				'script-src': ['self'],
 				'style-src': ['self', 'unsafe-inline'],
 				'font-src': ['self'],
-				'img-src': ['self', 'data:', 'blob:'],
-				'media-src': ['self', 'blob:'],
+				'img-src': isNode
+					? ['self', 'data:', 'blob:']
+					: ['self', 'data:', 'blob:', 'https://passerelle.voyagera.ch'],
+				'media-src': isNode
+					? ['self', 'blob:']
+					: ['self', 'blob:', 'https://passerelle.voyagera.ch'],
 				'connect-src': ['self', 'https://auth.voyagera.ch', 'https://passerelle.voyagera.ch'],
 				'base-uri': ['self'],
 				'form-action': ['self', 'https://auth.voyagera.ch'],

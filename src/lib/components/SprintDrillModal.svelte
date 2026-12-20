@@ -126,7 +126,12 @@
 		idx += 1;
 		revealed = false;
 	}
+	function handleEsc(e: KeyboardEvent) {
+		if (e.key === 'Escape' && open) open = false;
+	}
 </script>
+
+<svelte:window onkeydown={handleEsc} />
 
 <button type="button" class="btn btn-secondary text-xs" onclick={() => void startSprint()}>
 	<Zap size={14} strokeWidth={1.8} class="text-[var(--accent)]" />
