@@ -3,6 +3,7 @@
 	import { FOCUS_MODE_LABELS } from '$lib/domain/gamification';
 	import type { DashboardResponse, StudyFocusMode } from '$lib/types';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
+	import { focusTrap } from '$lib/utils/focus-trap';
 
 	let {
 		dashboard = null
@@ -49,6 +50,7 @@
 
 {#if gamificationStore.onboardingOpen}
 	<div
+		use:focusTrap
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
 		role="dialog"
 		aria-modal="true"

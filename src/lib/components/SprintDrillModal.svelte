@@ -4,6 +4,7 @@
 	import { api } from '$lib/api/endpoints';
 	import type { FlashcardItem } from '$lib/types';
 	import MarkdownView from './MarkdownView.svelte';
+	import { focusTrap } from '$lib/utils/focus-trap';
 
 	let open = $state(false);
 	let loading = $state(false);
@@ -120,7 +121,15 @@
 		void gamificationStore.recordEvent('flashcard', current.id);
 		if (idx + 1 >= cards.length) {
 			finished = true;
-			void gamificationStore.recordEvent('focus_block', 'sprint-5', '5-Min-Sprint abgeschlossen!');
+			const runId =
+				typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+					? crypto.randomUUID().slice(0, 8)
+					: `${Date.now()}`;
+			void gamificationStore.recordEvent(
+				'focus_block',
+				`sprint-${runId}`,
+				'5-Min-Sprint abgeschlossen!'
+			);
 			return;
 		}
 		idx += 1;
@@ -140,6 +149,7 @@
 
 {#if open}
 	<div
+		use:focusTrap
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
 		role="dialog"
 		aria-modal="true"

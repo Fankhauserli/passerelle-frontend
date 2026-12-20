@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Coffee, Pause, Play, RotateCcw, Timer } from '@lucide/svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
+	import { focusTrap } from '$lib/utils/focus-trap';
 
 	type Mode = '25/5' | '50/10';
 	type Phase = 'focus' | 'break';
@@ -130,6 +131,7 @@
 
 	{#if open}
 		<div
+			use:focusTrap
 			class={`absolute z-40 mt-2 w-64 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-4 ${
 				align === 'left' ? 'left-0' : 'right-0'
 			}`}

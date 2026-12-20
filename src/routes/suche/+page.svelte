@@ -149,7 +149,7 @@
 				{/if}
 			</div>
 			<ul class="divide-y divide-[var(--border)] border-t border-b border-[var(--border-strong)]">
-				{#each results as r (`${r.kind}-${r.slug}`)}
+				{#each results as r, i (`${r.kind}-${r.slug}-${i}`)}
 					<li>
 						<a href={hrefFor(r)} class="block py-3.5 hover:bg-[var(--surface)]/70">
 							<div class="flex items-center gap-2">

@@ -839,6 +839,34 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 			});
 		}
 		if (url.pathname === '/api/search') {
+			const q = url.searchParams.get('q') || 'Kettenregel';
+			if (/photosynthese/i.test(q)) {
+				return route.fulfill({
+					json: {
+						query: q,
+						total: 2,
+						engine: 'opensearch',
+						results: [
+							{
+								kind: 'transcript',
+								slug: 'EP01_Biologie_Zelle_und_Stoffwechsel',
+								title: 'EP01 Zelle & Stoffwechsel',
+								subject_slug: 'biologie',
+								snippet: 'Die <mark>Photosynthese</mark> liefert Glukose und Sauerstoff.',
+								rank: 1.0
+							},
+							{
+								kind: 'transcript',
+								slug: 'EP01_Biologie_Zelle_und_Stoffwechsel',
+								title: 'EP01 Zelle & Stoffwechsel',
+								subject_slug: 'biologie',
+								snippet: 'In den Chloroplasten läuft die <mark>Photosynthese</mark> ab.',
+								rank: 0.9
+							}
+						]
+					}
+				});
+			}
 			return route.fulfill({
 				json: {
 					query: 'Kettenregel',
@@ -1074,7 +1102,7 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 	await setTheme(page, 'dark');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-pencil-canvas-dark.png` });
 
-	// 8. Search OpenSearch engine badge & safe <mark> snippet rendering
+	// 8. Search OpenSearch engine badge, safe <mark> snippet & multi-hit duplicate-key regression
 	await page.goto('/suche?q=Kettenregel');
 	await expect(page.getByText('OpenSearch · Fuzzy')).toBeVisible();
 	await expect(page.locator('.search-snippet mark').first()).toHaveText('Kettenregel');
@@ -1082,6 +1110,10 @@ test('UX overhaul: cockpit dashboard, dark editorial plates, clean Studio, labs,
 		Boolean((window as unknown as { __xssSearch?: number }).__xssSearch)
 	);
 	expect(xssSearch).toBe(false);
+
+	await page.goto('/suche?q=Photosynthese');
+	await expect(page.getByText('2 Treffer')).toBeVisible();
+	await expect(page.locator('.search-snippet mark')).toHaveCount(2);
 
 	expect(consoleErrors).toEqual([]);
 	expect(cspErrors).toEqual([]);

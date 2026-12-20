@@ -140,7 +140,7 @@
 						Keine Treffer für «{query}».
 					</p>
 				{:else}
-					{#each results as r (`${r.kind}-${r.slug}`)}
+					{#each results as r, i (`${r.kind}-${r.slug}-${i}`)}
 						<button
 							type="button"
 							class="flex w-full items-start gap-2.5 rounded-[2px] px-2.5 py-2 text-left hover:bg-[var(--surface)]"

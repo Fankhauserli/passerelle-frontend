@@ -54,7 +54,7 @@
 	--surface-sunken: #0f1012;
 	--fg: #e8e6e1;
 	--fg-secondary: #b5b1a8;
-	--fg-muted: #8e8a81;
+	--fg-muted: #a39f95;
 	--border: #2e3138;
 	--border-strong: #434852;
 	--accent: #f07b62;
@@ -252,6 +252,13 @@ body {
 			min-width: 44px;
 			padding-left: 0.75rem;
 			padding-right: 0.75rem;
+		}
+
+		nav button,
+		header button,
+		[role='dialog'] button,
+		aside button {
+			min-height: 44px;
 		}
 	}
 
