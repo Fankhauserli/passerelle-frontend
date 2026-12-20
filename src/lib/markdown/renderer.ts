@@ -32,6 +32,64 @@ export interface RenderedMarkdown {
 	mathErrors: string[];
 }
 
+/**
+ * Attributes whose values are not URLs but would otherwise be stripped by the
+ * strict `ALLOWED_URI_REGEXP` sanitizer policy (e.g. `type="checkbox"`).
+ */
+export const MARKDOWN_URI_SAFE_ATTRS = [
+	'type',
+	'checked',
+	'disabled',
+	'loading',
+	'aria-label'
+] as const;
+
+function decodeLabelEntities(input: string): string {
+	return input
+		.replace(/&#x([0-9a-f]+);/gi, (_m, hex: string) => {
+			const code = Number.parseInt(hex, 16);
+			return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+				? String.fromCodePoint(code)
+				: '';
+		})
+		.replace(/&#(\d+);/g, (_m, dec: string) => {
+			const code = Number.parseInt(dec, 10);
+			return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+				? String.fromCodePoint(code)
+				: '';
+		})
+		.replace(/&nbsp;/g, ' ')
+		.replace(/&quot;/g, '"')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&amp;/g, '&');
+}
+
+/** Derives a short, readable accessible label from a rendered task item. */
+function taskItemLabel(renderedHtml: string): string {
+	const text = decodeLabelEntities(
+		renderedHtml
+			.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+			.replace(/<[^>]*>/g, ' ')
+			.replace(/PASSERELLEMATH\d+END/g, 'Formel')
+	)
+		.replace(/\s+/g, ' ')
+		.trim();
+	if (!text) return 'Aufgabe';
+	return text.length > 200 ? `${text.slice(0, 199).trimEnd()}…` : text;
+}
+
+/**
+ * Renders a real, disabled checkbox for GFM task-list items. Marked only emits
+ * `<input disabled type="checkbox">` without a class on the list item; the
+ * strict sanitizer also used to drop the non-URI `type` attribute, which turned
+ * every task item into an unnamed text input. Emitting explicit classes and an
+ * aria-label (escaped) keeps the list accessible and styles it correctly.
+ */
+function renderTaskCheckbox(checked: boolean, label: string): string {
+	return `<input type="checkbox" disabled${checked ? ' checked' : ''} aria-label="${escapeHtml(label)}">`;
+}
+
 function createMarkedInstance(mermaidBlocks: MermaidBlock[], mermaidIdPrefix: string): Marked {
 	const instance = new Marked({
 		gfm: true,
@@ -66,6 +124,32 @@ function createMarkedInstance(mermaidBlocks: MermaidBlock[], mermaidIdPrefix: st
 					)
 					.join('');
 				return `<div class="table-scroll"><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>\n`;
+			},
+			list(token) {
+				const ordered = token.ordered;
+				const startAttr = ordered && token.start !== 1 ? ` start="${token.start}"` : '';
+				const hasTasks = token.items.some((item) => item.task);
+				const classAttr = hasTasks ? ' class="contains-task-list"' : '';
+				const body = token.items.map((item) => this.listitem(item)).join('');
+				const tag = ordered ? 'ol' : 'ul';
+				return `<${tag}${startAttr}${classAttr}>\n${body}</${tag}>\n`;
+			},
+			listitem(item) {
+				if (!item.task) {
+					return `<li>${this.parser.parse(item.tokens, !!item.loose)}</li>\n`;
+				}
+				const inner = this.parser.parse(item.tokens, !!item.loose);
+				const checkbox = renderTaskCheckbox(!!item.checked, taskItemLabel(inner));
+				let body: string;
+				if (item.loose) {
+					// Keep the checkbox inside the first paragraph of a loose task item.
+					body = /^\s*<p>/i.test(inner)
+						? inner.replace(/^(\s*<p>)/i, `$1${checkbox} `)
+						: `${checkbox} ${inner}`;
+				} else {
+					body = `${checkbox} ${inner}`;
+				}
+				return `<li class="task-list-item">${body}</li>\n`;
 			}
 		}
 	});
@@ -240,9 +324,11 @@ export function renderAcademicMarkdown(
 				'checked',
 				'disabled',
 				'loading',
+				'aria-label',
 				'aria-hidden',
 				'role'
 			],
+			ADD_URI_SAFE_ATTR: [...MARKDOWN_URI_SAFE_ATTRS],
 			ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|\/|#)/i
 		});
 	}

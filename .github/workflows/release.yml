@@ -198,11 +198,57 @@ jobs:
       - name: Sync Capacitor Android
         run: bunx cap sync android
 
-      - name: Assemble Android debug APK
+      # Optional production signing: provide PASSERELLE_KEYSTORE_BASE64,
+      # PASSERELLE_KEYSTORE_PASSWORD, PASSERELLE_KEY_ALIAS and
+      # PASSERELLE_KEY_PASSWORD as repository secrets to build a signed release
+      # APK (android/app/build.gradle reads the PASSERELLE_* env vars). When
+      # these are absent (e.g. forks/PRs), fall back to the debug APK so CI
+      # still produces an installable artifact without failing.
+      - name: Prepare Android release signing (optional)
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PASSERELLE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PASSERELLE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PASSERELLE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PASSERELLE_KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ runner.temp }}/passerelle-release.keystore
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ] && [ -n "${KEY_PASSWORD}" ]; then
+            printf '%s' "${KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 -d > "${KEYSTORE_PATH}"
+            chmod 600 "${KEYSTORE_PATH}"
+            echo "signed=true" >> "${GITHUB_OUTPUT}"
+            echo "Android release signing secrets present; building signed release APK."
+          else
+            echo "signed=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::Android release signing secrets not configured; building debug APK fallback."
+          fi
+
+      - name: Assemble Android release APK (signed)
+        if: steps.signing.outputs.signed == 'true'
+        working-directory: android
+        env:
+          PASSERELLE_KEYSTORE_PATH: ${{ runner.temp }}/passerelle-release.keystore
+          PASSERELLE_KEYSTORE_PASSWORD: ${{ secrets.PASSERELLE_KEYSTORE_PASSWORD }}
+          PASSERELLE_KEY_ALIAS: ${{ secrets.PASSERELLE_KEY_ALIAS }}
+          PASSERELLE_KEY_PASSWORD: ${{ secrets.PASSERELLE_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Assemble Android debug APK (fallback)
+        if: steps.signing.outputs.signed != 'true'
         working-directory: android
         run: ./gradlew assembleDebug
 
-      - name: Upload APK artifact
+      - name: Upload release APK artifact
+        if: steps.signing.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: passerelle-${{ needs.prepare.outputs.version }}-release.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload debug APK artifact (fallback)
+        if: steps.signing.outputs.signed != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: passerelle-${{ needs.prepare.outputs.version }}-debug.apk

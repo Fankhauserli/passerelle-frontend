@@ -1002,6 +1002,11 @@ details.obsidian-callout[open] > summary.obsidian-callout-header::after {
 	cursor: pointer;
 }
 
+.editorial-prose .task-list-item input[type='checkbox']:disabled {
+	cursor: default;
+	opacity: 1;
+}
+
 /* Compact & inline markdown variants for rich HTML blocks */
 .editorial-prose-compact {
 	font-size: 0.92rem;
@@ -1384,6 +1389,53 @@ details.obsidian-callout[open] > summary.obsidian-callout-header::after {
 
 .faden-chapter.discipline-languages .literary-quote figcaption {
 	text-align: center;
+}
+
+/* Focus mode: one centered reading measure. Stack the hero header and give
+   the title the full column so long German compounds wrap at spaces or proper
+   hyphenation instead of hard-breaking mid-word. */
+.faden-chapter.is-focus .blueprint-hero,
+.faden-chapter.is-focus .atlas-plate-hero,
+.faden-chapter.is-focus .chronicle-hero {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-areas:
+		'kicker'
+		'title'
+		'lede'
+		'meta'
+		'tags'
+		'bar';
+	align-items: start;
+}
+
+.faden-chapter.is-focus .atlas-plate-hero .faden-lede {
+	align-self: start;
+	padding-bottom: 0;
+	margin-bottom: 4px;
+}
+
+.faden-chapter.is-focus .chronicle-hero .faden-meta {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 0;
+}
+
+.faden-chapter.is-focus .chronicle-hero .faden-meta .meta-sep {
+	display: inline;
+}
+
+.faden-chapter.is-focus.discipline-exact .blueprint-hero .faden-title,
+.faden-chapter.is-focus.discipline-natural .atlas-plate-hero .faden-title,
+.faden-chapter.is-focus.discipline-humanities .chronicle-hero .faden-title,
+.faden-chapter.is-focus.discipline-languages .salon-hero .faden-title {
+	font-size: clamp(2.15rem, 3.8vw, 3.5rem);
+	line-height: 1.02;
+	max-width: none;
+	overflow-wrap: normal;
+	word-break: normal;
+	-webkit-hyphens: auto;
+	hyphens: auto;
 }
 
 @media (max-width: 760px) {

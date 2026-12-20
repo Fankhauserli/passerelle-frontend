@@ -29,7 +29,7 @@ export const LIVE_CHAPTERS: Array<
 		'mathematik',
 		'03_Differentialrechnung_und_Kurvendiskussion',
 		'03 Differentialrechnung und Kurvendiskussion',
-		'kurve'
+		'ableitung'
 	],
 	['mathematik', '04_Integralrechnung_und_Flaechen', '04 Integralrechnung und Flächen', 'integral'],
 	['mathematik', '05_Vektorgeometrie_im_Raum', '05 Vektorgeometrie im Raum', 'vektor'],
@@ -382,8 +382,9 @@ describe('drill context mapping (subject + chapter slug/title → family)', () =
 			'mathematik',
 			'03_Differentialrechnung_und_Kurvendiskussion',
 			'Differentialrechnung und Kurvendiskussion',
-			'kurve'
+			'ableitung'
 		],
+		['mathematik', '03_Kurvendiskussion', 'Kurvendiskussion und Tangenten', 'kurve'],
 		['mathematik', '04_Extremstellen', 'Extremstellen und Wendepunkte', 'kurve'],
 		['mathematik', '05_Integralrechnung', 'Bestimmte Integrale und Stammfunktionen', 'integral'],
 		['mathematik', '06_Vektorgeometrie', '3D-Vektoren und Skalarprodukt', 'vektor'],
@@ -472,6 +473,26 @@ describe('drill context mapping (subject + chapter slug/title → family)', () =
 			deutsch: { total: 7, mapped: 7 },
 			englisch: { total: 6, mapped: 6 }
 		});
+	});
+
+	it('maps Differentialrechnung to ableitung and uses 26 distinct families across the 69 chapters', () => {
+		// Mathematik has 10 families but only 9 live chapters, so at most 9 math families
+		// can appear in embedded mappings; `ableitung` is now used and `kurve` remains
+		// reachable for explicit Kurvendiskussion-only chapter titles (tested above).
+		expect(
+			resolveDrillFamily({
+				subjectSlug: 'mathematik',
+				chapterSlug: '03_Differentialrechnung_und_Kurvendiskussion',
+				chapterTitle: '03 Differentialrechnung und Kurvendiskussion'
+			})
+		).toBe('ableitung');
+		const used = new Set(
+			LIVE_CHAPTERS.map(([subject, slug, title]) =>
+				resolveDrillFamily({ subjectSlug: subject, chapterSlug: slug, chapterTitle: title })
+			)
+		);
+		expect(used.has('ableitung')).toBe(true);
+		expect(used.size).toBe(26);
 	});
 
 	it('applies sensible specific mappings for the previously unmapped chapters', () => {

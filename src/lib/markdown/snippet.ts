@@ -1,9 +1,50 @@
 import DOMPurify from 'dompurify';
+import { cleanPodcastTitle } from '$lib/domain/format';
 import { escapeHtml } from './obsidian';
 import { renderInlineMathText } from './renderer';
 
 const OPEN_TOKEN = 'PASSERELLEMARKOPEN';
 const CLOSE_TOKEN = 'PASSERELLEMARKCLOSE';
+
+const NAMED_ENTITIES: Record<string, string> = {
+	lt: '<',
+	gt: '>',
+	quot: '"',
+	apos: "'",
+	amp: '&',
+	nbsp: '\u00a0'
+};
+
+/**
+ * Decodes HTML character references in a single pass (never recursively), matching how the
+ * browser/DOMPurify parses entities. Handles the numeric entities OpenSearch's HTML encoder
+ * emits (notably `&#x2F;` for `/`) and the named entities produced by our backend sanitizer.
+ */
+function decodeEntitiesOnce(input: string): string {
+	return input.replace(
+		/&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z][a-zA-Z0-9]{1,31});/g,
+		(match: string, body: string) => {
+			if (body.startsWith('#')) {
+				const isHex = body[1] === 'x' || body[1] === 'X';
+				const codePoint = Number.parseInt(body.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+				if (
+					!Number.isFinite(codePoint) ||
+					codePoint < 0 ||
+					codePoint > 0x10ffff ||
+					(codePoint >= 0xd800 && codePoint <= 0xdfff)
+				) {
+					return match;
+				}
+				try {
+					return String.fromCodePoint(codePoint);
+				} catch {
+					return match;
+				}
+			}
+			return NAMED_ENTITIES[body.toLowerCase()] ?? match;
+		}
+	);
+}
 
 /**
  * Sanitizes a search highlight snippet so ONLY bare `<mark>...</mark>` survives.
@@ -17,13 +58,15 @@ export function sanitizeSearchSnippet(raw: string | null | undefined): string {
 			ALLOWED_ATTR: []
 		});
 	}
-	// SSR / Node fallback: preserve bare <mark> markers, strip all other tags/scripts, escape text
+	// SSR / Node fallback: preserve bare <mark> markers, strip all other tags/scripts,
+	// decode entities once, then escape text so visible output matches the browser path.
 	const marked = raw.replace(/<mark>/gi, OPEN_TOKEN).replace(/<\/mark>/gi, CLOSE_TOKEN);
 	const stripped = marked
 		.replace(/<script[\s\S]*?<\/script>/gi, '')
 		.replace(/<style[\s\S]*?<\/style>/gi, '')
 		.replace(/<[^>]*>/g, '');
-	return escapeHtml(stripped).split(OPEN_TOKEN).join('<mark>').split(CLOSE_TOKEN).join('</mark>');
+	const decoded = decodeEntitiesOnce(stripped);
+	return escapeHtml(decoded).split(OPEN_TOKEN).join('<mark>').split(CLOSE_TOKEN).join('</mark>');
 }
 
 function decodeEntities(input: string): string {
@@ -32,13 +75,7 @@ function decodeEntities(input: string): string {
 		ta.innerHTML = input;
 		return ta.value;
 	}
-	return input
-		.replace(/&lt;/g, '<')
-		.replace(/&gt;/g, '>')
-		.replace(/&quot;/g, '"')
-		.replace(/&#39;|&#x27;/g, "'")
-		.replace(/&nbsp;/g, '\u00a0')
-		.replace(/&amp;/g, '&');
+	return decodeEntitiesOnce(input);
 }
 
 /**
@@ -68,19 +105,27 @@ export function renderSearchSnippet(raw: string | null | undefined): string {
 	return out.join('');
 }
 
-/**
- * Defense-in-depth cleanup for search-result titles. Strips Markdown heading/quote
- * markers, emphasis markers (`**`, `__`, `*`, `_`), and inline-code backticks so raw
- * vault syntax never leaks into the UI, then collapses whitespace.
- *
- * Returns plain text. Callers must render it through Svelte text interpolation
- * (never `{@html}`) so HTML stays escaped.
- */
-export function cleanSearchTitle(raw: string | null | undefined): string {
-	if (!raw) return '';
+const DUPLICATE_EP_PREFIX_RE =
+	/^(?:Podcast\s+EP\d{2}|EP\d{2}\s*[-–—]?\s*Podcast\s+EP\d{2})\s*[:–—-]*\s*/i;
 
+/**
+ * Strips only unmistakable redundant episode labels (`Podcast EP08:`,
+ * `EP08 — Podcast EP08:`) so no search row ever shows duplicate episode prefixes,
+ * even if a caller has no kind context.
+ */
+function stripDuplicateEpisodePrefix(input: string): string {
+	let text = input;
+	while (DUPLICATE_EP_PREFIX_RE.test(text)) {
+		const next = text.replace(DUPLICATE_EP_PREFIX_RE, '').trim();
+		if (next === text) break;
+		text = next;
+	}
+	return text || input;
+}
+
+function cleanMarkdownSearchTitle(raw: string): string {
 	// Strip leading heading / blockquote markers line by line, then join.
-	let text = String(raw)
+	let text = raw
 		.split(/\r?\n/)
 		.map((line) => line.replace(/^\s{0,3}(?:(?:#{1,6}\s*)|(?:>\s?))+/g, ''))
 		.join(' ');
@@ -105,6 +150,34 @@ export function cleanSearchTitle(raw: string | null | undefined): string {
 	text = text.replace(/\*+/g, '').replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '');
 
 	return text.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Defense-in-depth cleanup for search-result titles. Strips Markdown heading/quote
+ * markers, emphasis markers (`**`, `__`, `*`, `_`), and inline-code backticks so raw
+ * vault syntax never leaks into the UI, then collapses whitespace.
+ *
+ * Unmistakable redundant `Podcast EPxx:` / duplicate `EPxx — Podcast EPxx:` prefixes
+ * are always removed; podcast and transcript results additionally reuse
+ * `cleanPodcastTitle` for full title normalization. Speaker suffixes such as `(ALEX)`
+ * are kept.
+ *
+ * Returns plain text. Callers must render it through Svelte text interpolation
+ * (never `{@html}` directly) or `renderInlineMathText` so HTML stays escaped.
+ */
+export function cleanSearchTitle(
+	raw: string | null | undefined,
+	kind?: string | null,
+	slug?: string | null
+): string {
+	if (!raw) return '';
+	const cleaned = cleanMarkdownSearchTitle(String(raw));
+	if (!cleaned) return '';
+	const normalizedKind = kind?.toLowerCase();
+	if (normalizedKind === 'podcast' || normalizedKind === 'transcript') {
+		return cleanPodcastTitle(slug || cleaned, cleaned).title || cleaned;
+	}
+	return stripDuplicateEpisodePrefix(cleaned);
 }
 
 export interface TranscriptSnippetParts {

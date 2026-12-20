@@ -216,7 +216,7 @@
 							<div class="min-w-0 flex-1">
 								<div class="flex items-center justify-between gap-3">
 									<span class="font-editorial truncate text-base font-medium text-[var(--fg)]">
-										{cleanSearchTitle(r.title) || r.slug}
+										{cleanSearchTitle(r.title, r.kind, r.slug) || r.slug}
 									</span>
 									<span class="font-data shrink-0 text-[10px] text-[var(--fg-secondary)]">
 										{r.transcriptMatches && r.transcriptMatches > 1

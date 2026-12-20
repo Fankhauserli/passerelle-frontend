@@ -818,11 +818,11 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 						}
 					],
 					gamification: {
-						total_xp: 520,
-						level: 3,
-						level_title: 'Kandidat',
-						current_level_xp: 400,
-						next_level_xp: 800,
+						total_xp: 125,
+						level: 1,
+						level_title: 'Lehrling',
+						current_level_xp: 0,
+						next_level_xp: 200,
 						current_streak: 4,
 						longest_streak: 9,
 						today_xp: 120,
@@ -920,16 +920,16 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 			return route.fulfill({
 				json: {
 					event_type: 'sketch',
-					xp_awarded: 15,
+					xp_awarded: 10,
 					gamification: {
-						total_xp: 535,
-						level: 3,
-						level_title: 'Kandidat',
-						current_level_xp: 400,
-						next_level_xp: 800,
+						total_xp: 135,
+						level: 1,
+						level_title: 'Lehrling',
+						current_level_xp: 0,
+						next_level_xp: 200,
 						current_streak: 4,
 						longest_streak: 9,
-						today_xp: 135,
+						today_xp: 130,
 						daily_xp_goal: 200,
 						heatmap: [],
 						achievements: []
@@ -1114,7 +1114,7 @@ test('Der Faden: top bar & Werkstatt menu, dashboard journey/Etappen/Ziel, Katal
 	await expect(page.getByRole('navigation', { name: 'Mobile Navigation' })).toHaveCount(0);
 
 	// HUD from gamification store, search, theme toggle, avatar
-	await expect(page.getByRole('meter', { name: /Stufe 3 · 520 von 800 XP/ })).toBeVisible();
+	await expect(page.getByRole('meter', { name: /Stufe 1 · 125 von 200 XP/ })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Suche öffnen' })).toBeVisible();
 	const themeToggle = page.getByRole('button', { name: 'Zum dunklen Modus wechseln' });
 	await expect(themeToggle).toBeVisible();
@@ -1124,8 +1124,8 @@ test('Der Faden: top bar & Werkstatt menu, dashboard journey/Etappen/Ziel, Katal
 	);
 	if (mode === 'desktop') {
 		const hudLevel = header.locator('.hud-level');
-		await expect(hudLevel).toContainText('STUFE 3');
-		await expect(hudLevel).toContainText('Kandidat');
+		await expect(hudLevel).toContainText('STUFE 1');
+		await expect(hudLevel).toContainText('Lehrling');
 		await expect(hudLevel).toContainText('+ 4 Tage Serie');
 	}
 
@@ -1366,7 +1366,7 @@ test('Der Faden: top bar & Werkstatt menu, dashboard journey/Etappen/Ziel, Katal
 	await expect(
 		uebenStage.getByRole('heading', {
 			level: 2,
-			name: 'Kurvendiskussion & Tangenten',
+			name: 'Ableitungen',
 			exact: true
 		})
 	).toBeVisible();
@@ -1501,9 +1501,9 @@ test('Kapitel: narrative stages, embedded ChapterDrill, rail anchors, figure lig
 	await page.keyboard.press('Escape');
 	await expect(lightbox).toHaveCount(0);
 
-	// Contextual family for this chapter: Kurvendiskussion → 'Kurvendiskussion & Tangenten'
+	// Contextual family for this chapter: Differentialrechnung → 'Ableitungen'
 	await expect(
-		page.getByRole('heading', { level: 2, name: 'Kurvendiskussion & Tangenten', exact: true })
+		page.getByRole('heading', { level: 2, name: 'Ableitungen', exact: true })
 	).toBeVisible();
 	const article = page.locator('article[aria-labelledby="drill-question-title"]');
 	await expect(article).toBeVisible();

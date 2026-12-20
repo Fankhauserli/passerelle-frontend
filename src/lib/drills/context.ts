@@ -80,13 +80,13 @@ export const DRILL_CONTEXT_RULES: Record<string, readonly ContextRule[]> = {
 				/funktion|funktionsklasse|definitionsbereich|wertebereich|umkehrfunktion|verkettung|exponentialfunktion|logarithmusfunktion/
 		},
 		{
-			family: 'kurve',
-			pattern: /kurvendiskussion|kurve|extrem|wendepunkt|tangent|monoton|normale|graph/
-		},
-		{
 			family: 'ableitung',
 			pattern:
 				/differential|ableitung|steigung|kettenregel|produktregel|quotientenregel|aenderungsrate/
+		},
+		{
+			family: 'kurve',
+			pattern: /kurvendiskussion|kurve|extrem|wendepunkt|tangent|monoton|normale|graph/
 		}
 	],
 	physik: [

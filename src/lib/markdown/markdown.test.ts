@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tokenizeMath } from './math-tokenizer';
 import { extractCallouts, resolveWikilinkHref, transformObsidianInline } from './obsidian';
-import { renderAcademicMarkdown, renderInlineMathText } from './renderer';
+import { MARKDOWN_URI_SAFE_ATTRS, renderAcademicMarkdown, renderInlineMathText } from './renderer';
 import { sanitizeSearchSnippet } from './snippet';
 
 describe('Pre-Markdown Math Tokenizer', () => {
@@ -170,6 +170,48 @@ describe('Full Academic Markdown Renderer', () => {
 		expect(safe).not.toContain('<img');
 		expect(safe).toContain('&lt;img');
 		expect(safe).toContain('katex');
+	});
+
+	it('renders GFM task lists as accessible disabled checkboxes with type, checked and classes', () => {
+		const src =
+			'- [ ] Offene Aufgabe mit **fett**\n- [x] Erledigte Aufgabe mit [[01_Zellbiologie_und_Biomembranen|Zelle]]\n';
+		const res = renderAcademicMarkdown(src);
+		expect(res.html).toContain('<ul class="contains-task-list">');
+		expect(res.html).toContain(
+			'<li class="task-list-item"><input type="checkbox" disabled aria-label="Offene Aufgabe mit fett"> Offene Aufgabe mit <strong>fett</strong></li>'
+		);
+		expect(res.html).toContain(
+			'<li class="task-list-item"><input type="checkbox" disabled checked aria-label="Erledigte Aufgabe mit Zelle">'
+		);
+		expect(res.html).not.toContain('[ ]');
+		expect(res.html).not.toContain('[x]');
+	});
+
+	it('renders loose task-list items with the checkbox inside the first paragraph', () => {
+		const res = renderAcademicMarkdown(
+			'- [ ] Erstes Item.\n\n- [x] Zweites Item.\n\n  Zweiter Absatz.\n'
+		);
+		expect(res.html).toContain(
+			'<li class="task-list-item"><p><input type="checkbox" disabled aria-label="Erstes Item."> Erstes Item.</p>'
+		);
+		expect(res.html).toMatch(
+			/<li class="task-list-item"><p><input type="checkbox" disabled checked aria-label="Zweites Item\.[^"]*">/
+		);
+	});
+
+	it('escapes task-item aria-labels so item text cannot break out of the attribute', () => {
+		const res = renderAcademicMarkdown('- [ ] " onmouseover="alert(1) & <b>fett</b>');
+		const input = res.html.match(/<input[^>]*>/)?.[0] ?? '';
+		expect(input).toContain('type="checkbox"');
+		expect(input).toContain('disabled');
+		expect(input).toContain('aria-label="&quot; onmouseover=&quot;alert(1) &amp; fett"');
+		expect(input).not.toContain('onmouseover="alert(1)"');
+	});
+
+	it('declares task-list input attributes as URI-safe for the DOMPurify allowlist', () => {
+		expect(MARKDOWN_URI_SAFE_ATTRS).toEqual(
+			expect.arrayContaining(['type', 'checked', 'disabled', 'aria-label'])
+		);
 	});
 
 	it('sanitizes search highlight snippets allowing only bare <mark> tags', () => {

@@ -207,7 +207,10 @@
 	color: var(--fg);
 	margin: 0 0 16px;
 	max-width: 22ch;
-	overflow-wrap: anywhere;
+	overflow-wrap: normal;
+	word-break: normal;
+	-webkit-hyphens: auto;
+	hyphens: auto;
 	text-wrap: balance;
 }
 
@@ -1830,6 +1833,11 @@
 	margin-top: 0.25rem;
 	accent-color: var(--accent);
 	flex-shrink: 0;
+}
+
+.faden-chapter .faden-prose .task-list-item input[type='checkbox']:disabled {
+	cursor: default;
+	opacity: 1;
 }
 
 .faden-chapter .faden-prose-compact {

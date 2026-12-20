@@ -415,7 +415,7 @@
 </script>
 
 {#snippet resultRow(r: DisplayResult)}
-	{@const title = cleanSearchTitle(r.title) || r.slug}
+	{@const title = cleanSearchTitle(r.title, r.kind, r.slug) || r.slug}
 	{@const subject = subjectName(r.subject_slug)}
 	{@const matches = r.transcriptMatches ?? 0}
 	<li class="result-item">
