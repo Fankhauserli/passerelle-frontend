@@ -3,8 +3,14 @@
 	import { AlertCircle, ArrowRight, Calculator, Clock, Mic, RefreshCw } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
 	import { formatDateCh } from '$lib/domain/countdown';
-	import { formatCleanTitle } from '$lib/domain/format';
 	import { formatGrade } from '$lib/domain/grades';
+	import {
+		formatProbetestTitle,
+		isProbetestPassed,
+		probetestLatestGrade,
+		selectNextProbetest,
+		sortProbetests
+	} from '$lib/domain/probetests';
 	import { DEFAULT_EXAM_DATES, PRUEFUNGSBEREICHE } from '$lib/domain/subjects';
 	import type { ProbetestSummary } from '$lib/types';
 
@@ -12,33 +18,17 @@
 	let loading = $state(true);
 	let errorMsg = $state<string | null>(null);
 
-	function latestGradeFor(exam: ProbetestSummary): number | null {
-		const attempt = exam.latest_attempt;
-		const attemptGrade = attempt?.final_grade ?? attempt?.written_grade ?? null;
-		if (attemptGrade !== null) return attemptGrade;
-		// Defensive fallback for older API payloads that omit latest_attempt.
-		if ((exam.attempt_count ?? 0) > 0 && exam.best_grade != null) return exam.best_grade;
-		return null;
-	}
-
 	function examOrder(exam: ProbetestSummary, idx: number): string {
 		return String(exam.sort_order ?? idx + 1).padStart(2, '0');
 	}
 
-	const totalAttempts = $derived(exams.reduce((sum, exam) => sum + (exam.attempt_count ?? 0), 0));
-	const passedExams = $derived(
-		exams.filter((exam) => {
-			const grade = latestGradeFor(exam);
-			return grade !== null && grade >= 4;
-		}).length
+	const sortedExams = $derived(sortProbetests(exams));
+	const totalAttempts = $derived(
+		sortedExams.reduce((sum, exam) => sum + (exam.attempt_count ?? 0), 0)
 	);
-	const nextExam = $derived(
-		exams.find((exam) => {
-			const grade = latestGradeFor(exam);
-			return grade === null || grade < 4;
-		}) ?? null
-	);
-	const remainingToPass = $derived(Math.max(0, exams.length - passedExams));
+	const passedExams = $derived(sortedExams.filter(isProbetestPassed).length);
+	const nextExam = $derived(selectNextProbetest(sortedExams));
+	const remainingToPass = $derived(Math.max(0, sortedExams.length - passedExams));
 
 	async function load() {
 		loading = true;
@@ -70,8 +60,8 @@
 			</p>
 
 			{#if !loading && !errorMsg && nextExam}
-				{@const nextTitle = formatCleanTitle(nextExam.title, nextExam.slug)}
-				{@const nextOrder = examOrder(nextExam, exams.indexOf(nextExam))}
+				{@const nextTitle = formatProbetestTitle(nextExam)}
+				{@const nextOrder = examOrder(nextExam, sortedExams.indexOf(nextExam))}
 				{@const nextAttempts = nextExam.attempt_count ?? 0}
 				<div class="pt-next">
 					<p class="pt-label">Nächster Schritt · Stein {nextOrder}</p>
@@ -99,7 +89,7 @@
 						<a class="pt-ghost-link" href="#steinen">Alle Steine ansehen</a>
 					</div>
 				</div>
-			{:else if !loading && !errorMsg && exams.length > 0}
+			{:else if !loading && !errorMsg && sortedExams.length > 0}
 				<div class="pt-next">
 					<p class="pt-label">Ziel erreicht</p>
 					<h2 class="pt-next-title">Alle Prüfungssteine bestanden.</h2>
@@ -107,10 +97,10 @@
 				</div>
 			{/if}
 
-			{#if !loading && !errorMsg && exams.length > 0}
+			{#if !loading && !errorMsg && sortedExams.length > 0}
 				<div class="pt-progress-block">
 					<div class="pt-progress-head">
-						<p class="pt-progress-num">{passedExams}<small> / {exams.length}</small></p>
+						<p class="pt-progress-num">{passedExams}<small> / {sortedExams.length}</small></p>
 						<p class="pt-progress-lab">Steine bestanden</p>
 					</div>
 					<div
@@ -118,15 +108,15 @@
 						role="progressbar"
 						aria-label="Bestandene Prüfungssteine"
 						aria-valuemin={0}
-						aria-valuemax={exams.length}
+						aria-valuemax={sortedExams.length}
 						aria-valuenow={passedExams}
 					>
 						<span
-							style={`transform: scaleX(${(exams.length ? passedExams / exams.length : 0).toFixed(4)})`}
+							style={`transform: scaleX(${(sortedExams.length ? passedExams / sortedExams.length : 0).toFixed(4)})`}
 						></span>
 					</div>
 					<p class="pt-stats-line">
-						<b>{exams.length}</b> Prüfungsbereiche · <b>{totalAttempts}</b> Versuche ·
+						<b>{sortedExams.length}</b> Prüfungsbereiche · <b>{totalAttempts}</b> Versuche ·
 						<b>{passedExams}</b> bestanden
 						{#if remainingToPass > 0}
 							· noch {remainingToPass}
@@ -158,7 +148,9 @@
 			<div class="pt-foot">
 				<p>
 					<Calculator size={13} strokeWidth={1.8} aria-hidden="true" />
-					<span>Bestehensnorm: Schnitt ≥ 4.0, höchstens 2 Noten unter 4.0</span>
+					<span>
+						Bestehensnorm: Schnitt ≥ 4.0, höchstens 2 Noten unter 4.0, keine Note unter 2.0
+					</span>
 				</p>
 			</div>
 		</section>
@@ -168,7 +160,7 @@
 				<div class="pt-main-head-row">
 					<span class="df-mono pt-main-kicker">Der Faden · Prüfungssteine</span>
 					<span class="df-mono pt-main-meta">
-						{exams.length > 0 ? exams.length : 5} Prüfungssteine · ein Ziel
+						{sortedExams.length > 0 ? sortedExams.length : 5} Prüfungssteine · ein Ziel
 					</span>
 				</div>
 				<h2 id="pt-list-heading" class="pt-main-title">Fünf Steine, <em>ein</em> Ziel.</h2>
@@ -195,18 +187,18 @@
 						</button>
 					</div>
 				</div>
-			{:else if exams.length === 0}
+			{:else if sortedExams.length === 0}
 				<p class="pt-empty">Noch keine Probetests verfügbar.</p>
 			{:else}
 				<ul class="pt-list" aria-label="Probetests">
-					{#each exams as exam, idx (exam.slug)}
-						{@const title = formatCleanTitle(exam.title, exam.slug)}
+					{#each sortedExams as exam, idx (exam.slug)}
+						{@const title = formatProbetestTitle(exam)}
 						{@const area = PRUEFUNGSBEREICHE.find((item) => item.key === exam.pruefungsbereich)}
 						{@const sortOrder = examOrder(exam, idx)}
 						{@const attemptCount = exam.attempt_count ?? 0}
 						{@const bestGrade = exam.best_grade ?? null}
-						{@const latestGrade = latestGradeFor(exam)}
-						{@const passed = latestGrade !== null && latestGrade >= 4}
+						{@const latestGrade = probetestLatestGrade(exam)}
+						{@const passed = isProbetestPassed(exam)}
 						{@const isNext = nextExam?.slug === exam.slug}
 						{@const attemptDate =
 							exam.latest_attempt?.completed_at ?? exam.latest_attempt?.started_at ?? null}

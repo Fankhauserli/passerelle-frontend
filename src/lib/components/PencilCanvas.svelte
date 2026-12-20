@@ -2,7 +2,8 @@
 	import { Download, Eraser, Highlighter, PenTool, Redo2, Trash2, Undo2 } from '@lucide/svelte';
 	import type { PaperStyle, SketchScope, SketchStroke } from '$lib/types';
 	import { api } from '$lib/api/endpoints';
-	import { getOfflineSketch, saveOfflineSketch } from '$lib/api/offline';
+	import { getOfflineOwner, getOfflineSketch, saveOfflineSketch } from '$lib/api/offline';
+	import { sessionStore } from '$lib/auth/session.svelte';
 	import { themeStore } from '$lib/stores/theme.svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
@@ -165,6 +166,13 @@
 		return () => ro.disconnect();
 	});
 
+	function canUseOfflineCache(): boolean {
+		const owner = getOfflineOwner();
+		if (!owner) return false;
+		const userId = sessionStore.user?.id;
+		return !userId || userId === owner;
+	}
+
 	async function loadSketch(sc: SketchScope, key: string) {
 		if (!key) return;
 		reportedSketchXp = false;
@@ -180,7 +188,7 @@
 		} catch {
 			// Fall back to offline cache
 		}
-		const cached = await getOfflineSketch(sc, key);
+		const cached = canUseOfflineCache() ? await getOfflineSketch(sc, key) : null;
 		if (cached && Array.isArray(cached.strokes)) {
 			strokes = cached.strokes;
 			paperStyle = cached.paper_style || paperStyle;
@@ -194,6 +202,8 @@
 	}
 
 	$effect(() => {
+		// Wait for the auth refresh to reconcile/clear the offline cache owner first.
+		if (sessionStore.loading) return;
 		void loadSketch(scope, itemKey);
 	});
 
@@ -210,7 +220,9 @@
 			paper_style: paperStyle,
 			strokes: strokes.slice(0, 600)
 		};
-		await saveOfflineSketch(scope, itemKey, payload);
+		if (canUseOfflineCache()) {
+			await saveOfflineSketch(scope, itemKey, payload);
+		}
 		try {
 			await api.saveSketch(scope, itemKey, payload);
 			savingState = 'saved';
@@ -303,7 +315,9 @@
 		if (strokes.length === 0) return;
 		strokes = [];
 		redoStack = [];
-		await saveOfflineSketch(scope, itemKey, { paper_style: paperStyle, strokes: [] });
+		if (canUseOfflineCache()) {
+			await saveOfflineSketch(scope, itemKey, { paper_style: paperStyle, strokes: [] });
+		}
 		try {
 			await api.deleteSketch(scope, itemKey);
 			savingState = 'saved';

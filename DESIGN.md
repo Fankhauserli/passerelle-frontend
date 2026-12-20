@@ -57,7 +57,7 @@ Implemented in `src/lib/domain/gamification.ts` and mirrored by the backend (`st
 |     3 | Kandidat         |   600 |            1 400 |
 |     4 | Maturand         | 1 400 |            2 800 |
 |     5 | Passerelle-Profi | 2 800 |            5 000 |
-|     6 | ETH-Bereit       | 5 000 |            8 000 |
+|     6 | ETH-Bereit       | 5 000 |            7 000 |
 
 Example: `125 XP` → **Stufe 1 · Lehrling**, next threshold `200 XP` (live state); `600 XP` → **Stufe 3 · Kandidat**, next threshold `1 400 XP`.
 

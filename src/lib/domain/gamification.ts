@@ -23,7 +23,7 @@ export const SWISS_LEVELS: LevelInfo[] = [
 	{ level: 3, title: 'Kandidat', minXp: 600, nextXp: 1400 },
 	{ level: 4, title: 'Maturand', minXp: 1400, nextXp: 2800 },
 	{ level: 5, title: 'Passerelle-Profi', minXp: 2800, nextXp: 5000 },
-	{ level: 6, title: 'ETH-Bereit', minXp: 5000, nextXp: 8000 }
+	{ level: 6, title: 'ETH-Bereit', minXp: 5000, nextXp: 7000 }
 ];
 
 // Matches passerelle-backend/src/study/gamification.rs::xp_for_event exactly
@@ -233,7 +233,7 @@ export function buildLocalGuidedFallback(
 					? 'Gezielte Wiederholung & Prüfungsaufgaben'
 					: 'Lernmodul durcharbeiten + zentrale Formeln/Begriffe sichern',
 			duration_min: 25,
-			xp_reward: 60,
+			xp_reward: 45,
 			href: dash?.continue_reading
 				? `/kapitel/${encodeURIComponent(dash.continue_reading.slug)}`
 				: '/kapitel/01_Zellbiologie_und_Biomembranen',

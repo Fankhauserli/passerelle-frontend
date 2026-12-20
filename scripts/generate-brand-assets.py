@@ -10,7 +10,8 @@ Outputs:
   android/app/src/main/res/mipmap-*/ic_launcher*.png (legacy + adaptive foreground)
   android/app/src/main/res/drawable*/splash.png (light) and
   android/app/src/main/res/drawable*-night*/splash.png (dark)
-  ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+  ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png (light),
+  AppIcon-512@2x-dark.png (dark) and AppIcon-512@2x-tinted.png (tinted)
   ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732*.png (light + dark)
   ios/App/App/Assets.xcassets/Splash.imageset/Contents.json
 
@@ -53,6 +54,18 @@ DARK_THEME = {
     "bar1": DARK_FG,
     "bar2": DARK_FG,
     "bar3": PALE_SAGE,
+}
+
+# iOS 18 tinted appearance: grayscale luminance map (system applies the user's
+# tint colour). Values follow the dark palette's luminance and stay opaque.
+TINTED_THEME = {
+    "background": (0x0A, 0x0A, 0x0A, 0xFF),
+    "tile": (0x19, 0x19, 0x19, 0xFF),
+    "hairline": (0xF0, 0xF0, 0xF0, 0xFF),
+    "accent": (0xBF, 0xBF, 0xBF, 0xFF),
+    "bar1": (0xFF, 0xFF, 0xFF, 0xFF),
+    "bar2": (0xEC, 0xEC, 0xEC, 0xFF),
+    "bar3": (0xC9, 0xC9, 0xC9, 0xFF),
 }
 
 
@@ -292,11 +305,17 @@ def main() -> None:
                 os.path.join(android_res, night_folder, "splash.png"), w, h, DARK_THEME
             )
 
-    # iOS app icon (1024x1024, opaque).
+    # iOS app icons (1024x1024, opaque): light, dark and iOS 18 tinted appearances.
     assets = os.path.join(ROOT, "ios", "App", "App", "Assets.xcassets")
-    ios_icon = os.path.join(assets, "AppIcon.appiconset", "AppIcon-512@2x.png")
-    if os.path.isdir(os.path.dirname(ios_icon)):
-        write_square_icon(ios_icon, 1024, LIGHT_THEME)
+    ios_icon_dir = os.path.join(assets, "AppIcon.appiconset")
+    if os.path.isdir(ios_icon_dir):
+        write_square_icon(os.path.join(ios_icon_dir, "AppIcon-512@2x.png"), 1024, LIGHT_THEME)
+        write_square_icon(
+            os.path.join(ios_icon_dir, "AppIcon-512@2x-dark.png"), 1024, DARK_THEME
+        )
+        write_square_icon(
+            os.path.join(ios_icon_dir, "AppIcon-512@2x-tinted.png"), 1024, TINTED_THEME
+        )
 
     # iOS splash imageset: light + dark appearance variants (universal 1x/2x/3x).
     ios_splash_dir = os.path.join(assets, "Splash.imageset")

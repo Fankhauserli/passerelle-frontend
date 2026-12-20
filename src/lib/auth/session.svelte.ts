@@ -1,6 +1,10 @@
 import { api } from '$lib/api/endpoints';
 import { ApiError } from '$lib/api/client';
-import { clearOfflineCache } from '$lib/api/offline';
+import {
+	claimOfflineCacheForUser,
+	clearOfflineCacheForUser,
+	clearOfflineCacheIfOwned
+} from '$lib/api/offline';
 import {
 	clearNativeTokens,
 	registerNativeAuthListener,
@@ -31,11 +35,13 @@ class SessionStore {
 		this.error = null;
 		try {
 			const profile = await api.me();
+			await claimOfflineCacheForUser(profile.id);
 			this.user = profile;
 			return profile;
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				this.user = null;
+				await clearOfflineCacheForUser();
 				return null;
 			}
 			this.error = err instanceof Error ? err.message : 'Verbindungsfehler';
@@ -46,6 +52,8 @@ class SessionStore {
 	}
 
 	async login(returnTo = '/'): Promise<void> {
+		// Drop cached offline content belonging to a previous owner before a new login.
+		await clearOfflineCacheIfOwned();
 		if (isNativePlatform()) {
 			await startNativeOidcLogin();
 			return;
@@ -62,7 +70,7 @@ class SessionStore {
 	}
 
 	async logout(): Promise<void> {
-		await clearOfflineCache();
+		await clearOfflineCacheForUser();
 		if (isNativePlatform()) {
 			await clearNativeTokens();
 			this.user = null;

@@ -201,15 +201,12 @@ jobs:
       - name: Sync Capacitor Android
         run: bunx cap sync android
 
-      # Optional production signing: provide PASSERELLE_KEYSTORE_BASE64,
-      # PASSERELLE_KEYSTORE_PASSWORD, PASSERELLE_KEY_ALIAS and
-      # PASSERELLE_KEY_PASSWORD as repository secrets to build a signed release
-      # APK (android/app/build.gradle reads the PASSERELLE_* env vars). When
-      # these are absent (e.g. forks/PRs), fall back to the debug APK so CI
-      # still produces an installable artifact without failing.
-      - name: Prepare Android release signing (optional)
-        id: signing
-        if: github.event_name != 'pull_request'
+      # Mandatory production signing: the android job only runs for non-PR
+      # events. All four PASSERELLE_KEYSTORE_* repository secrets are required
+      # to build a signed release APK (android/app/build.gradle reads the
+      # PASSERELLE_* env vars). Fail closed with a clear error rather than
+      # uploading a debug/unsigned APK while release notes claim a signed build.
+      - name: Validate Android release signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.PASSERELLE_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.PASSERELLE_KEYSTORE_PASSWORD }}
@@ -218,18 +215,22 @@ jobs:
           KEYSTORE_PATH: ${{ runner.temp }}/passerelle-release.keystore
         run: |
           set -euo pipefail
-          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ] && [ -n "${KEY_PASSWORD}" ]; then
-            printf '%s' "${KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 -d > "${KEYSTORE_PATH}"
-            chmod 600 "${KEYSTORE_PATH}"
-            echo "signed=true" >> "${GITHUB_OUTPUT}"
-            echo "Android release signing secrets present; building signed release APK."
-          else
-            echo "signed=false" >> "${GITHUB_OUTPUT}"
-            echo "::notice::Android release signing secrets not configured; building debug APK fallback."
+          missing=()
+          [ -n "${KEYSTORE_BASE64}" ] || missing+=("PASSERELLE_KEYSTORE_BASE64")
+          [ -n "${KEYSTORE_PASSWORD}" ] || missing+=("PASSERELLE_KEYSTORE_PASSWORD")
+          [ -n "${KEY_ALIAS}" ] || missing+=("PASSERELLE_KEY_ALIAS")
+          [ -n "${KEY_PASSWORD}" ] || missing+=("PASSERELLE_KEY_PASSWORD")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing Android release signing secret(s): ${missing[*]}. Configure all PASSERELLE_KEYSTORE_* repository secrets before pushing to main or creating a release; debug/unsigned APKs are not published."
+            exit 1
           fi
+          printf '%s' "${KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 -d > "${KEYSTORE_PATH}"
+          test -s "${KEYSTORE_PATH}"
+          chmod 600 "${KEYSTORE_PATH}"
+          keytool -list -keystore "${KEYSTORE_PATH}" -storepass "${KEYSTORE_PASSWORD}" -alias "${KEY_ALIAS}" >/dev/null
+          echo "Android release signing secrets validated; building signed release APK."
 
       - name: Assemble Android release APK (signed)
-        if: steps.signing.outputs.signed == 'true'
         working-directory: android
         env:
           PASSERELLE_KEYSTORE_PATH: ${{ runner.temp }}/passerelle-release.keystore
@@ -239,27 +240,54 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: ./gradlew assembleRelease -PpasserelleVersionName="${VERSION}"
 
-      - name: Assemble Android debug APK (fallback)
-        if: steps.signing.outputs.signed != 'true'
+      - name: Verify signed release APK
         working-directory: android
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
-        run: ./gradlew assembleDebug -PpasserelleVersionName="${VERSION}"
+          EXPECTED_PACKAGE: ch.voyagera.passerelle
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "${APK}"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "${SDK_ROOT}" ] || [ ! -d "${SDK_ROOT}/build-tools" ]; then
+            SDK_ROOT="/usr/local/lib/android/sdk"
+          fi
+          if [ ! -d "${SDK_ROOT}/build-tools" ]; then
+            echo "::error::Android SDK build-tools directory not found (ANDROID_HOME=${ANDROID_HOME:-}, ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-})"
+            exit 1
+          fi
+          BUILD_TOOLS="$(find "${SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -n "${BUILD_TOOLS}"
+          test -x "${BUILD_TOOLS}/apksigner"
+          test -x "${BUILD_TOOLS}/aapt2"
+          CERTS="$("${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "${APK}")"
+          printf '%s\n' "${CERTS}"
+          if grep -qi 'CN=Android Debug' <<< "${CERTS}"; then
+            echo "::error::Release APK is signed with the Android debug key"
+            exit 1
+          fi
+          BADGING="$("${BUILD_TOOLS}/aapt2" dump badging "${APK}")"
+          PACKAGE_LINE="$(grep -m 1 '^package: ' <<< "${BADGING}")"
+          case "${PACKAGE_LINE}" in
+            *"name='${EXPECTED_PACKAGE}'"*) ;;
+            *) echo "::error::Unexpected APK package: ${PACKAGE_LINE}"; exit 1 ;;
+          esac
+          case "${PACKAGE_LINE}" in
+            *"versionName='${VERSION}'"*) ;;
+            *) echo "::error::APK versionName does not match ${VERSION}: ${PACKAGE_LINE}"; exit 1 ;;
+          esac
+          if grep -q '^application-debuggable' <<< "${BADGING}"; then
+            echo "::error::Release APK is marked debuggable"
+            exit 1
+          fi
+          echo "Verified signed release APK: package ${EXPECTED_PACKAGE}, versionName ${VERSION}."
 
       - name: Upload release APK artifact
-        if: steps.signing.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: passerelle-${{ needs.prepare.outputs.version }}-release.apk
           path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-
-      - name: Upload debug APK artifact (fallback)
-        if: steps.signing.outputs.signed != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: passerelle-${{ needs.prepare.outputs.version }}-debug.apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
   ios:

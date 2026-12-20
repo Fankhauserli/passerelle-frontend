@@ -13,7 +13,12 @@ describe('gamification domain helpers', () => {
 		expect(levelForXp(650)).toMatchObject({ level: 3, title: 'Kandidat' });
 		expect(levelForXp(1500)).toMatchObject({ level: 4, title: 'Maturand' });
 		expect(levelForXp(3000)).toMatchObject({ level: 5, title: 'Passerelle-Profi' });
-		expect(levelForXp(5200)).toMatchObject({ level: 6, title: 'ETH-Bereit' });
+		expect(levelForXp(5200)).toMatchObject({
+			level: 6,
+			title: 'ETH-Bereit',
+			minXp: 5000,
+			nextXp: 7000
+		});
 		expect(levelForXp(-50)).toMatchObject({ level: 1, title: 'Lehrling' });
 	});
 
@@ -33,6 +38,7 @@ describe('gamification domain helpers', () => {
 			onboarding_completed: true
 		});
 		expect(fallback.steps).toHaveLength(3);
+		expect(fallback.steps.find((step) => step.kind === 'chapter')?.xp_reward).toBe(45);
 		expect(fallback.gamification.daily_xp_goal).toBe(200);
 	});
 });
