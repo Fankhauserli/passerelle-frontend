@@ -14,6 +14,10 @@
 	} from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
 	import { PRUEFUNGSBEREICHE } from '$lib/domain/subjects';
+	import {
+		pickCurrentSubjectSlug,
+		subjectSlugForHref as journeySubjectSlugForHref
+	} from '$lib/domain/journey';
 	import { cleanChapterTitle, cleanPodcastTitle } from '$lib/domain/format';
 	import { daysUntil, formatDuration } from '$lib/domain/countdown';
 	import { formatGrade } from '$lib/domain/grades';
@@ -222,15 +226,7 @@
 	}
 
 	function subjectSlugForHref(href: string): string | null {
-		const chapterMatch = /^\/kapitel\/([^/?#]+)/.exec(href);
-		if (chapterMatch) {
-			const slug = decodeURIComponent(chapterMatch[1]);
-			const found = subjectList.find((s) => s.chapters?.some((c) => c.slug === slug));
-			return found?.slug ?? null;
-		}
-		const subjectMatch = /^\/faecher\/([^/?#]+)/.exec(href);
-		if (subjectMatch) return decodeURIComponent(subjectMatch[1]);
-		return null;
+		return journeySubjectSlugForHref(href, subjectList);
 	}
 
 	const etappen = $derived.by((): EtappeView[] => {
@@ -320,18 +316,14 @@
 
 	const currentEtappe = $derived.by((): EtappeView | null => {
 		if (etappen.length === 0) return null;
-		const guidedStep = gamificationStore.guided?.steps.find((s) => !s.completed);
-		const guidedSubject = guidedStep ? subjectSlugForHref(guidedStep.href) : null;
-		if (guidedSubject) {
-			const hit = etappen.find((e) => e.slug === guidedSubject);
-			if (hit && !hit.allDone) return hit;
-		}
-		const resumeSlug = data?.continue_reading?.subject_slug;
-		if (resumeSlug) {
-			const hit = etappen.find((e) => e.slug === resumeSlug);
-			if (hit && !hit.allDone) return hit;
-		}
-		return etappen.find((e) => e.inProgress > 0) ?? etappen.find((e) => !e.allDone) ?? etappen[0];
+		const guidedHrefs = (gamificationStore.guided?.steps ?? [])
+			.filter((s) => !s.completed)
+			.map((s) => s.href);
+		const slug = pickCurrentSubjectSlug(etappen, {
+			guidedHrefs,
+			continueReadingSlug: data?.continue_reading?.subject_slug ?? null
+		});
+		return etappen.find((e) => e.slug === slug) ?? etappen[0] ?? null;
 	});
 
 	const activeGuidedStep = $derived(
@@ -1237,6 +1229,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
+		min-height: 44px;
+		padding: 4px 0;
 		font-size: 11.5px;
 		color: var(--fg-secondary);
 		text-decoration: none;
@@ -1519,7 +1513,7 @@
 		font-family: var(--font-mono);
 		font-size: 8.5px;
 		letter-spacing: 0.06em;
-		color: #c7d8cf;
+		color: var(--on-deep-muted);
 		margin-bottom: 4px;
 	}
 
@@ -1539,32 +1533,32 @@
 		font-family: var(--font-mono);
 		font-size: 8.5px;
 		line-height: 1.8;
-		color: #b6c8be;
+		color: var(--on-deep-secondary);
 		text-align: right;
 		white-space: nowrap;
 	}
 
 	.ziel-meta b {
-		color: #c7d8cf;
+		color: var(--on-deep-muted);
 		font-weight: 500;
 	}
 
 	:global([data-theme='dark']) .ziel {
-		background-color: #173b36;
-		color: #f1ecdf;
+		background-color: var(--deep-surface);
+		color: var(--on-deep);
 	}
 
 	:global([data-theme='dark']) .ziel:hover {
-		background-color: #1d4842;
+		background-color: var(--deep-surface-hover);
 	}
 
 	:global([data-theme='dark']) .zk,
 	:global([data-theme='dark']) .ziel-meta b {
-		color: var(--accent-2);
+		color: var(--on-deep-muted);
 	}
 
 	:global([data-theme='dark']) .ziel-meta {
-		color: #b6c8be;
+		color: var(--on-deep-secondary);
 	}
 
 	/* Lower editorial bands */

@@ -77,13 +77,13 @@
 
 <style>
 	.lb-overlay {
-		--lb-bg: #0e2d2b;
-		--lb-fg: #f1f0e4;
-		--lb-muted: #b6c8be;
-		--lb-border: #2c443f;
-		--lb-btn: #173e3a;
-		--lb-btn-hover: #1f4d47;
-		--lb-plate: #f1f0e4;
+		--lb-bg: var(--topbar-bg);
+		--lb-fg: var(--on-deep);
+		--lb-muted: var(--on-deep-secondary);
+		--lb-border: var(--deep-border);
+		--lb-btn: var(--deep-control);
+		--lb-btn-hover: var(--deep-control-hover);
+		--lb-plate: var(--surface);
 		--lb-image-bg: #f7f5eb;
 		position: fixed;
 		inset: 0;
@@ -95,11 +95,9 @@
 	}
 
 	:global([data-theme='dark']) .lb-overlay {
-		--lb-bg: #06110f;
-		--lb-border: #173b36;
-		--lb-btn: #173b36;
-		--lb-btn-hover: #1f4d47;
-		--lb-plate: #101b18;
+		--lb-fg: var(--on-deep);
+		--lb-muted: var(--on-deep-secondary);
+		--lb-btn-hover: var(--deep-control-hover);
 	}
 
 	.lb-bar {

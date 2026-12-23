@@ -57,6 +57,10 @@
 		exam ? PRUEFUNGSBEREICHE.find((item) => item.key === exam?.pruefungsbereich) : undefined
 	);
 
+	const hasWrittenPoints = $derived(
+		Object.values(sectionScores).some((raw) => rawText(raw).trim() !== '')
+	);
+
 	const enteredPoints = $derived(
 		Object.values(sectionScores).reduce((sum, raw) => {
 			const n = Number(raw);
@@ -66,7 +70,7 @@
 
 	const calculatedWrittenGrade = $derived.by(() => {
 		if (exam?.written_max_points && exam.written_max_points > 0) {
-			return gradeFromPoints(enteredPoints, exam.written_max_points);
+			return hasWrittenPoints ? gradeFromPoints(enteredPoints, exam.written_max_points) : null;
 		}
 		const n = Number(manualWrittenGrade);
 		return Number.isFinite(n) && n >= 1 && n <= 6 ? n : null;
@@ -390,6 +394,12 @@
 								<span class="pt-grade-val">{formatGrade(calculatedFinalGrade)}</span>
 							</div>
 						</div>
+
+						{#if calculatedWrittenGrade === null}
+							<p class="pt-empty-small">
+								Noch keine Punkte eingetragen — die Note erscheint nach der Eingabe.
+							</p>
+						{/if}
 
 						{#if calculatedFinalGrade !== null}
 							<p class={`pt-verdict ${calculatedFinalGrade >= 4 ? 'is-pass' : 'is-fail'}`}>

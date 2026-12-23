@@ -117,12 +117,12 @@
 
 <style>
 	.df-player {
-		--pl-bg: #0e2d2b;
-		--pl-fg: #f1ecdf;
-		--pl-muted: #aec0b7;
-		--pl-soft: #9db5aa;
-		--pl-accent: #c7d8cf;
-		--pl-accent-fg: #0e2d2b;
+		--pl-bg: var(--deep-surface);
+		--pl-fg: var(--on-deep);
+		--pl-muted: var(--on-deep-secondary);
+		--pl-soft: var(--on-deep-secondary);
+		--pl-accent: var(--on-deep-muted);
+		--pl-accent-fg: var(--deep-button-fg);
 		--pl-track: rgba(241, 236, 223, 0.2);
 		--pl-hover: rgba(241, 236, 223, 0.1);
 		--pl-error: #d7e2dc;
@@ -146,16 +146,10 @@
 	}
 
 	:global([data-theme='dark']) .df-player {
-		--pl-bg: #173b36;
-		--pl-fg: #f1ecdf;
-		--pl-muted: #b6c8be;
-		--pl-soft: #9db5aa;
-		--pl-accent: #9fc9b8;
-		--pl-accent-fg: #0b1715;
 		--pl-track: rgba(241, 236, 223, 0.18);
 		--pl-hover: rgba(241, 236, 223, 0.1);
 		--pl-error: #d7e2dc;
-		--pl-focus: #f1ecdf;
+		--pl-focus: var(--on-deep);
 	}
 
 	.df-player-scrub {
@@ -313,12 +307,8 @@
 	}
 
 	.df-player-play:hover {
-		background: #f1ecdf;
-		color: #0e2d2b;
-	}
-
-	:global([data-theme='dark']) .df-player-play:hover {
-		color: #0b1715;
+		background: var(--on-deep);
+		color: var(--deep-button-fg);
 	}
 
 	.df-player-speed {

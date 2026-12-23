@@ -9,6 +9,7 @@
 		Check,
 		Image as ImageIcon,
 		Layers,
+		Maximize2,
 		PenTool,
 		Plus,
 		Trash2
@@ -17,7 +18,6 @@
 	import { cleanChapterTitle } from '$lib/domain/format';
 	import { ERROR_CATEGORY_LABELS, SUBJECTS } from '$lib/domain/subjects';
 	import { currentIsoWeek, formatDateCh } from '$lib/domain/countdown';
-	import { computeNextSm2, formatIntervalLabel, type Sm2Rating } from '$lib/domain/sm2';
 	import type {
 		DiagramAsset,
 		ErrorCategory,
@@ -32,8 +32,8 @@
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import PencilCanvas from '$lib/components/PencilCanvas.svelte';
+	import FlashcardStudy from '$lib/components/FlashcardStudy.svelte';
 	import ExternalAidsChecklist from '$lib/components/ExternalAidsChecklist.svelte';
-	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { uiStore } from '$lib/stores/ui.svelte';
 
 	type TabKey = 'karten' | 'fehler' | 'lektuere' | 'review' | 'grafiken' | 'skizzen';
@@ -50,11 +50,25 @@
 	let activeTab = $state<TabKey>('karten');
 	const activeTabIndex = $derived(tabs.findIndex((t) => t.key === activeTab) + 1);
 
+	let handledLernmodus = '';
+
 	$effect(() => {
 		const raw = page.url.searchParams.get('tab');
 		const t = (raw === 'grafik' ? 'grafiken' : raw) as TabKey | null;
 		if (t && tabs.some((x) => x.key === t)) {
 			activeTab = t;
+		}
+		const fach = page.url.searchParams.get('fach');
+		if (fach && SUBJECTS.some((s) => s.slug === fach) && cardSubjectFilter !== fach) {
+			cardSubjectFilter = fach;
+			void loadDueCards();
+		}
+		const lernmodus = page.url.searchParams.get('lernmodus');
+		if (lernmodus !== '1') {
+			handledLernmodus = '';
+		} else if (activeTab === 'karten' && handledLernmodus !== '1') {
+			handledLernmodus = '1';
+			studyOpen = true;
 		}
 	});
 
@@ -87,14 +101,27 @@
 	// ---- 1. SM-2 Flashcards ----
 	let dueCards = $state<FlashcardItem[]>([]);
 	let dueTotal = $state(0);
-	let cardRevealed = $state(false);
 	let cardSubjectFilter = $state('');
 	let newCardFront = $state('');
 	let newCardBack = $state('');
 	let newCardSubject = $state('biologie');
 	let showNewCard = $state(false);
+	let studyOpen = $state(false);
 
 	const activeCard = $derived(dueCards[0] ?? null);
+
+	function openStudy() {
+		studyOpen = true;
+		void goto('/werkzeuge?tab=karten&lernmodus=1', { replaceState: true, noScroll: true });
+	}
+
+	function closeStudy() {
+		studyOpen = false;
+		if (page.url.searchParams.has('lernmodus')) {
+			void goto('/werkzeuge?tab=karten', { replaceState: true, noScroll: true });
+		}
+		void loadDueCards();
+	}
 
 	async function loadDueCards() {
 		try {
@@ -104,25 +131,8 @@
 			});
 			dueCards = res.cards;
 			dueTotal = res.due_total + res.new_total;
-			cardRevealed = false;
 		} catch {
 			dueCards = [];
-		}
-	}
-
-	async function rateCard(rating: Sm2Rating) {
-		if (!activeCard) return;
-		const current = activeCard;
-		dueCards = dueCards.slice(1);
-		dueTotal = Math.max(0, dueTotal - 1);
-		cardRevealed = false;
-		try {
-			await api.reviewFlashcard(current, rating);
-			void gamificationStore.recordEvent('flashcard', current.id);
-		} catch {
-			dueCards = [current, ...dueCards];
-			dueTotal += 1;
-			uiStore.toast('Bewertung konnte nicht gespeichert werden.', 'error');
 		}
 	}
 
@@ -474,63 +484,47 @@
 								/>
 							</div>
 						{:else}
-							<article class="fw-card-sheet" aria-label="Karteikarte">
-								<div class="fw-card-meta">
-									<span class="fw-card-meta-left">
-										<SubjectMark slug={activeCard.subject_slug} showCode size="xs" />
-										{#if activeCard.document_slug}
-											<a
-												href={`/kapitel/${encodeURIComponent(activeCard.document_slug)}`}
-												class="fw-link fw-card-chapter"
-											>
-												{cleanChapterTitle(activeCard.document_slug).title}
-											</a>
-										{/if}
-									</span>
-									<span class="fw-mono">EF {activeCard.ease_factor.toFixed(2)}</span>
-								</div>
+							<div class="fw-study-launch">
+								<article class="fw-card-sheet fw-card-preview" aria-label="Nächste Karteikarte">
+									<div class="fw-card-meta">
+										<span class="fw-card-meta-left">
+											<SubjectMark slug={activeCard.subject_slug} showCode size="xs" />
+											{#if activeCard.document_slug}
+												<a
+													href={`/kapitel/${encodeURIComponent(activeCard.document_slug)}`}
+													class="fw-link fw-card-chapter"
+												>
+													{cleanChapterTitle(activeCard.document_slug).title}
+												</a>
+											{/if}
+										</span>
+										<span class="fw-mono">Nächste Karte</span>
+									</div>
 
-								<div class="fw-card-front">
-									<MarkdownView markdown={activeCard.front_markdown} />
-								</div>
+									<div class="fw-card-front">
+										<MarkdownView markdown={activeCard.front_markdown} />
+									</div>
+								</article>
 
-								{#if !cardRevealed}
-									<div class="fw-card-reveal">
-										<button
-											type="button"
-											class="btn btn-primary"
-											onclick={() => (cardRevealed = true)}
-										>
-											Antwort zeigen
-										</button>
-									</div>
-								{:else}
-									<div class="fw-card-answer">
-										<MarkdownView markdown={activeCard.back_markdown} />
-									</div>
-									{@const state = {
-										repetitions: activeCard.repetitions,
-										interval_days: activeCard.interval_days,
-										ease_factor: activeCard.ease_factor,
-										lapses: activeCard.lapses
-									}}
-									<div class="fw-rate-grid">
-										{#each [{ rating: 1 as Sm2Rating, label: 'Nochmal', tone: 'danger' }, { rating: 3 as Sm2Rating, label: 'Schwer', tone: 'warning' }, { rating: 4 as Sm2Rating, label: 'Gut', tone: 'success' }, { rating: 5 as Sm2Rating, label: 'Leicht', tone: 'info' }] as btn (btn.rating)}
-											{@const next = computeNextSm2(state, btn.rating)}
-											<button
-												type="button"
-												class={`fw-rate-btn fw-rate-btn--${btn.tone}`}
-												onclick={() => void rateCard(btn.rating)}
-											>
-												<span class="fw-rate-label">{btn.label}</span>
-												<span class="fw-rate-interval">
-													{formatIntervalLabel(next.interval_days)}
-												</span>
-											</button>
-										{/each}
-									</div>
-								{/if}
-							</article>
+								<div class="fw-study-cta">
+									<p class="fw-kicker">Vollbild-Lernmodus</p>
+									<h3 class="fw-study-title">
+										Karte, Antwort und Skizzenblock — auf einem Bildschirm.
+									</h3>
+									<p class="fw-study-text">
+										Wie Anki: grosse Karte, Tastatur 1–4 für die Bewertung und ein
+										Apple-Pencil-Skizzenblock, der sich nach jeder Karte automatisch leert.
+									</p>
+									<button type="button" class="btn btn-primary fw-study-btn" onclick={openStudy}>
+										<Maximize2 size={16} strokeWidth={1.8} aria-hidden="true" />
+										Vollbild starten
+									</button>
+									<p class="fw-meta">
+										Leertaste · Antwort zeigen &nbsp;|&nbsp; 1–4 · bewerten &nbsp;|&nbsp; Esc ·
+										beenden
+									</p>
+								</div>
+							</div>
 						{/if}
 					</section>
 
@@ -977,4 +971,65 @@
 			</div>
 		</main>
 	</div>
+
+	<FlashcardStudy bind:open={studyOpen} bind:subject={cardSubjectFilter} onclose={closeStudy} />
 </div>
+
+<style>
+	.fw-study-launch {
+		display: grid;
+		grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+		gap: clamp(14px, 2vw, 24px);
+		align-items: stretch;
+	}
+
+	.fw-card-preview {
+		min-height: 100%;
+	}
+
+	.fw-study-cta {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 10px;
+		background-color: var(--bg);
+		padding: clamp(20px, 2.8vw, 34px);
+		min-width: 0;
+	}
+
+	.fw-study-title {
+		margin: 0;
+		font-family: var(--font-serif);
+		font-weight: 520;
+		font-size: clamp(1.45rem, 2.2vw, 2.05rem);
+		line-height: 1.12;
+		letter-spacing: -0.025em;
+		color: var(--fg);
+	}
+
+	.fw-study-text {
+		margin: 0;
+		font-size: 13.5px;
+		line-height: 1.55;
+		color: var(--fg-secondary);
+		max-width: 46ch;
+	}
+
+	.fw-study-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 48px;
+		margin-top: 4px;
+		padding: 0 20px;
+		font-size: 14px;
+	}
+
+	@media (max-width: 900px) {
+		.fw-study-launch {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

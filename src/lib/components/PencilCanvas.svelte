@@ -16,13 +16,20 @@
 		itemKey,
 		title = 'Skizzenblock & Herleitungen',
 		height = 380,
-		compact = false
+		compact = false,
+		ephemeral = false,
+		emptyTitle = 'Freiraum für Herleitungen, Skizzen & Notizen',
+		emptySubtitle = 'Apple Pencil, Maus oder Touch'
 	}: {
 		scope: SketchScope;
 		itemKey: string;
 		title?: string;
-		height?: number;
+		height?: number | 'fill';
 		compact?: boolean;
+		/** Temporary scratchpad: never loads/saves to the API or offline cache. */
+		ephemeral?: boolean;
+		emptyTitle?: string;
+		emptySubtitle?: string;
 	} = $props();
 
 	const INKS = [
@@ -139,7 +146,7 @@
 		if (!ctx) return;
 		const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
 		const width = canvas.clientWidth || 600;
-		const h = canvas.clientHeight || height;
+		const h = canvas.clientHeight || (typeof height === 'number' ? height : 380);
 		if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(h * dpr)) {
 			canvas.width = Math.round(width * dpr);
 			canvas.height = Math.round(h * dpr);
@@ -202,12 +209,19 @@
 	}
 
 	$effect(() => {
+		if (ephemeral) {
+			strokes = [];
+			redoStack = [];
+			savingState = 'idle';
+			return;
+		}
 		// Wait for the auth refresh to reconcile/clear the offline cache owner first.
 		if (sessionStore.loading) return;
 		void loadSketch(scope, itemKey);
 	});
 
 	function scheduleSave() {
+		if (ephemeral) return;
 		if (saveTimer !== null) window.clearTimeout(saveTimer);
 		savingState = 'saving';
 		saveTimer = window.setTimeout(() => {
@@ -216,6 +230,7 @@
 	}
 
 	async function persistNow() {
+		if (ephemeral) return;
 		const payload = {
 			paper_style: paperStyle,
 			strokes: strokes.slice(0, 600)
@@ -315,6 +330,10 @@
 		if (strokes.length === 0) return;
 		strokes = [];
 		redoStack = [];
+		if (ephemeral) {
+			uiStore.toast('Skizze geleert.', 'info');
+			return;
+		}
 		if (canUseOfflineCache()) {
 			await saveOfflineSketch(scope, itemKey, { paper_style: paperStyle, strokes: [] });
 		}
@@ -352,7 +371,7 @@
 	}
 </script>
 
-<section class="pencil-root" aria-label={title}>
+<section class="pencil-root" class:is-fill={height === 'fill'} aria-label={title}>
 	<!-- Toolbar -->
 	<div class="pencil-toolbar">
 		<div class="pencil-toolbar-main">
@@ -407,7 +426,6 @@
 						type="button"
 						class:is-active={inkId === ink.id}
 						class="pencil-ink touch-target"
-						style={`background-color: ${ink.cssVar};`}
 						aria-label={ink.label}
 						aria-pressed={inkId === ink.id}
 						title={ink.label}
@@ -415,7 +433,9 @@
 							inkId = ink.id;
 							if (tool === 'eraser') tool = 'pen';
 						}}
-					></button>
+					>
+						<span class="pencil-ink-dot" style={`background-color: ${ink.cssVar};`}></span>
+					</button>
 				{/each}
 			</div>
 
@@ -510,7 +530,7 @@
 		bind:this={containerEl}
 		data-paper={paperStyle}
 		class="pencil-canvas-wrap"
-		style={`height: ${height}px;`}
+		style={height === 'fill' ? undefined : `height: ${height}px;`}
 	>
 		<canvas
 			bind:this={canvasEl}
@@ -526,8 +546,8 @@
 		{#if strokes.length === 0 && !activeStroke}
 			<div class="pencil-empty">
 				<div class="pencil-empty-inner">
-					<p class="pencil-empty-title">Freiraum für Herleitungen, Skizzen &amp; Notizen</p>
-					<p class="pencil-empty-sub font-data">Apple Pencil, Maus oder Touch</p>
+					<p class="pencil-empty-title">{emptyTitle}</p>
+					<p class="pencil-empty-sub font-data">{emptySubtitle}</p>
 				</div>
 			</div>
 		{/if}
@@ -541,17 +561,21 @@
 				<span>Palm Rejection aktiv</span>
 			{/if}
 		</span>
-		<span class="pencil-save" class:is-saved={savingState === 'saved'}>
-			{#if savingState === 'saving'}
-				Speichert…
-			{:else if savingState === 'saved'}
-				Gespeichert
-			{:else if savingState === 'offline'}
-				Lokal gespeichert
-			{:else}
-				Auto-Save aktiv
-			{/if}
-		</span>
+		{#if ephemeral}
+			<span class="pencil-save">Wird pro Karte geleert</span>
+		{:else}
+			<span class="pencil-save" class:is-saved={savingState === 'saved'}>
+				{#if savingState === 'saving'}
+					Speichert…
+				{:else if savingState === 'saved'}
+					Gespeichert
+				{:else if savingState === 'offline'}
+					Lokal gespeichert
+				{:else}
+					Auto-Save aktiv
+				{/if}
+			</span>
+		{/if}
 	</div>
 </section>
 
@@ -570,6 +594,24 @@
 		background: var(--surface-elevated);
 		color: var(--fg);
 		font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+	}
+
+	.pencil-root.is-fill {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		min-height: 0;
+	}
+
+	.pencil-root.is-fill .pencil-toolbar,
+	.pencil-root.is-fill .pencil-footer {
+		flex: 0 0 auto;
+	}
+
+	.pencil-root.is-fill .pencil-canvas-wrap {
+		flex: 1 1 0;
+		height: auto !important;
+		min-height: 220px;
 	}
 
 	:global([data-theme='dark']) .pencil-root {
@@ -625,8 +667,8 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.3rem;
-		min-height: 34px;
-		min-width: 34px;
+		min-height: 44px;
+		min-width: 44px;
 		padding: 0.25rem 0.5rem;
 		border: 0;
 		border-radius: 0;
@@ -668,28 +710,40 @@
 	}
 
 	.pencil-ink {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		min-width: 44px;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.pencil-ink-dot {
+		display: block;
 		width: 26px;
 		height: 26px;
-		min-width: 26px;
-		min-height: 26px;
-		padding: 0;
 		border: 1px solid var(--border-strong);
 		border-radius: 0;
-		cursor: pointer;
 		transition: transform 120ms ease;
 	}
 
-	.pencil-ink:hover {
+	.pencil-ink:hover .pencil-ink-dot {
 		transform: scale(1.08);
 	}
 
 	.pencil-ink.is-active {
 		outline: 2px solid var(--accent);
-		outline-offset: 2px;
+		outline-offset: -2px;
 	}
 
 	.pencil-select {
-		min-height: 34px;
+		min-height: 44px;
 		max-width: 100%;
 		padding: 0.25rem 0.5rem;
 		border: 1px solid var(--border-strong);
@@ -711,7 +765,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.3rem;
-		min-height: 34px;
+		min-height: 44px;
 		padding: 0.25rem 0.55rem;
 		border: 1px solid var(--border);
 		border-radius: 0;
@@ -741,8 +795,10 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 34px;
-		height: 34px;
+		width: 44px;
+		height: 44px;
+		min-width: 44px;
+		min-height: 44px;
 		padding: 0;
 		border: 1px solid transparent;
 		border-radius: 0;

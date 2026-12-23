@@ -1285,6 +1285,19 @@
 	margin: 0 0 14px;
 }
 
+.faden-stage-links {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 14px;
+}
+
+.faden-stage-links .faden-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+}
+
 .faden-link {
 	color: var(--accent-2, var(--accent));
 	font-size: 12.5px;

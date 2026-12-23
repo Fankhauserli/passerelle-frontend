@@ -1477,7 +1477,19 @@
 							</div>
 							<div class="faden-stage-head">
 								<h2 class="stage-title">Kapitel-Karteikarten</h2>
-								<a href="/werkzeuge?tab=karten" class="faden-link"> Zur SM-2 Wiederholung </a>
+								<span class="faden-stage-links">
+									<a href="/werkzeuge?tab=karten" class="faden-link"> Zur SM-2 Wiederholung </a>
+									<a
+										href={`/werkzeuge?tab=karten&lernmodus=1${
+											chapter.subject_slug
+												? `&fach=${encodeURIComponent(chapter.subject_slug)}`
+												: ''
+										}`}
+										class="faden-link"
+									>
+										Vollbild mit Skizzenblock
+									</a>
+								</span>
 							</div>
 							<p class="stage-hint">LEERTASTE DREHEN · TASTEN 1–4 NÄCHSTE KARTE</p>
 

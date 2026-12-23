@@ -61,6 +61,8 @@ Implemented in `src/lib/domain/gamification.ts` and mirrored by the backend (`st
 
 Example: `125 XP` → **Stufe 1 · Lehrling**, next threshold `200 XP` (live state); `600 XP` → **Stufe 3 · Kandidat**, next threshold `1 400 XP`.
 
+**Karteikarten-Vollbild:** `/werkzeuge?tab=karten` launches an Anki-style full-viewport study mode (`FlashcardStudy`) with large question/answer cards, SM-2 rating buttons (`Nochmal/Schwer/Gut/Leicht`, keys `1–4`), `Leertaste` to reveal, `Esc` to exit, and a side-by-side Apple Pencil scratchpad (`PencilCanvas ephemeral`) that is never persisted and clears automatically on every card change. A tab overview keeps the next-card preview, custom-card form, subject filter and due counter; chapter pages deep-link into fullscreen with `?lernmodus=1&fach=<subject>`.
+
 Server-authoritative XP rewards (local fallback mirrors the backend): Lernziel `+15`, Übung `+25`, Karteikarte `+5`, Labor `+30`, Podcast `+40`, Kapitel gemeistert `+100`, Probetest `+150`, Skizze `+10`, Tagesplan komplett `+60`, Fokusblock `+35`. Streaks count consecutive learning days; the compact mobile HUD shows `Stufe n`, level title and `n Tag(e) Serie`.
 
 ## Layout

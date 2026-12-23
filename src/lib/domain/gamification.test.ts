@@ -50,20 +50,53 @@ describe('gamification domain helpers', () => {
 			daily_xp_goal: 200,
 			onboarding_completed: true
 		};
-		const sprint = buildLocalGuidedFallback(null, prefs);
-		const errors = sprint.steps.find((step) => step.kind === 'fehlerprotokoll');
-		expect(errors).toMatchObject({ xp_reward: 25, href: '/werkzeuge?tab=fehler' });
+		// Sprint only picks Fehlerprotokoll when open errors exist; otherwise chapter lab wins.
+		const sprintNoErrors = buildLocalGuidedFallback(null, prefs);
+		expect(sprintNoErrors.steps.some((step) => step.kind === 'fehlerprotokoll')).toBe(false);
+		expect(sprintNoErrors.steps.find((step) => step.kind === 'lab')).toMatchObject({
+			xp_reward: 30,
+			href: '/labore?lab=cell-3d'
+		});
 
-		const dash = {
+		const dashWithErrors = {
 			continue_reading: null,
+			continue_listening: null,
+			totals: { chapters_mastered: 0, objectives_checked: 0, flashcards_due: 0, open_errors: 3 }
+		} as unknown as Parameters<typeof buildLocalGuidedFallback>[0];
+		const sprintWithErrors = buildLocalGuidedFallback(dashWithErrors, prefs);
+		expect(sprintWithErrors.steps.find((step) => step.kind === 'fehlerprotokoll')).toMatchObject({
+			xp_reward: 25,
+			title: '3 offene Fehler prüfen',
+			href: '/werkzeuge?tab=fehler'
+		});
+
+		// A chapter without a lab falls through to podcast (40); lab precedes podcast when both exist.
+		const dash = {
+			continue_reading: { slug: '01_Advanced_Grammar_C1_Reference', title: 'Grammar' },
 			continue_listening: { episode_code: 'EP01', slug: 'ep-01', title: 'Podcast' },
-			totals: { chapters_mastered: 0, objectives_checked: 0, flashcards_due: 0 }
+			totals: { chapters_mastered: 0, objectives_checked: 0, flashcards_due: 0, open_errors: 0 }
 		} as unknown as Parameters<typeof buildLocalGuidedFallback>[0];
 		const podcast = buildLocalGuidedFallback(dash, {
 			...prefs,
 			focus_mode: 'tals_gaps'
 		});
-		expect(podcast.steps.find((step) => step.kind === 'podcast')?.xp_reward).toBe(40);
+		expect(podcast.steps.find((step) => step.kind === 'podcast')).toMatchObject({
+			xp_reward: 40,
+			href: '/podcasts/ep-01'
+		});
+
+		const dashWithLabAndPodcast = {
+			...dash,
+			continue_reading: { slug: '01_Zellbiologie_und_Biomembranen', title: 'Zelle' }
+		} as unknown as Parameters<typeof buildLocalGuidedFallback>[0];
+		const labFirst = buildLocalGuidedFallback(dashWithLabAndPodcast, {
+			...prefs,
+			focus_mode: 'tals_gaps'
+		});
+		expect(labFirst.steps.find((step) => step.kind === 'lab')).toMatchObject({
+			xp_reward: 30,
+			href: '/labore?lab=cell-3d'
+		});
 
 		const achievement = DEFAULT_ACHIEVEMENTS.find((a) => a.id === 'eth_horizon');
 		expect(achievement?.target).toBe(5000);

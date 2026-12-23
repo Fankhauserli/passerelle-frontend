@@ -795,8 +795,10 @@
 	.podcast-play {
 		display: inline-grid;
 		place-items: center;
-		width: 40px;
-		height: 40px;
+		width: 44px;
+		height: 44px;
+		min-width: 44px;
+		min-height: 44px;
 		flex-shrink: 0;
 		border: 1px solid var(--border-strong);
 		background-color: transparent;
@@ -987,7 +989,7 @@
 		font-family: var(--font-mono);
 		font-size: 8.5px;
 		letter-spacing: 0.05em;
-		color: #c7d8cf;
+		color: var(--on-deep-muted);
 		margin: 0 0 5px;
 	}
 
@@ -1005,7 +1007,7 @@
 		font-family: var(--font-mono);
 		font-size: 8.5px;
 		line-height: 1.6;
-		color: #b6c8be;
+		color: var(--on-deep-secondary);
 		margin: 0 0 14px;
 	}
 
@@ -1013,7 +1015,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 10px;
-		background-color: #c7d8cf;
+		background-color: var(--on-deep-muted);
 		color: #0e2d2b;
 		padding: 11px 15px;
 		font-size: 12.5px;
@@ -1052,17 +1054,17 @@
 	}
 
 	:global([data-theme='dark']) .rnext {
-		background-color: #173b36;
-		color: #f1ecdf;
+		background-color: var(--deep-surface);
+		color: var(--on-deep);
 	}
 
 	:global([data-theme='dark']) .rnext .rl {
-		color: var(--accent-2);
+		color: var(--on-deep-muted);
 	}
 
 	:global([data-theme='dark']) .rgo {
-		background-color: var(--accent);
-		color: var(--accent-fg);
+		background-color: var(--deep-button-bg);
+		color: var(--deep-button-fg);
 	}
 
 	.loading .sk {

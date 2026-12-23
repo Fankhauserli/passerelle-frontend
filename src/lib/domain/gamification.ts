@@ -1,3 +1,4 @@
+import { inferLabIdsForChapter } from '$lib/markdown/studio-parser';
 import type {
 	AchievementItem,
 	DashboardResponse,
@@ -202,6 +203,64 @@ export function buildEmptyHeatmap(weeks = 12): HeatmapDay[] {
 	return out;
 }
 
+function buildPracticeStep(dash?: DashboardResponse | null, prefs?: StudyPrefs): GuidedStep {
+	const openErrors = dash?.totals.open_errors ?? 0;
+	const chapterSlug = dash?.continue_reading?.slug ?? '01_Zellbiologie_und_Biomembranen';
+	const chapterLabId = inferLabIdsForChapter(chapterSlug)[0] ?? null;
+
+	// Mirrors backend adaptive step 3 priority: open Fehler (sprint only) -> chapter lab -> podcast.
+	if (prefs?.focus_mode === 'exam_sprint' && openErrors > 0) {
+		return {
+			id: 'step-errors',
+			kind: 'fehlerprotokoll',
+			title: `${openErrors} offene Fehler prüfen`,
+			subtitle: 'Gezielt aus dem Fehlerprotokoll nachlernen',
+			duration_min: 10,
+			xp_reward: 25,
+			href: '/werkzeuge?tab=fehler',
+			completed: false,
+			reason: 'Typische Prüfungsfehler vor dem nächsten Probetest schliessen'
+		};
+	}
+	if (chapterLabId) {
+		return {
+			id: 'step-lab',
+			kind: 'lab',
+			title: 'Passendes 3D-/2D-Labor öffnen',
+			subtitle: 'Konzept interaktiv erkunden',
+			duration_min: 8,
+			xp_reward: 30,
+			href: `/labore?lab=${encodeURIComponent(chapterLabId)}`,
+			completed: false,
+			reason: 'Anschauliches Verstehen direkt nach der Theorie'
+		};
+	}
+	if (dash?.continue_listening) {
+		return {
+			id: 'step-podcast',
+			kind: 'podcast',
+			title: 'Lernpodcast zur Wiederholung',
+			subtitle: 'Auditiv vertiefen',
+			duration_min: 14,
+			xp_reward: 40,
+			href: `/podcasts/${encodeURIComponent(dash.continue_listening.slug)}`,
+			completed: false,
+			reason: 'Spaced Repetition für unterwegs'
+		};
+	}
+	return {
+		id: 'step-podcast',
+		kind: 'podcast',
+		title: 'Podcast-Episode anhören',
+		subtitle: 'Aktive Wiederholung für unterwegs',
+		duration_min: 14,
+		xp_reward: 40,
+		href: '/podcasts',
+		completed: false,
+		reason: 'Auditives Lernen ergänzt deine Lesephase'
+	};
+}
+
 export function buildLocalGuidedFallback(
 	dash?: DashboardResponse | null,
 	prefs?: StudyPrefs
@@ -242,41 +301,7 @@ export function buildLocalGuidedFallback(
 			completed: false,
 			reason: prefs?.focus_mode === 'exam_sprint' ? 'Sprint-Fokus' : 'TALS-Lücke'
 		},
-		prefs?.focus_mode === 'exam_sprint'
-			? {
-					id: 'step-errors',
-					kind: 'fehlerprotokoll',
-					title: 'Fehlerprotokoll & Kurztest',
-					subtitle: 'Offene Fehler gezielt nachlernen',
-					duration_min: 10,
-					xp_reward: 25,
-					href: '/werkzeuge?tab=fehler',
-					completed: false,
-					reason: 'Typische Prüfungsfehler vor dem nächsten Probetest schliessen'
-				}
-			: dash?.continue_listening
-				? {
-						id: 'step-podcast',
-						kind: 'podcast',
-						title: `Podcast ${dash.continue_listening.episode_code} oder 3D-Labor`,
-						subtitle: 'Gelerntes auditiv verankern',
-						duration_min: 14,
-						xp_reward: 40,
-						href: `/podcasts/${encodeURIComponent(dash.continue_listening.slug)}`,
-						completed: false,
-						reason: 'Spaced Repetition für unterwegs'
-					}
-				: {
-						id: 'step-lab',
-						kind: 'lab',
-						title: 'Interaktives 3D-Labor erkunden',
-						subtitle: 'Gelerntes visuell verankern',
-						duration_min: 8,
-						xp_reward: 30,
-						href: '/labore',
-						completed: false,
-						reason: 'Anschauliches Verstehen direkt nach der Theorie'
-					}
+		buildPracticeStep(dash, prefs)
 	];
 
 	const achievements = DEFAULT_ACHIEVEMENTS.map((a) => {

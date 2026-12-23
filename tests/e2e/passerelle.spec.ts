@@ -965,6 +965,22 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 							lapses: 0,
 							due_at: null,
 							last_reviewed_at: null
+						},
+						{
+							id: 'c2',
+							vault_flashcard_id: 'v2',
+							is_vault: true,
+							is_custom: false,
+							subject_slug: 'biologie',
+							document_slug: '01_Zellbiologie_und_Biomembranen',
+							front_markdown: 'Nenne die **Funktion** der Mitochondrien.',
+							back_markdown: 'Sie liefern ATP durch oxidative Phosphorylierung.',
+							repetitions: 0,
+							interval_days: 0,
+							ease_factor: 2.5,
+							lapses: 0,
+							due_at: null,
+							last_reviewed_at: null
 						}
 					]
 				}
@@ -2050,6 +2066,9 @@ test('Der Faden redesign: dashboard editorial, dark tokens, chapter plates, labs
 	await expect(page.getByRole('button', { name: /Dunkler Modus/ })).toBeVisible();
 	await page.goto('/probetests/01_Probetest_Mathematik_Schriftlich_und_Muendlich');
 	await expect(page.getByText('Auswertung & Note')).toBeVisible();
+	await expect(page.getByText('Noch keine Punkte eingetragen')).toBeVisible();
+	await expect(page.locator('.pt-grades')).not.toContainText('1.0');
+	await expect(page.getByText('Nicht bestanden (Note unter 4.0)')).toHaveCount(0);
 	expect(await page.locator('body').innerText()).not.toContain('undefined');
 	for (const [tab, heading] of [
 		['fehler', 'Fehlerprotokoll'],
@@ -2073,13 +2092,40 @@ test('Der Faden redesign: dashboard editorial, dark tokens, chapter plates, labs
 	expect(await page.locator('body').innerText()).not.toContain('undefined');
 	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-probetests-light.png` });
 
-	// 7. XSS check in SM-2 flashcard
+	// 7. XSS check in SM-2 flashcard + fullscreen Anki-style study with clearing pencil scratchpad
 	await page.goto('/werkzeuge?tab=karten');
 	await expect(page.getByText('Kettenregel').first()).toBeVisible();
 	const xssTriggered = await page.evaluate(() =>
 		Boolean((window as unknown as { __xss?: number }).__xss)
 	);
 	expect(xssTriggered).toBe(false);
+	await page.getByRole('button', { name: 'Vollbild starten' }).click();
+	const study = page.getByRole('dialog', { name: 'Karteikarten im Vollbild' });
+	await expect(study).toBeVisible();
+	await expect(study.getByText('Karte 1 / 2')).toBeVisible();
+	await expect(study.getByText('Wird pro Karte geleert')).toBeVisible();
+	await expectFocusTrap(page, 'Karteikarten im Vollbild');
+	const scratchCanvas = study.locator('.fs-scratch canvas');
+	await expect(scratchCanvas).toBeVisible();
+	const canvasBox = await scratchCanvas.boundingBox();
+	expect(canvasBox).not.toBeNull();
+	await page.mouse.move(canvasBox!.x + 24, canvasBox!.y + 24);
+	await page.mouse.down();
+	await page.mouse.move(canvasBox!.x + 90, canvasBox!.y + 60, { steps: 6 });
+	await page.mouse.up();
+	await expect(study.getByText('1 Strich')).toBeVisible();
+	await expectNoHorizontalOverflow(page, 'flashcard-fullscreen');
+	await study.getByRole('button', { name: 'Antwort zeigen' }).click();
+	await expect(study.getByText('Kettenregel')).toBeVisible();
+	await page.screenshot({ path: `${SCREENSHOT_DIR}/${mode}-flashcard-fullscreen.png` });
+	await study.getByRole('button', { name: /^Gut —/ }).click();
+	await expect(study.getByText('Karte 2 / 2')).toBeVisible();
+	await expect(study.getByText('Nenne die Funktion der Mitochondrien.')).toBeVisible();
+	// Scratchpad must clear automatically when advancing to the next card.
+	await expect(study.getByText('0 Striche')).toBeVisible();
+	await expect(study.getByText('Rechnen, skizzieren, herleiten')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Karteikarten im Vollbild' })).toHaveCount(0);
 
 	// 7b. Apple Pencil / Stylus Canvas tab in Werkzeuge
 	await page.goto('/werkzeuge?tab=skizzen');

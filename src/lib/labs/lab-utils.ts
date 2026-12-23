@@ -29,7 +29,7 @@ export function getThemePalette(): LabPalette {
 			bio: '#2f6f55',
 			gs: '#6b6055',
 			geo: '#356b62',
-			de: '#5a4b6b',
+			de: '#4a5a60',
 			en: '#3e5a6e'
 		};
 	}
@@ -63,7 +63,7 @@ export function getThemePalette(): LabPalette {
 		bio: readVar(styles, '--subject-bio', isDark ? '#8fd0b2' : '#2f6f55'),
 		gs: readVar(styles, '--subject-gs', isDark ? '#cdbfae' : '#6b6055'),
 		geo: readVar(styles, '--subject-geo', isDark ? '#8fcfc4' : '#356b62'),
-		de: readVar(styles, '--subject-de', isDark ? '#b9a9d0' : '#5a4b6b'),
+		de: readVar(styles, '--subject-de', isDark ? '#b2c2c7' : '#4a5a60'),
 		en: readVar(styles, '--subject-en', isDark ? '#a5bed8' : '#3e5a6e')
 	};
 }

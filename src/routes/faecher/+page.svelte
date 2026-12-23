@@ -2,6 +2,8 @@
 	import { ArrowRight, Box } from '@lucide/svelte';
 	import { api } from '$lib/api/endpoints';
 	import { PRUEFUNGSBEREICHE } from '$lib/domain/subjects';
+	import { pickCurrentSubjectSlug } from '$lib/domain/journey';
+	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { cleanChapterTitle } from '$lib/domain/format';
 	import { inferLabIdsForChapter } from '$lib/markdown/studio-parser';
 	import type { SubjectSummary } from '$lib/types';
@@ -122,12 +124,12 @@
 	const overallPct = $derived(
 		totalChapters > 0 ? Math.min(100, Math.round((masteredChapters / totalChapters) * 100)) : 0
 	);
-	const currentSubjectSlug = $derived(
-		views.find((v) => v.inProgress > 0)?.slug ??
-			views.find((v) => !v.allDone)?.slug ??
-			views[0]?.slug ??
-			null
-	);
+	const currentSubjectSlug = $derived.by(() => {
+		const guidedHrefs = (gamificationStore.guided?.steps ?? [])
+			.filter((step) => !step.completed)
+			.map((step) => step.href);
+		return pickCurrentSubjectSlug(views, { guidedHrefs });
+	});
 	const etappenWord = $derived(
 		`${capitalize(numberWord(views.length))} ${views.length === 1 ? 'Etappe' : 'Etappen'}`
 	);
@@ -765,6 +767,9 @@
 	}
 
 	.etappe-open {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 		font-family: var(--font-mono);
 		font-size: 9px;
 		letter-spacing: 0.03em;
@@ -932,7 +937,7 @@
 		font-family: var(--font-mono);
 		font-size: 8.5px;
 		letter-spacing: 0.06em;
-		color: #c7d8cf;
+		color: var(--on-deep-muted);
 		margin-bottom: 4px;
 	}
 
@@ -949,22 +954,22 @@
 		font-family: var(--font-mono);
 		font-size: 9px;
 		letter-spacing: 0.03em;
-		color: #c7d8cf;
+		color: var(--on-deep-muted);
 		white-space: nowrap;
 	}
 
 	:global([data-theme='dark']) .ziel {
-		background-color: #173b36;
-		color: #f1ecdf;
+		background-color: var(--deep-surface);
+		color: var(--on-deep);
 	}
 
 	:global([data-theme='dark']) .ziel:hover {
-		background-color: #1d4842;
+		background-color: var(--deep-surface-hover);
 	}
 
 	:global([data-theme='dark']) .zk,
 	:global([data-theme='dark']) .ziel-link {
-		color: var(--accent-2);
+		color: var(--on-deep-muted);
 	}
 
 	/* Loading skeleton */

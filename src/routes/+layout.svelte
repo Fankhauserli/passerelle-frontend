@@ -485,8 +485,10 @@
 	.nav-menu-btn {
 		display: inline-flex;
 		align-items: center;
+		justify-content: center;
 		gap: 4px;
 		min-height: 44px;
+		min-width: 44px;
 		padding: 0.6rem 0;
 		border: 0;
 		background: transparent;
