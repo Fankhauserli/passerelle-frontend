@@ -165,7 +165,12 @@ const mockUser = {
 	display_name: 'Linus',
 	preferred_lang: 'de',
 	theme: 'light',
-	roles: ['passerelle:user', 'passerelle:admin']
+	roles: ['passerelle:user', 'passerelle:admin'],
+	legal_consent: {
+		required_version: '2026-12-23',
+		accepted: true,
+		accepted_at: '2026-12-23T10:00:00Z'
+	}
 };
 
 const mockDashboard = {
@@ -486,7 +491,11 @@ async function hasHorizontalOverflow(page: Page) {
 	return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 }
 
-async function installApiMocks(page: Page, seenMutationHeaders: Record<string, string>[]) {
+async function installApiMocks(
+	page: Page,
+	seenMutationHeaders: Record<string, string>[],
+	opts?: { legalAccepted?: () => boolean; onConsent?: () => void }
+) {
 	await page.route('**/api/**', async (route) => {
 		const req = route.request();
 		const url = new URL(req.url());
@@ -496,7 +505,42 @@ async function installApiMocks(page: Page, seenMutationHeaders: Record<string, s
 			seenMutationHeaders.push(req.headers());
 		}
 
-		if (url.pathname === '/api/me') return route.fulfill({ json: mockUser });
+		if (url.pathname === '/api/me/export') {
+			return route.fulfill({
+				json: {
+					format_version: 1,
+					exported_at: '2026-12-23T10:00:00Z',
+					profile: mockUser,
+					document_progress: [],
+					notes: []
+				}
+			});
+		}
+		if (url.pathname === '/api/me/consent' && req.method() === 'POST') {
+			opts?.onConsent?.();
+			return route.fulfill({
+				json: {
+					...mockUser,
+					legal_consent: { ...mockUser.legal_consent, accepted: true }
+				}
+			});
+		}
+		if (url.pathname === '/api/me') {
+			if (req.method() === 'DELETE') {
+				return route.fulfill({ json: { ok: true, deleted: true } });
+			}
+			const accepted = opts?.legalAccepted ? opts.legalAccepted() : true;
+			return route.fulfill({
+				json: {
+					...mockUser,
+					legal_consent: {
+						...mockUser.legal_consent,
+						accepted,
+						accepted_at: accepted ? mockUser.legal_consent.accepted_at : null
+					}
+				}
+			});
+		}
 		if (url.pathname === '/api/dashboard') return route.fulfill({ json: mockDashboard });
 		if (url.pathname === '/api/subjects') {
 			return route.fulfill({
@@ -1087,6 +1131,43 @@ test('login page uses Zitadel SSO only without fake password inputs', async ({ p
 	await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
 	await expect(page.getByRole('complementary', { name: 'Hauptnavigation' })).toHaveCount(0);
 	await expect(page.getByRole('navigation', { name: 'Mobile Navigation' })).toHaveCount(0);
+	for (const href of ['/datenschutz', '/nutzungsbedingungen', '/impressum', '/barrierefreiheit']) {
+		const link = page.locator(`.login-legal a[href="${href}"]`);
+		await expect(link).toBeVisible();
+		await expect(link).toHaveAttribute('href', href);
+	}
+	await page.locator('.login-legal a[href="/datenschutz"]').click();
+	await expect(page).toHaveURL(/\/datenschutz$/);
+	await expect(page.getByRole('heading', { level: 1, name: /Datenschutz/ })).toBeVisible();
+	await expect(
+		page.getByRole('heading', { level: 2, name: /Verantwortliche Stelle/ })
+	).toBeVisible();
+	await expect(page.getByText('Nur essenzielle Cookies')).toBeVisible();
+	await page.goto('/impressum');
+	await expect(page.getByRole('heading', { level: 1, name: 'Impressum' })).toBeVisible();
+	await expect(page.getByText('keine Verbindung', { exact: false }).first()).toBeVisible();
+});
+
+test('legal consent gate blocks the app until privacy, terms and age are confirmed', async ({
+	page
+}) => {
+	let accepted = false;
+	await installApiMocks(page, [], {
+		legalAccepted: () => accepted,
+		onConsent: () => {
+			accepted = true;
+		}
+	});
+	await page.goto('/');
+	const gate = page.getByRole('dialog', { name: /Datenschutz, Nutzung und Alter/ });
+	await expect(gate).toBeVisible();
+	const accept = gate.getByRole('button', { name: 'Bestätigen & weiterlernen' });
+	await expect(accept).toBeDisabled();
+	await gate.getByRole('checkbox').check();
+	await expect(accept).toBeEnabled();
+	await accept.click();
+	await expect(page.getByRole('dialog', { name: /Datenschutz, Nutzung und Alter/ })).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 1, name: /Dein Faden\./ })).toBeVisible();
 });
 
 test('Der Faden: top bar & Werkstatt menu, dashboard journey/Etappen/Ziel, Katalog and chapter rail', async ({
@@ -2064,6 +2145,17 @@ test('Der Faden redesign: dashboard editorial, dark tokens, chapter plates, labs
 	await page.goto('/einstellungen');
 	await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
 	await expect(page.getByRole('button', { name: /Dunkler Modus/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Datenschutz', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Konto löschen…' })).toBeVisible();
+	await page.getByRole('button', { name: 'Konto löschen…' }).click();
+	await expect(page.getByRole('button', { name: 'Endgültig löschen' })).toBeDisabled();
+	await page.getByLabel(/Zur Bestätigung/).fill('LÖSCHEN');
+	await expect(page.getByRole('button', { name: 'Endgültig löschen' })).toBeEnabled();
+	await page.getByRole('button', { name: 'Abbrechen' }).click();
+	const downloadPromise = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Datenexport herunterladen' }).click();
+	const download = await downloadPromise;
+	expect(download.suggestedFilename()).toMatch(/^passerelle-datenexport-\d{4}-\d{2}-\d{2}\.json$/);
 	await page.goto('/probetests/01_Probetest_Mathematik_Schriftlich_und_Muendlich');
 	await expect(page.getByText('Auswertung & Note')).toBeVisible();
 	await expect(page.getByText('Noch keine Punkte eingetragen')).toBeVisible();
@@ -2103,6 +2195,7 @@ test('Der Faden redesign: dashboard editorial, dark tokens, chapter plates, labs
 	const study = page.getByRole('dialog', { name: 'Karteikarten im Vollbild' });
 	await expect(study).toBeVisible();
 	await expect(study.getByText('Karte 1 / 2')).toBeVisible();
+	await expect.poll(() => study.evaluate((el) => el.contains(document.activeElement))).toBe(true);
 	await expect(study.getByText('Wird pro Karte geleert')).toBeVisible();
 	await expectFocusTrap(page, 'Karteikarten im Vollbild');
 	const scratchCanvas = study.locator('.fs-scratch canvas');
@@ -2126,6 +2219,7 @@ test('Der Faden redesign: dashboard editorial, dark tokens, chapter plates, labs
 	await expect(study.getByText('Rechnen, skizzieren, herleiten')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog', { name: 'Karteikarten im Vollbild' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Vollbild starten' })).toBeFocused();
 
 	// 7b. Apple Pencil / Stylus Canvas tab in Werkzeuge
 	await page.goto('/werkzeuge?tab=skizzen');

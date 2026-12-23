@@ -8,6 +8,12 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 export type ErrorCategory = 'wissensluecke' | 'fluechtigkeit' | 'zeit' | 'lesefehler';
 export type LektuereStatus = 'offen' | 'lesen' | 'fertig' | 'wiederholen';
 
+export interface LegalConsentStatus {
+	required_version: string;
+	accepted: boolean;
+	accepted_at: string | null;
+}
+
 export interface UserProfile {
 	id: string;
 	email: string | null;
@@ -15,6 +21,7 @@ export interface UserProfile {
 	preferred_lang: 'de' | 'en';
 	theme: ThemePreference;
 	roles: string[];
+	legal_consent?: LegalConsentStatus;
 }
 
 export interface ApiErrorBody {

@@ -105,7 +105,7 @@
 <div class="relative">
 	<button
 		type="button"
-		class={`touch-target inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 px-2 text-xs font-medium transition-colors md:h-10 md:min-w-[40px] ${
+		class={`touch-target inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 px-2 text-xs font-medium transition-colors md:h-11 md:min-w-[44px] ${
 			tone === 'topbar'
 				? `border-0 bg-transparent hover:bg-white/5 ${
 						running || breakNotice ? 'text-[var(--topbar-fg)]' : 'text-[var(--topbar-soft)]'

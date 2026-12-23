@@ -128,7 +128,7 @@
 		A: '#1F4E6B',
 		T: '#2E6B75',
 		G: '#2F6F55',
-		C: '#5A4B6B'
+		C: '#4A5A60'
 	};
 
 	onMount(() => {
@@ -451,7 +451,7 @@
 				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#2F6F55]"></span> G
 			</span>
 			<span class="flex items-center gap-1">
-				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#5A4B6B]"></span> C
+				<span class="inline-block h-2.5 w-2.5 rounded-full bg-[#4A5A60]"></span> C
 			</span>
 		</div>
 	</div>

@@ -52,7 +52,7 @@
 		if (ind === 'phenolphthalein') {
 			if (ph < 8.2) return { color: '#f1f0e4', label: 'farblos (pH < 8,2)' };
 			if (ph < 10.0) return { color: '#c7d8cf', label: 'Umschlag (pH 8,2–10)' };
-			return { color: '#5a4b6b', label: 'vollständig umgeschlagen (pH > 10)' };
+			return { color: '#356b62', label: 'vollständig umgeschlagen (pH > 10)' };
 		}
 		if (ind === 'bromthymolblau') {
 			if (ph < 6.0) return { color: '#cdbfae', label: 'sauer (pH < 6,0)' };
@@ -60,7 +60,7 @@
 			return { color: '#2f5b7a', label: 'basisch (pH > 7,6)' };
 		}
 		// methylrot
-		if (ph < 4.4) return { color: '#5a4b6b', label: 'sauer (pH < 4,4)' };
+		if (ph < 4.4) return { color: '#356b62', label: 'sauer (pH < 4,4)' };
 		if (ph < 6.2) return { color: '#4e5d7a', label: 'Umschlag (pH 4,4–6,2)' };
 		return { color: '#356b62', label: 'neutral/basisch (pH > 6,2)' };
 	}

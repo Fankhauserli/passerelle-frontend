@@ -27,7 +27,7 @@
 			id: 'nucleus',
 			name: 'Zellkern (Nucleus)',
 			kind: 'both',
-			color: '#5A4B6B',
+			color: '#4A5A60',
 			pos: { x: -0.55, y: 0.1, z: 0 },
 			rx: 0.85,
 			ry: 0.85,

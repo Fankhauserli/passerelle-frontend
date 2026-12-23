@@ -1,6 +1,16 @@
 <script lang="ts">
 	import '$lib/styles/faden-workshop.css';
-	import { LogOut, Moon, Monitor, Sun, Trash2 } from '@lucide/svelte';
+	import {
+		Download,
+		FileText,
+		LogOut,
+		Moon,
+		Monitor,
+		Scale,
+		ShieldCheck,
+		Sun,
+		Trash2
+	} from '@lucide/svelte';
 	import { themeStore } from '$lib/stores/theme.svelte';
 	import { sessionStore } from '$lib/auth/session.svelte';
 	import { clearOfflineCache, getOfflineCacheStats } from '$lib/api/offline';
@@ -8,10 +18,23 @@
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { gamificationStore } from '$lib/stores/gamification.svelte';
 	import { isNativePlatform } from '$lib/config';
+	import { LEGAL_DOCS, LEGAL_VERSION } from '$lib/legal/config';
 	import GuidedOnboardingModal from '$lib/components/GuidedOnboardingModal.svelte';
 	import type { ThemePreference } from '$lib/types';
 
 	let cachedChapters = $state(0);
+	let exporting = $state(false);
+	let deleteOpen = $state(false);
+	let deleteConfirmText = $state('');
+	let deleting = $state(false);
+	let deleteError = $state<string | null>(null);
+	const deleteMatches = $derived(deleteConfirmText.trim().toUpperCase() === 'LÖSCHEN');
+	const consentDateLabel = $derived.by(() => {
+		const raw = sessionStore.user?.legal_consent?.accepted_at;
+		if (!raw) return null;
+		const date = new Date(raw);
+		return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('de-CH');
+	});
 
 	const themeOptions: Array<{
 		value: ThemePreference;
@@ -56,6 +79,43 @@
 			uiStore.toast('Offline-Speicher geleert.', 'success');
 		} catch {
 			uiStore.toast('Offline-Speicher konnte nicht geleert werden.', 'error');
+		}
+	}
+
+	async function exportData() {
+		if (exporting) return;
+		exporting = true;
+		try {
+			const data = await api.exportMe();
+			const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `passerelle-datenexport-${new Date().toISOString().slice(0, 10)}.json`;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
+			uiStore.toast('Datenexport heruntergeladen.', 'success');
+		} catch {
+			uiStore.toast('Datenexport fehlgeschlagen. Bitte erneut versuchen.', 'error');
+		} finally {
+			exporting = false;
+		}
+	}
+
+	async function deleteAccount() {
+		if (!deleteMatches || deleting) return;
+		deleting = true;
+		deleteError = null;
+		try {
+			await sessionStore.deleteAccount();
+		} catch (err) {
+			deleteError =
+				err instanceof Error
+					? err.message
+					: 'Konto konnte nicht gelöscht werden. Bitte erneut versuchen.';
+			deleting = false;
 		}
 	}
 </script>
@@ -251,8 +311,222 @@
 					</dl>
 				</div>
 			</section>
+
+			<!-- Legal & data rights -->
+			<section class="fw-setting" aria-labelledby="setting-legal">
+				<div class="fw-setting-head">
+					<p class="fw-kicker">06 · Recht &amp; Daten</p>
+					<h2 class="fw-h2" id="setting-legal">Rechtliches &amp; deine Daten</h2>
+					<p class="fw-setting-desc">
+						Transparenz, Datenexport und Löschung — deine Rechte nach revDSG und DSGVO.
+					</p>
+				</div>
+				<div class="fw-setting-body">
+					<div class="fw-legal-grid">
+						{#each LEGAL_DOCS as doc (doc.href)}
+							<a href={doc.href} class="fw-legal-link">
+								<FileText size={16} strokeWidth={1.7} aria-hidden="true" />
+								<span>{doc.label}</span>
+							</a>
+						{/each}
+					</div>
+
+					<div class="fw-data-grid">
+						<div class="fw-data-card">
+							<div class="fw-data-head">
+								<ShieldCheck size={18} strokeWidth={1.7} aria-hidden="true" />
+								<h3 class="fw-h3">Datenexport</h3>
+							</div>
+							<p class="fw-data-text">
+								Erhalte eine vollständige JSON-Kopie deines Profils, Lernstands, deiner
+								Karteikarten, Notizen, Skizzen, Fehler und Probetestversuche.
+							</p>
+							<button
+								type="button"
+								class="btn btn-secondary"
+								disabled={exporting}
+								onclick={() => void exportData()}
+							>
+								<Download size={15} strokeWidth={1.7} aria-hidden="true" />
+								{exporting ? 'Export wird erstellt…' : 'Datenexport herunterladen'}
+							</button>
+						</div>
+
+						<div class="fw-data-card fw-data-card--danger">
+							<div class="fw-data-head">
+								<Scale size={18} strokeWidth={1.7} aria-hidden="true" />
+								<h3 class="fw-h3">Konto &amp; Daten löschen</h3>
+							</div>
+							<p class="fw-data-text">
+								Entfernt dein Lernkonto und alle zugehörigen Daten sofort und unwiderruflich. Dein
+								Zitadel-Login-Konto wird dabei abgemeldet; für dessen Löschung genügt eine Nachricht
+								an die Kontaktadresse im Impressum.
+							</p>
+							{#if !deleteOpen}
+								<button
+									type="button"
+									class="btn btn-danger"
+									onclick={() => {
+										deleteOpen = true;
+										deleteConfirmText = '';
+										deleteError = null;
+									}}
+								>
+									<Trash2 size={15} strokeWidth={1.7} aria-hidden="true" />
+									Konto löschen…
+								</button>
+							{:else}
+								<div class="fw-delete-confirm">
+									<label for="delete-confirm" class="field-label">
+										Zur Bestätigung <strong>LÖSCHEN</strong> eingeben
+									</label>
+									<input
+										id="delete-confirm"
+										bind:value={deleteConfirmText}
+										class="field-input fw-mono"
+										autocomplete="off"
+										placeholder="LÖSCHEN"
+									/>
+									{#if deleteError}
+										<p class="fw-delete-error" role="alert">{deleteError}</p>
+									{/if}
+									<div class="fw-delete-actions">
+										<button
+											type="button"
+											class="btn btn-danger"
+											disabled={!deleteMatches || deleting}
+											onclick={() => void deleteAccount()}
+										>
+											{deleting ? 'Wird gelöscht…' : 'Endgültig löschen'}
+										</button>
+										<button
+											type="button"
+											class="btn btn-ghost"
+											disabled={deleting}
+											onclick={() => {
+												deleteOpen = false;
+												deleteConfirmText = '';
+												deleteError = null;
+											}}
+										>
+											Abbrechen
+										</button>
+									</div>
+								</div>
+							{/if}
+						</div>
+					</div>
+
+					<p class="fw-meta fw-legal-status">
+						{#if sessionStore.user?.legal_consent?.accepted}
+							Datenschutz, Nutzung und Alter bestätigt
+							{#if consentDateLabel}am {consentDateLabel}{/if}
+							(Version {sessionStore.user.legal_consent.required_version || LEGAL_VERSION}).
+						{:else}
+							Rechtsdokumente Version {LEGAL_VERSION}. Es werden nur essenzielle Cookies und keine
+							Tracker verwendet.
+						{/if}
+					</p>
+				</div>
+			</section>
 		</main>
 	</div>
 </div>
 
 <GuidedOnboardingModal />
+
+<style>
+	.fw-legal-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 8px;
+		margin-bottom: 18px;
+	}
+
+	.fw-legal-link {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 48px;
+		padding: 10px 12px;
+		background: var(--surface-elevated);
+		color: var(--fg);
+		font-size: 12.5px;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.fw-legal-link:hover {
+		background: var(--surface-sunken);
+	}
+
+	.fw-data-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+	}
+
+	.fw-data-card {
+		padding: 18px;
+		background: var(--surface-elevated);
+		min-width: 0;
+	}
+
+	.fw-data-head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 8px;
+		color: var(--accent-2);
+	}
+
+	.fw-data-head .fw-h3 {
+		margin: 0;
+		color: var(--fg);
+	}
+
+	.fw-data-text {
+		margin: 0 0 14px;
+		font-size: 12.5px;
+		line-height: 1.6;
+		color: var(--fg-secondary);
+	}
+
+	.fw-data-card--danger {
+		background: var(--surface-sunken);
+	}
+
+	.fw-delete-confirm {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.fw-delete-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.fw-delete-error {
+		margin: 0;
+		padding: 8px 10px;
+		background: var(--danger-soft);
+		color: var(--fg);
+		font-size: 12px;
+	}
+
+	.fw-legal-status {
+		margin-top: 14px;
+	}
+
+	@media (max-width: 760px) {
+		.fw-legal-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.fw-data-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

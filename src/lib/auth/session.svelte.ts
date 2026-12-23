@@ -74,6 +74,28 @@ class SessionStore {
 		window.location.href = resolveApiUrl(`/auth/login?return_to=${encodeURIComponent(safeReturn)}`);
 	}
 
+	async acceptLegalConsent(): Promise<UserProfile> {
+		const profile = await api.acceptLegalConsent();
+		this.user = profile;
+		return profile;
+	}
+
+	async deleteAccount(): Promise<void> {
+		const res = await api.deleteMe();
+		try {
+			await clearOfflineCacheForUser();
+		} catch {
+			// Marker retained when clearing fails; account is already deleted server-side.
+		}
+		this.user = null;
+		if (isNativePlatform()) {
+			await clearNativeTokens();
+			window.location.href = '/login?deleted=1';
+			return;
+		}
+		window.location.href = res?.logout_url || '/login?deleted=1';
+	}
+
 	async logout(): Promise<void> {
 		try {
 			await clearOfflineCacheForUser();

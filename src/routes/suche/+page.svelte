@@ -895,7 +895,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		min-height: 40px;
+		min-height: 44px;
 		padding: 0.35rem 0.65rem;
 		border: 1px solid var(--border);
 		border-radius: 0;

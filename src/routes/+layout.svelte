@@ -1,5 +1,6 @@
 <script lang="ts">
 	import './layout.css';
+	import '$lib/styles/legal.css';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import {
@@ -25,6 +26,8 @@
 	import CommandPalette from '$lib/components/CommandPalette.svelte';
 	import LightboxModal from '$lib/components/LightboxModal.svelte';
 	import FocusTimer from '$lib/components/FocusTimer.svelte';
+	import LegalConsentGate from '$lib/components/LegalConsentGate.svelte';
+	import { LEGAL_DOCS } from '$lib/legal/config';
 
 	let { children } = $props();
 
@@ -72,7 +75,9 @@
 	let werkstattOpen = $state(false);
 	let werkstattTrigger = $state<HTMLButtonElement | null>(null);
 
+	const LEGAL_ROUTES: string[] = LEGAL_DOCS.map((doc) => doc.href);
 	const isLoginRoute = $derived(page.url.pathname === '/login');
+	const isLegalRoute = $derived(LEGAL_ROUTES.includes(page.url.pathname));
 	const isChapterRoute = $derived(page.url.pathname.startsWith('/kapitel/'));
 	const currentPath = $derived(page.url.pathname);
 	const hideChrome = $derived(uiStore.focusMode && isChapterRoute);
@@ -124,7 +129,7 @@
 		themeStore.init();
 		uiStore.initPreferences();
 		void registerServiceWorker();
-		if (!isLoginRoute) {
+		if (!isLoginRoute && !isLegalRoute) {
 			void sessionStore.init();
 		}
 	});
@@ -132,14 +137,20 @@
 	$effect(() => {
 		// The dashboard loads guided data together with the dashboard payload;
 		// every other screen fills the quiet top-bar HUD on its own.
-		if (isLoginRoute || !sessionStore.user) return;
+		if (isLoginRoute || isLegalRoute || !sessionStore.user) return;
 		if (currentPath !== '/' && !gamificationStore.guided && !gamificationStore.loading) {
 			void gamificationStore.load();
 		}
 	});
 
 	$effect(() => {
-		if (!isLoginRoute && !sessionStore.loading && !sessionStore.user && !sessionStore.error) {
+		if (
+			!isLoginRoute &&
+			!isLegalRoute &&
+			!sessionStore.loading &&
+			!sessionStore.user &&
+			!sessionStore.error
+		) {
 			void goto(`/login?return_to=${encodeURIComponent(currentPath)}`, { replaceState: true });
 		}
 	});
@@ -194,6 +205,58 @@
 {#if isLoginRoute}
 	<div class="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
 		{@render children()}
+	</div>
+{:else if isLegalRoute}
+	<div class="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+		<a class="skip-link" href="#main-content">Zum Inhalt springen</a>
+		<header class="legal-bar">
+			<a href={sessionStore.user ? '/' : '/login'} class="legal-brand" aria-label="Passerelle 2027">
+				<b>Passerelle</b>
+				<span>2027</span>
+			</a>
+			<nav class="legal-nav" aria-label="Rechtliches">
+				{#each LEGAL_DOCS as doc (doc.href)}
+					<a href={doc.href} aria-current={currentPath === doc.href ? 'page' : undefined}>
+						{doc.label}
+					</a>
+				{/each}
+			</nav>
+			<div class="legal-bar-tools">
+				<button
+					type="button"
+					class="legal-bar-action"
+					aria-label={themeStore.resolved === 'dark'
+						? 'Zum hellen Modus wechseln'
+						: 'Zum dunklen Modus wechseln'}
+					title={themeStore.resolved === 'dark' ? 'Heller Modus' : 'Dunkler Modus'}
+					aria-pressed={themeStore.resolved === 'dark'}
+					onclick={() => themeStore.toggle()}
+				>
+					{#if themeStore.resolved === 'dark'}
+						<Sun size={17} strokeWidth={1.7} />
+					{:else}
+						<Moon size={17} strokeWidth={1.7} />
+					{/if}
+				</button>
+				<a class="legal-bar-action" href={sessionStore.user ? '/' : '/login'}>
+					{sessionStore.user ? 'Zur App' : 'Anmelden'}
+				</a>
+			</div>
+		</header>
+		<main id="main-content">
+			{@render children()}
+		</main>
+		<footer class="legal-foot">
+			<span>
+				© 2027 Passerelle 2027 · Privates, unabhängiges Lernangebot (kein SBFI-/SMK-Angebot)
+			</span>
+			<nav aria-label="Rechtliches Footer">
+				{#each LEGAL_DOCS as doc (doc.href)}
+					<a href={doc.href}>{doc.label}</a>
+				{/each}
+			</nav>
+			<span>Nur essenzielle Cookies · Keine Tracker</span>
+		</footer>
 	</div>
 {:else}
 	<div class="app-shell min-h-screen bg-[var(--bg)] text-[var(--fg)]">
@@ -408,6 +471,7 @@
 		<AudioPlayerBar />
 		<CommandPalette />
 		<LightboxModal />
+		<LegalConsentGate />
 
 		<!-- Toast Notifications -->
 		{#if uiStore.toasts.length > 0}

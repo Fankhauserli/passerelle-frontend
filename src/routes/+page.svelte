@@ -62,6 +62,7 @@
 		inProgress: number;
 		next: EtappeNextChapter | null;
 		allDone: boolean;
+		chapters: SubjectSummary['chapters'];
 	}
 
 	interface NextStepView {
@@ -261,7 +262,8 @@
 					hoursRemaining,
 					inProgress,
 					next: buildNextChapter(chapters),
-					allDone: total > 0 && mastered >= total
+					allDone: total > 0 && mastered >= total,
+					chapters
 				};
 			});
 		}
@@ -278,7 +280,8 @@
 			hoursRemaining: Math.round(subject.hours_remaining),
 			inProgress: subject.chapters_in_progress,
 			next: null,
-			allDone: subject.chapters_total > 0 && subject.chapters_mastered >= subject.chapters_total
+			allDone: subject.chapters_total > 0 && subject.chapters_mastered >= subject.chapters_total,
+			chapters: subjectList.find((item) => item.slug === subject.slug)?.chapters ?? []
 		}));
 	});
 
@@ -1110,6 +1113,9 @@
 	}
 
 	.next-ghost {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 		font-family: var(--font-display);
 		font-style: italic;
 		font-size: 15.5px;
@@ -1145,6 +1151,9 @@
 	}
 
 	.plan-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 		border: 0;
 		background: transparent;
 		padding: 0;
@@ -1712,6 +1721,7 @@
 	.section-link {
 		display: inline-flex;
 		align-items: center;
+		min-height: 44px;
 		gap: 5px;
 		font-size: 12px;
 		font-weight: 500;

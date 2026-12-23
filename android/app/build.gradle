@@ -13,8 +13,8 @@ def releaseStorePassword = System.getenv("PASSERELLE_KEYSTORE_PASSWORD") ?: keys
 def releaseKeyAlias = System.getenv("PASSERELLE_KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias")
 def releaseKeyPassword = System.getenv("PASSERELLE_KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword")
 
-def passerelleVersionCode = Integer.parseInt((project.findProperty("passerelleVersionCode") ?: "21").toString())
-def passerelleVersionName = (project.findProperty("passerelleVersionName") ?: "0.1.0-pre.23").toString()
+def passerelleVersionCode = Integer.parseInt((project.findProperty("passerelleVersionCode") ?: "22").toString())
+def passerelleVersionName = (project.findProperty("passerelleVersionName") ?: "0.1.0-pre.24").toString()
 
 android {
     namespace = "ch.voyagera.passerelle"

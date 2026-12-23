@@ -14,11 +14,13 @@
 	let {
 		open = $bindable(false),
 		subject = $bindable(''),
+		opener = null,
 		onclose,
 		onreviewed
 	}: {
 		open?: boolean;
 		subject?: string;
+		opener?: HTMLElement | null;
 		onclose?: () => void;
 		onreviewed?: () => void;
 	} = $props();
@@ -36,6 +38,7 @@
 	];
 
 	let overlayEl = $state<HTMLDivElement | null>(null);
+	let closeBtn = $state<HTMLButtonElement | null>(null);
 	let cards = $state<FlashcardItem[]>([]);
 	let loading = $state(false);
 	let errorMsg = $state<string | null>(null);
@@ -119,7 +122,14 @@
 		const previousFocus =
 			document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		document.body.style.overflow = 'hidden';
-		overlay.focus();
+		const focusDialog = () => {
+			const target = closeBtn ?? overlay;
+			if (!overlay.contains(document.activeElement)) target?.focus();
+			else if (document.activeElement === overlay && closeBtn) closeBtn.focus();
+		};
+		focusDialog();
+		const focusRaf = requestAnimationFrame(focusDialog);
+		const focusTimer = window.setTimeout(focusDialog, 120);
 
 		function onKeydown(e: KeyboardEvent) {
 			const target = e.target as HTMLElement | null;
@@ -177,8 +187,13 @@
 		window.addEventListener('keydown', onKeydown);
 		return () => {
 			window.removeEventListener('keydown', onKeydown);
+			cancelAnimationFrame(focusRaf);
+			window.clearTimeout(focusTimer);
 			document.body.style.overflow = previousOverflow;
-			previousFocus?.focus?.();
+			const restore = opener ?? previousFocus;
+			if (restore?.isConnected) {
+				queueMicrotask(() => restore.focus());
+			}
 		};
 	});
 </script>
@@ -194,7 +209,13 @@
 	>
 		<header class="fs-bar">
 			<div class="fs-bar-left">
-				<button type="button" class="fs-exit" onclick={close} aria-label="Vollbild beenden">
+				<button
+					bind:this={closeBtn}
+					type="button"
+					class="fs-exit"
+					onclick={close}
+					aria-label="Vollbild beenden"
+				>
 					<X size={18} strokeWidth={1.8} aria-hidden="true" />
 					<span>Beenden</span>
 				</button>

@@ -4,6 +4,7 @@
 	import { sessionStore } from '$lib/auth/session.svelte';
 	import { themeStore } from '$lib/stores/theme.svelte';
 	import { isNativePlatform } from '$lib/config';
+	import { LEGAL_DOCS } from '$lib/legal/config';
 
 	let loading = $state(false);
 	const returnTo = $derived(page.url.searchParams.get('return_to') || '/');
@@ -151,7 +152,15 @@
 					</div>
 				</dl>
 			</div>
-			<p class="signin-foot">Passerelle 2027 · Vorbereitung auf die Ergänzungsprüfung</p>
+			<footer class="signin-foot-wrap">
+				<p class="signin-foot">Passerelle 2027 · Vorbereitung auf die Ergänzungsprüfung</p>
+				<nav class="login-legal" aria-label="Rechtliches">
+					{#each LEGAL_DOCS as doc (doc.href)}
+						<a href={doc.href}>{doc.label}</a>
+					{/each}
+				</nav>
+				<p class="signin-foot">Nur essenzielle Cookies · Keine Tracker</p>
+			</footer>
 		</section>
 	</main>
 </div>
@@ -437,12 +446,43 @@
 		margin: 4px 0 0;
 	}
 
+	.signin-foot-wrap {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px 16px;
+		margin-top: 18px;
+	}
+
 	.signin-foot {
 		font-family: var(--font-mono);
 		font-size: 8.5px;
 		letter-spacing: 0.03em;
 		color: var(--fg-secondary);
 		margin: 0;
+	}
+
+	.login-legal {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 12px;
+	}
+
+	.login-legal a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-family: var(--font-mono);
+		font-size: 9px;
+		color: var(--fg-secondary);
+		text-decoration: none;
+	}
+
+	.login-legal a:hover {
+		color: var(--fg);
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	@media (max-width: 900px) {

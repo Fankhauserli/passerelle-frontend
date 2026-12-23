@@ -1126,7 +1126,8 @@
 	}
 
 	.seg-btn {
-		min-height: 36px;
+		min-height: 44px;
+		min-width: 44px;
 		padding: 0.35rem 0.85rem;
 		border: 0;
 		background: transparent;

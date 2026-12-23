@@ -23,6 +23,28 @@ describe('journey current-subject selector', () => {
 		).toBe('biologie');
 	});
 
+	it('resolves dashboard EtappeView objects without needing next-chapter data', () => {
+		const etappen = [
+			{
+				slug: 'mathematik',
+				chapters: [{ slug: '03_Differentialrechnung' }],
+				allDone: false,
+				inProgress: 0
+			},
+			{
+				slug: 'biologie',
+				chapters: [{ slug: '01_Zellbiologie_und_Biomembranen' }],
+				allDone: false,
+				inProgress: 0
+			}
+		];
+		expect(
+			pickCurrentSubjectSlug(etappen, {
+				guidedHrefs: ['/werkzeuge?tab=karten', '/kapitel/01_Zellbiologie_und_Biomembranen']
+			})
+		).toBe('biologie');
+	});
+
 	it('falls back to continue-reading then in-progress/first unfinished subject', () => {
 		expect(
 			pickCurrentSubjectSlug(subjects, {

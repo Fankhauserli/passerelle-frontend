@@ -48,6 +48,16 @@ export const api = {
 	me: () => apiRequest<UserProfile>('/api/me'),
 	updateMe: (payload: { preferred_lang?: 'de' | 'en'; theme?: ThemePreference }) =>
 		apiRequest<UserProfile>('/api/me', { method: 'PATCH', body: payload }),
+	acceptLegalConsent: () =>
+		apiRequest<UserProfile>('/api/me/consent', {
+			method: 'POST',
+			body: { age_confirmed: true }
+		}),
+	exportMe: () => apiRequest<Record<string, unknown>>('/api/me/export'),
+	deleteMe: () =>
+		apiRequest<{ ok: boolean; deleted: boolean; logout_url?: string }>('/api/me', {
+			method: 'DELETE'
+		}),
 	logout: () =>
 		apiRequest<{ ok: boolean; logout_url?: string }>('/auth/logout', { method: 'POST' }),
 

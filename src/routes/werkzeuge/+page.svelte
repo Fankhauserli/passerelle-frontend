@@ -107,6 +107,7 @@
 	let newCardSubject = $state('biologie');
 	let showNewCard = $state(false);
 	let studyOpen = $state(false);
+	let studyOpener = $state<HTMLButtonElement | null>(null);
 
 	const activeCard = $derived(dueCards[0] ?? null);
 
@@ -115,12 +116,14 @@
 		void goto('/werkzeuge?tab=karten&lernmodus=1', { replaceState: true, noScroll: true });
 	}
 
-	function closeStudy() {
+	async function closeStudy() {
 		studyOpen = false;
 		if (page.url.searchParams.has('lernmodus')) {
-			void goto('/werkzeuge?tab=karten', { replaceState: true, noScroll: true });
+			await goto('/werkzeuge?tab=karten', { replaceState: true, noScroll: true });
 		}
 		void loadDueCards();
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		if (studyOpener?.isConnected) studyOpener.focus();
 	}
 
 	async function loadDueCards() {
@@ -515,7 +518,12 @@
 										Wie Anki: grosse Karte, Tastatur 1–4 für die Bewertung und ein
 										Apple-Pencil-Skizzenblock, der sich nach jeder Karte automatisch leert.
 									</p>
-									<button type="button" class="btn btn-primary fw-study-btn" onclick={openStudy}>
+									<button
+										bind:this={studyOpener}
+										type="button"
+										class="btn btn-primary fw-study-btn"
+										onclick={openStudy}
+									>
 										<Maximize2 size={16} strokeWidth={1.8} aria-hidden="true" />
 										Vollbild starten
 									</button>
@@ -972,7 +980,12 @@
 		</main>
 	</div>
 
-	<FlashcardStudy bind:open={studyOpen} bind:subject={cardSubjectFilter} onclose={closeStudy} />
+	<FlashcardStudy
+		bind:open={studyOpen}
+		bind:subject={cardSubjectFilter}
+		opener={studyOpener}
+		onclose={closeStudy}
+	/>
 </div>
 
 <style>
